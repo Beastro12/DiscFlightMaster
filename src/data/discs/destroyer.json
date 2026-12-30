@@ -22,8 +22,8 @@
   "spinRoll": 0,
   "sources": {
     "flightNumbers": {
-      "tag": "VER",
-      "text": "Project decision; manufacturer rating 12/5/-1/3"
+      "tag": "P",
+      "text": "Chosen as the target disc"
     },
     "massKg": {
       "tag": "VER",
