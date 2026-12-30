@@ -11,7 +11,14 @@ export function Playback() {
   const { flight } = activeRun.value;
   const now = sampleAt(flight, time.value);
   const land = flight.samples[flight.landIndex]!.t;
-  const phase = time.value < land ? "In the air" : now.speed > 0.05 ? "On the ground" : "At rest";
+  const phase =
+    time.value === 0
+      ? "At release"
+      : time.value < land
+        ? "In the air"
+        : now.speed > 0.05
+          ? "On the ground"
+          : "At rest";
   return (
     <div class="playback">
       <button type="button" class="primary play" onClick={togglePlay}>

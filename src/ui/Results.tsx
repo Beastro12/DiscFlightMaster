@@ -34,7 +34,8 @@ export function Results() {
           <p class="est">Estimated disc. Not measured on the field yet.</p>
         )}
       </div>
-      <div class="scroll">
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling table must be reachable by keyboard */}
+      <div class="scroll" role="region" aria-label="All throws compared" tabIndex={0}>
         <table>
           <thead>
             <tr>
