@@ -129,6 +129,23 @@ describe("skip", () => {
   });
 });
 
+describe("slide", () => {
+  it("slows down steadily and covers the distance its speed says", () => {
+    const f = fly(destroyer, { speedMs: 38, launchDeg: 1, noseDeg: -4, hyzerDeg: 25 }, CALM, { skip: true });
+    const s = f.samples;
+    let i = s.length - 1;
+    while (s[i - 1]!.z === 0 && s[i - 1]!.vz === 0) i--;
+    let path = 0;
+    for (let k = i + 1; k < s.length; k++) {
+      expect(s[k]!.speed).toBeLessThan(s[k - 1]!.speed);
+      path += ((s[k]!.speed + s[k - 1]!.speed) / 2) * (s[k]!.t - s[k - 1]!.t);
+    }
+    const drawn = Math.hypot(s[s.length - 1]!.x - s[i]!.x, s[s.length - 1]!.y - s[i]!.y);
+    expect(drawn).toBeGreaterThan(5);
+    expect(path / drawn).toBeCloseTo(1, 3);
+  });
+});
+
 describe("extreme inputs", () => {
   it("always gives finite numbers", () => {
     for (const speedMs of [0.1, 5, 45])

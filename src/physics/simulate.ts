@@ -215,7 +215,12 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     if (i % every === 0) samples.push(sampleOf(state, t));
   }
 
-  if (sliding) slide(state, t, g, dt * every, samples);
+  if (sliding) {
+    const i = segment(tableA, 0);
+    const f = (0 - tableA[i]!) / (tableA[i + 1]! - tableA[i]!);
+    const cd0 = (tableD[i]! + f * (tableD[i + 1]! - tableD[i]!)) * cdScale;
+    slide(state, t, g, (rho * area * cd0) / (2 * m), dt * every, samples);
+  }
 
   const landed = landIndex >= 0;
   if (!landed) landIndex = samples.length - 1;
@@ -301,19 +306,28 @@ function bounce(s: State): number {
   return up;
 }
 
-/** Straight slide to rest under constant friction. Spin fades out over the same time. */
-function slide(s: State, t0: number, g: number, dtSample: number, samples: Sample[]): void {
+/**
+ * Straight slide to rest: constant ground friction a plus air drag k v^2, solved exactly.
+ * Without the drag a fast, low throw would slide far too long. Wind is ignored on the ground.
+ */
+function slide(s: State, t0: number, g: number, k: number, dtSample: number, samples: Sample[]): void {
   const v0 = Math.hypot(s[3]!, s[4]!);
   if (v0 < 1e-6) return;
   const a = GROUND.slideFriction * g;
-  const T = v0 / a;
+  const drag = k > 1e-9;
+  const w = Math.sqrt(a * k);
+  const angle0 = drag ? Math.atan(v0 * Math.sqrt(k / a)) : 0;
+  const T = drag ? angle0 / w : v0 / a;
+  const speedAt = (t: number) => (drag ? Math.sqrt(a / k) * Math.tan(angle0 - w * t) : v0 - a * t);
+  const distanceAt = (t: number) =>
+    drag ? Math.log(Math.cos(angle0 - w * t) / Math.cos(angle0)) / k : v0 * t - (a * t * t) / 2;
   const dx = s[3]! / v0;
   const dy = s[4]! / v0;
   const count = Math.max(1, Math.ceil(T / dtSample));
   for (let i = 1; i <= count; i++) {
     const t = (T * i) / count;
-    const v = i === count ? 0 : v0 - a * t;
-    const dist = v0 * t - (a * t * t) / 2;
+    const v = i === count ? 0 : speedAt(t);
+    const dist = distanceAt(t);
     const f = i / count;
     const nx = s[6]! * (1 - f);
     const ny = s[7]! * (1 - f);

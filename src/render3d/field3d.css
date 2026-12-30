@@ -1,0 +1,41 @@
+.field3d {
+  position: relative;
+  height: clamp(300px, 54vh, 640px);
+  overflow: hidden;
+  background: #d6e7ec;
+}
+.field3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.field3d canvas[hidden] {
+  display: none;
+}
+.field3d-cameras {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border-radius: 6px;
+  box-shadow: 0 1px 6px rgb(13 49 41 / 0.4);
+}
+.field3d-cameras .segmented button {
+  flex: 1 0 auto;
+}
+.field3d-note {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+@media (max-width: 1000px) {
+  .field3d {
+    height: max(220px, 38vh);
+  }
+  .field3d-cameras {
+    top: 8px;
+    right: 8px;
+  }
+}

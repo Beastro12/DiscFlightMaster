@@ -1,0 +1,90 @@
+import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from "three";
+import { makeCanvas } from "./environment";
+
+const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
+
+/** A picture with a fixed size on screen, whatever its distance. */
+export interface ScreenSprite {
+  sprite: Sprite;
+  /** css pixels */
+  width: number;
+  height: number;
+  dispose(): void;
+}
+
+function screenSprite(canvas: HTMLCanvasElement, width: number, height: number, order: number): ScreenSprite {
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  const material = new SpriteMaterial({
+    map,
+    sizeAttenuation: false,
+    depthTest: false,
+    depthWrite: false,
+    fog: false,
+  });
+  const sprite = new Sprite(material);
+  sprite.renderOrder = order;
+  sprite.frustumCulled = false;
+  return {
+    sprite,
+    width,
+    height,
+    dispose() {
+      sprite.removeFromParent();
+      map.dispose();
+      material.dispose();
+    },
+  };
+}
+
+/** Distance label: a small tee sign, white on green. Stands on the point it marks. */
+export function distanceLabel(text: string, order: number): ScreenSprite {
+  const k = 3;
+  const [probe, measure] = makeCanvas(8, 8);
+  const font = `600 ${17 * k}px ${FONT}`;
+  measure.font = font;
+  const width = Math.ceil(measure.measureText(text).width / k) + 14;
+  probe.width = 0;
+  const height = 22;
+  const [canvas, ctx] = makeCanvas(width * k, height * k);
+  ctx.fillStyle = "#14453a";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width * k, height * k, 4 * k);
+  ctx.fill();
+  ctx.font = font;
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(text, (width * k) / 2, 16.8 * k);
+  const s = screenSprite(canvas, width, height, order);
+  s.sprite.center.set(0.5, 0);
+  return s;
+}
+
+/** Landing marker: the throw's number in its colour, pointing up at the spot from below so it never hides the disc. */
+export function landingBadge(text: string, color: string, order: number): ScreenSprite {
+  const k = 4;
+  const width = 28;
+  const height = 35;
+  const [canvas, ctx] = makeCanvas(width * k, height * k);
+  ctx.scale(k, k);
+  const outline = (grow: number) => {
+    ctx.beginPath();
+    ctx.arc(14, 21, 11 + grow, -Math.PI / 2 + 0.62, 1.5 * Math.PI - 0.62);
+    ctx.lineTo(14, 4 - grow * 1.6);
+    ctx.closePath();
+    ctx.fill();
+  };
+  ctx.fillStyle = "#fff";
+  outline(2.2);
+  ctx.fillStyle = color;
+  outline(0);
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(text, 14, 27);
+  const s = screenSprite(canvas, width, height, order);
+  s.sprite.center.set(0.5, 1);
+  return s;
+}

@@ -1,0 +1,149 @@
+/* 2D views: white paper, hairline grid, the flights are the only colour */
+.plot {
+  --grid: #e1e8e4;
+  padding: 16px 20px 12px;
+  background: var(--paper);
+}
+.plot header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-bottom: 6px;
+}
+.plot h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.plot header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.plot-area {
+  min-height: 230px;
+}
+.plot svg {
+  display: block;
+  overflow: visible;
+  font-size: 13px;
+}
+.plot text {
+  fill: var(--muted);
+}
+.plot .middle {
+  text-anchor: middle;
+}
+.plot .end {
+  text-anchor: end;
+}
+
+.plot .grid line {
+  stroke: var(--grid);
+  shape-rendering: crispEdges;
+}
+.plot .grid .zero {
+  stroke: var(--control);
+}
+.plot .tee {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.plot .side text,
+.plot .peak {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+.plot text.peak {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.plot line.peak {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.trace path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.trace .ahead {
+  opacity: 0.45;
+}
+.trace .disc {
+  stroke: var(--paper);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.tag circle {
+  fill: var(--paper);
+  stroke-width: 2;
+}
+.tag text,
+.plot .cursor text {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.tag text {
+  text-anchor: middle;
+}
+
+/* charts */
+.charts {
+  container-type: inline-size;
+  background: var(--paper);
+}
+.charts-row {
+  display: grid;
+}
+@container (min-width: 840px) {
+  .charts-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.readout {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 420px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.readout li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.ring {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border: 2px solid;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+}
+.scrub {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.plot .cursor line {
+  stroke: var(--ink);
+}
+.plot .cursor rect {
+  fill: var(--paper);
+}
+.plot .lands line {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}

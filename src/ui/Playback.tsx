@@ -3,6 +3,9 @@ import { sampleAt } from "../state/sampling";
 import { show } from "../state/units";
 import { Segmented } from "./Segmented";
 
+/** seconds per slider step */
+const STEP = 0.01;
+
 /** Play, scrub and speed. Also reads out the disc at this moment, in text. */
 export function Playback() {
   const { flight } = activeRun.value;
@@ -20,11 +23,13 @@ export function Playback() {
         aria-valuetext={`${time.value.toFixed(1)} seconds, ${phase.toLowerCase()}`}
         min={0}
         max={duration.value}
-        step={0.01}
+        step={STEP}
         value={time.value}
         onInput={(e) => {
           playing.value = false;
-          seek(e.currentTarget.valueAsNumber);
+          // the end rarely falls on a slider step, so the last step means the very end
+          const t = e.currentTarget.valueAsNumber;
+          seek(t > duration.value - STEP ? duration.value : t);
         }}
       />
       <Segmented

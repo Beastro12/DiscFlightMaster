@@ -77,7 +77,7 @@ Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precessi
 ## Known weak spots
 1. **High speed.** Thrown flat above about 66 mph the disc turns over and does not come back. Real drivers do turn more with speed, but where it happens here is not verified.
 2. **Speed to distance.** The model gains about 10-15 ft per mph between 55 and 70 mph. A second-hand report of a radar study says about 7 (UNV).
-3. **Skip.** Every constant in `src/physics/ground.ts` is an assumption. No published data was found.
+3. **Skip.** Every constant in `src/physics/ground.ts` is an assumption. No published data was found. The final slide also includes air drag. Fast, low throws still slide a long way (tens of metres), which is unverified.
 4. **Wobble.** The damping rate is an estimate. In the model wobble mainly costs speed early and reduces fade; it hardly changes distance.
 5. **Wind** is the same at every height.
 6. **No roll** on the ground, and no humidity.

@@ -1,0 +1,266 @@
+import {
+  CanvasTexture,
+  Color,
+  DirectionalLight,
+  FogExp2,
+  Group,
+  HemisphereLight,
+  type Material,
+  Mesh,
+  MeshBasicMaterial,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import type { CameraMode, Run } from "../state/store";
+import type { Units } from "../state/units";
+import { CameraRig } from "./CameraRig";
+import { DISC_DIAMETER, type DiscGeometry, discGeometry } from "./disc";
+import { addEnvironment, HAZE, makeCanvas } from "./environment";
+import { Grid } from "./Grid";
+import { RunVisual } from "./RunVisual";
+import type { ScreenSprite } from "./sprites";
+
+export interface FieldState {
+  runs: readonly Run[];
+  active: Run;
+  units: Units;
+  mode: CameraMode;
+  /** seconds since release */
+  time: number;
+}
+
+export interface FieldOptions {
+  /** less texture and geometry for phones */
+  small: boolean;
+  /** called when the user moves the free camera */
+  onChange?: () => void;
+}
+
+/**
+ * The 3D field. Knows nothing about the page or the store: give it a state and it draws that moment. With
+ * `smooth: false` the picture depends on the state alone, which is what a frame-by-frame video export needs.
+ */
+export class FieldScene {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene();
+  private readonly root = new Group();
+  private readonly sky: Mesh;
+  private readonly rig: CameraRig;
+  private readonly grid: Grid;
+  private readonly discs: DiscGeometry = discGeometry();
+  private readonly blobMaterial: MeshBasicMaterial;
+  private readonly visuals = new Map<number, RunVisual>();
+  private shown: Pick<FieldState, "runs" | "active"> | null = null;
+  private units: Units | null = null;
+  private width = 1;
+  private height = 1;
+  private readonly probe = new Vector3();
+
+  /** Throws when WebGL is not available. */
+  constructor(canvas: HTMLCanvasElement, options: FieldOptions) {
+    // Asking for the context here avoids the error three.js logs when there is none.
+    const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
+    if (!context) throw new Error("WebGL is not available");
+    this.renderer = new WebGLRenderer({ canvas, context, antialias: true });
+    this.renderer.setClearColor(HAZE);
+    this.scene.fog = new FogExp2(new Color(HAZE).getHex(), 0.0021);
+    this.scene.add(this.root);
+    const sun = new DirectionalLight("#fff4dc", 2.1);
+    sun.position.set(-40, -60, 90);
+    this.scene.add(sun, new HemisphereLight("#e3f1fb", "#7d9a5c", 1.9));
+    this.sky = addEnvironment(this.root, options.small);
+    this.grid = new Grid(this.root);
+    this.blobMaterial = new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
+    this.rig = new CameraRig(canvas, options.onChange ?? (() => {}));
+  }
+
+  resize(width: number, height: number, pixelRatio: number): void {
+    this.width = Math.max(1, width);
+    this.height = Math.max(1, height);
+    this.renderer.setPixelRatio(pixelRatio);
+    this.renderer.setSize(this.width, this.height, false);
+    this.rig.setSize(this.width, this.height);
+    if (this.shown) this.rig.fit(this.shown.runs);
+  }
+
+  /** Draws the labels again, for when the web font arrives after the first picture. */
+  redrawText(): void {
+    this.grid.invalidate();
+    for (const v of this.visuals.values()) v.dispose();
+    this.visuals.clear();
+    this.shown = null;
+  }
+
+  /** Draws one moment. `dt` is the real time since the last call. Returns true while the camera is still moving. */
+  render(state: FieldState, dt = 0, smooth = false): boolean {
+    this.sync(state);
+    const easing = this.rig.update(state.active, state.time, dt, smooth);
+    const { camera } = this.rig;
+    this.sky.position.copy(camera.position);
+
+    const perPixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / this.height;
+    const near = Math.min(1.15, Math.max(0.75, this.height / 480));
+    for (const v of this.visuals.values()) {
+      const big = v.run === state.active ? 1 : 0.8;
+      v.update(state.time, (at) => {
+        // A 21 cm disc is a single pixel at 100 m. It is drawn at least 44 px wide (up to 80 px close by), which
+        // is real size only within a few metres of the camera. Position and tilt stay true, only the size grows.
+        const depth = Math.max(0.5, at.distanceTo(camera.position));
+        const pixels = (44 + 36 * Math.exp(-depth / 14)) * near * big;
+        const pixel = perPixel * depth;
+        return { scale: Math.max(1, (pixels * pixel) / DISC_DIAMETER), pixel };
+      });
+    }
+    this.placeSprites(perPixel, state.mode);
+    this.renderer.render(this.scene, camera);
+    return easing;
+  }
+
+  dispose(): void {
+    this.rig.dispose();
+    for (const v of this.visuals.values()) v.dispose();
+    this.grid.dispose();
+    this.discs.body.dispose();
+    this.discs.mark.dispose();
+    this.discs.shell.dispose();
+    this.blobMaterial.map?.dispose();
+    this.blobMaterial.dispose();
+    this.root.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      o.geometry.dispose();
+      for (const m of [o.material].flat() as (Material & { map?: { dispose(): void } | null })[]) {
+        m.map?.dispose();
+        m.dispose();
+      }
+    });
+    this.renderer.dispose();
+    // browsers allow only a few live contexts, so give this one back at once
+    this.renderer.forceContextLoss();
+  }
+
+  private sync({ runs, active, units, mode }: FieldState): void {
+    if (runs !== this.shown?.runs || active !== this.shown.active) {
+      const live = new Set(runs.map((r) => r.entry.id));
+      for (const [id, v] of this.visuals) {
+        if (live.has(id)) continue;
+        v.dispose();
+        this.visuals.delete(id);
+      }
+      const byDepth = [...runs].sort((a, b) => Number(a === active) - Number(b === active));
+      byDepth.forEach((run, place) => {
+        let v = this.visuals.get(run.entry.id);
+        if (v?.run !== run) {
+          v?.dispose();
+          v = new RunVisual(run, this.root, this.discs, this.blobMaterial);
+          this.visuals.set(run.entry.id, v);
+        }
+        v.setProminence(run === active, place);
+      });
+      this.rig.fit(runs);
+      this.rig.hold();
+      this.shown = { runs, active };
+      this.units = null;
+    }
+    if (units !== this.units) {
+      this.grid.set(units, runs, active);
+      this.units = units;
+    }
+    this.rig.setMode(mode, active);
+  }
+
+  /** Sizes labels and badges for the screen and stacks badges that share a spot. */
+  private placeSprites(perPixel: number, mode: CameraMode): void {
+    const taken: Box[] = [];
+    const place = (item: ScreenSprite, at: Vector3): Box | null => {
+      item.sprite.scale.set(item.width * perPixel, item.height * perPixel, 1);
+      const p = this.probe.copy(at).project(this.rig.camera);
+      if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.1) return null;
+      const x = ((p.x + 1) / 2) * this.width - item.sprite.center.x * item.width;
+      const bottom = ((1 - p.y) / 2) * this.height + item.sprite.center.y * item.height;
+      return { x, y: bottom - item.height, w: item.width, h: item.height };
+    };
+
+    const badges = [...this.visuals.values()].sort(
+      (a, b) => b.badge.sprite.renderOrder - a.badge.sprite.renderOrder,
+    );
+    for (const { badge, landing } of badges) {
+      badge.sprite.position.copy(landing);
+      badge.sprite.center.y = 1;
+      const box = place(badge, landing);
+      badge.sprite.visible = box !== null;
+      if (!box) continue;
+      for (let tries = 0; tries < 5; tries++) {
+        const hit = taken.find((t) => overlap(t, box, -4));
+        if (!hit) break;
+        const down = hit.y + hit.h - 6 - box.y;
+        box.y += down;
+        badge.sprite.center.y += down / badge.height;
+      }
+      taken.push(box);
+    }
+    this.placeLabels(place, taken, mode);
+  }
+
+  /** Picks the spot on the arcs where most labels are readable. Keeps the current one unless another is clearly better. */
+  private placeLabels(
+    place: (item: ScreenSprite, at: Vector3) => Box | null,
+    taken: readonly Box[],
+    mode: CameraMode,
+  ): void {
+    const { grid } = this;
+    // the follow camera moves too much for this: labels would jump from side to side
+    const search = mode !== "follow";
+    const paths = search ? this.pathsOnScreen() : [];
+    const layouts = (grid.labels[0]?.spots ?? []).map((_, spot) => {
+      const used = [...taken];
+      return grid.labels.map(({ item, spots }) => {
+        const box = place(item, spots[spot]!);
+        if (!box || box.x < 0 || box.x + box.w > this.width || used.some((t) => overlap(t, box, 3)))
+          return false;
+        if (paths.some(([x, y]) => x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h))
+          return false;
+        used.push(box);
+        return true;
+      });
+    });
+    const score = layouts.map((l) => l.filter(Boolean).length);
+    const best = score.indexOf(Math.max(...score));
+    if (!search) grid.spot = 0;
+    else if (score[best]! > score[grid.spot]! + 1 || score[grid.spot] === 0) grid.spot = best;
+    grid.labels.forEach(({ item, spots }, i) => {
+      item.sprite.position.copy(spots[grid.spot]!);
+      item.sprite.visible = layouts[grid.spot]![i]!;
+    });
+  }
+
+  private pathsOnScreen(): [number, number][] {
+    const out: [number, number][] = [];
+    for (const { points } of this.visuals.values())
+      for (let i = 0; i < points.length; i += 3) {
+        const p = this.probe.set(points[i]!, points[i + 1]!, points[i + 2]!).project(this.rig.camera);
+        if (p.z < 1) out.push([((p.x + 1) / 2) * this.width, ((1 - p.y) / 2) * this.height]);
+      }
+    return out;
+  }
+}
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const overlap = (a: Box, b: Box, gap: number) =>
+  a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+
+function blobTexture(): CanvasTexture {
+  const [canvas, ctx] = makeCanvas(64, 64);
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgb(18 36 14 / 0.8)");
+  g.addColorStop(0.7, "rgb(18 36 14 / 0.7)");
+  g.addColorStop(1, "rgb(18 36 14 / 0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(canvas);
+}

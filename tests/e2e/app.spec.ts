@@ -1,0 +1,120 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const number = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
+const clock = (page: Page) => page.getByRole("slider", { name: "Time in the flight" });
+const carry = (page: Page) => page.locator(".sign .distance");
+/** Results table cell of a throw, by column title. */
+async function cell(page: Page, row: number, column: string): Promise<string> {
+  const heads = await page.locator(".sign thead th").allInnerTexts();
+  return page.locator(".sign tbody tr").nth(row).locator("td, th").nth(heads.indexOf(column)).innerText();
+}
+async function set(page: Page, name: string, value: string) {
+  await number(page, name).fill(value);
+  await number(page, name).press("Enter");
+}
+
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  (page as Page & { errors?: string[] }).errors = errors;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await expect(carry(page)).toBeVisible();
+});
+test.afterEach(async ({ page }) => {
+  expect((page as Page & { errors?: string[] }).errors).toEqual([]);
+});
+
+test("reference throw carries about 350 ft and unit changes do not change the flight", async ({ page }) => {
+  await expect(carry(page)).toContainText("106 m");
+  await page.getByRole("button", { name: "Imperial" }).click();
+  await expect(carry(page)).toContainText("347 ft");
+  await expect(number(page, "Speed")).toHaveValue("60");
+  await page.getByRole("button", { name: "Metric", exact: true }).click();
+  await expect(carry(page)).toContainText("106 m");
+});
+
+test("more spin gives less right turn", async ({ page }) => {
+  await set(page, "Nose", "-3");
+  const before = Number.parseFloat(await cell(page, 0, "Most right"));
+  await set(page, "Spin", "1600");
+  const after = Number.parseFloat(await cell(page, 0, "Most right"));
+  expect(after).toBeLessThan(before);
+});
+
+test("left hand mirrors right hand", async ({ page }) => {
+  const right = await cell(page, 0, "Lands");
+  await page.getByRole("button", { name: "Left hand" }).click();
+  const left = await cell(page, 0, "Lands");
+  expect(right).toContain("left");
+  expect(left).toBe(right.replace("left", "right"));
+});
+
+test("a headwind adds turn, and carry and total differ", async ({ page }) => {
+  const calm = Number.parseFloat(await cell(page, 0, "Most right"));
+  await set(page, "Wind speed", "15");
+  expect(Number.parseFloat(await cell(page, 0, "Most right"))).toBeGreaterThan(calm);
+  expect(await cell(page, 0, "Carry")).not.toBe(await cell(page, 0, "With skip"));
+});
+
+test("plays, scrubs and rewinds", async ({ page }) => {
+  await page.getByRole("button", { name: "Throw", exact: true }).click();
+  await expect
+    .poll(async () => Number(await clock(page).inputValue()), { timeout: 10_000 })
+    .toBeGreaterThan(0.5);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await clock(page).fill("3");
+  await expect(clock(page)).toHaveAttribute("aria-valuetext", /3\.0 seconds, in the air/);
+  await clock(page).press("Home");
+  await expect(clock(page)).toHaveAttribute("aria-valuetext", /0\.0 seconds/);
+  await clock(page).press("End");
+  await expect(clock(page)).toHaveAttribute("aria-valuetext", /at rest/);
+});
+
+test("compares five throws, keeps them after a reload and in a share link", async ({ page, browser }) => {
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole("button", { name: "Copy to a new throw" }).click();
+    await set(page, "Hyzer", String((i + 1) * 5));
+  }
+  await expect(page.getByRole("button", { name: "Five throws is the limit" })).toBeDisabled();
+  await page.getByRole("textbox", { name: "Name of this throw" }).fill("Big hyzer");
+  const table = await page.locator(".sign tbody").innerText();
+  await page.reload();
+  await expect(page.locator(".sign tbody tr")).toHaveCount(5);
+  expect(await page.locator(".sign tbody").innerText()).toBe(table);
+
+  await page.getByRole("button", { name: "Share link" }).click();
+  const link = await page.locator(".popover input").inputValue();
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(link);
+  await expect(other.locator(".sign tbody tr")).toHaveCount(5);
+  expect(await other.locator(".sign tbody").innerText()).toBe(table);
+  await other.context().close();
+});
+
+test("a damaged link explains itself", async ({ page }) => {
+  await page.goto("./#v=1&u=m&f=x~destroyer~BR~9999~1100~9~0~0~0~1~0~0~0~15");
+  await expect(page.getByRole("status")).toContainText("speed was out of range");
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
+
+test("works from the keyboard", async ({ page }) => {
+  await page.locator("body").press("ArrowRight");
+  await expect(clock(page)).toHaveAttribute("aria-valuetext", /0\.1 seconds/);
+  await number(page, "Hyzer").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(number(page, "Hyzer")).toHaveValue("1");
+  // typing digits in a box must not switch throws or play
+  await number(page, "Spin").fill("1200");
+  await expect(clock(page)).toHaveAttribute("aria-valuetext", /0\.1 seconds/);
+});
+
+test("nothing is wider than the screen", async ({ page }) => {
+  for (const name of ["Simulator", "How accurate is it?"]) {
+    await page.getByRole("button", { name }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(
+      0,
+    );
+  }
+});

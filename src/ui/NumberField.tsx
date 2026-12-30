@@ -28,7 +28,12 @@ export function NumberField({ field, value, onChange, reading }: Props) {
   };
   return (
     <div class="number">
-      <label for={id}>{field.label}</label>
+      <span class="what">
+        <label for={id}>{field.label}</label>
+        <span id={`${id}-hint`} class="hint">
+          {reading ?? field.hint}
+        </span>
+      </span>
       <span class="box">
         <input
           id={id}
@@ -62,9 +67,6 @@ export function NumberField({ field, value, onChange, reading }: Props) {
         value={shown}
         onInput={(e) => onChange(clampTo(field, q.toSi(e.currentTarget.valueAsNumber)))}
       />
-      <span id={`${id}-hint`} class="hint">
-        {reading ?? field.hint}
-      </span>
     </div>
   );
 }

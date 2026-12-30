@@ -1,1 +1,45 @@
 # DiscFlightMaster
+
+An open-source disc golf flight simulator for the browser. Set the release, watch the disc turn and fade, compare up to five throws.
+
+The flight comes from aerodynamics (lift, drag and pitching moment against angle of attack), stepped through time. No turn or fade is drawn from flight numbers.
+
+> **How accurate is it?** The disc is an *estimated* Destroyer: published Innova Wraith data, adjusted so that 60 mph carries about 350 ft. That distance is a design target, not a measurement. See [docs/PHYSICS.md](docs/PHYSICS.md) and the accuracy page in the app.
+
+## What it does
+- Speed, spin, launch, nose, hyzer, wobble and release height; backhand or forehand, right or left hand
+- Wind, elevation and temperature
+- 3D field with tee, follow and free cameras, slow motion and scrubbing
+- Top view, side view, and speed, spin and height over time
+- Up to five throws side by side, saved in your browser, shared as a link
+- Metric or imperial
+- Import your own throws and compare them with distances you measured
+
+No account, no server, no tracking.
+
+## Keyboard
+| Key | Action |
+|---|---|
+| Space | Play or pause |
+| ← → | Move 0.1 s (with Shift: 1 s) |
+| C | Next camera |
+| 1-5 | Select a throw |
+
+## Run it
+Needs Node 22.
+
+```bash
+npm ci
+npm run dev
+```
+
+`npm run check` runs types, lint, unit tests and the build. `npm run e2e` drives the built app in Chromium (first time: `npx playwright install chromium`).
+
+## Add a disc
+Add a JSON file in `src/data/discs/`, with a source for every number, and list it in `src/data/discs/index.ts`.
+
+## Documents
+[Plan](docs/PLAN.md) · [Physics](docs/PHYSICS.md) · [Data catalogue](docs/DATA_CATALOGUE.md) · [Third-party data](NOTICE.md)
+
+## Licence
+GPL-3.0. Not affiliated with any disc maker or measuring-device maker.
