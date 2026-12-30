@@ -1,0 +1,70 @@
+import { useId, useState } from "preact/hooks";
+import { units } from "../state/store";
+import { clampTo, type Field } from "../state/fields";
+import { quantity } from "../state/units";
+
+interface Props {
+  field: Field;
+  value: number;
+  onChange: (si: number) => void;
+  /** plain-language reading of the value, such as "headwind" */
+  reading?: string;
+}
+
+/** Slider and number box for one value. Works in the shown unit, stores SI. */
+export function NumberField({ field, value, onChange, reading }: Props) {
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const q = quantity(field.kind, units.value);
+  const imperialHeight = field.kind === "height" && units.value === "imperial";
+  const step = imperialHeight ? field.step * (field.step >= 10 ? 4 : 2.5) : field.step;
+  const min = Math.ceil(q.toShown(field.min) / step) * step;
+  const max = Math.floor(q.toShown(field.max) / step) * step;
+  const shown = Number(q.toShown(value).toFixed(field.digits)) + 0;
+  const commit = (text: string) => {
+    setDraft(null);
+    const n = Number(text.replace(",", "."));
+    if (text.trim() !== "" && Number.isFinite(n)) onChange(clampTo(field, q.toSi(n)));
+  };
+  return (
+    <div class="number">
+      <label for={id}>{field.label}</label>
+      <span class="box">
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          autocomplete="off"
+          value={draft ?? String(shown)}
+          aria-describedby={`${id}-hint`}
+          onFocus={(e) => e.currentTarget.select()}
+          onInput={(e) => setDraft(e.currentTarget.value)}
+          onBlur={(e) => draft !== null && commit(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit(e.currentTarget.value);
+            if (e.key === "Escape") setDraft(null);
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              setDraft(null);
+              onChange(clampTo(field, q.toSi(shown + (e.key === "ArrowUp" ? step : -step))));
+            }
+          }}
+        />
+        <span aria-hidden="true">{q.unit}</span>
+      </span>
+      <input
+        type="range"
+        aria-label={field.label}
+        aria-valuetext={`${shown} ${q.unit}${reading ? `, ${reading}` : ""}`}
+        min={min}
+        max={max}
+        step={step}
+        value={shown}
+        onInput={(e) => onChange(clampTo(field, q.toSi(e.currentTarget.valueAsNumber)))}
+      />
+      <span id={`${id}-hint`} class="hint">
+        {reading ?? field.hint}
+      </span>
+    </div>
+  );
+}

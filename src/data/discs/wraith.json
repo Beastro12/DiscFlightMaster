@@ -1,0 +1,65 @@
+{
+  "id": "wraith",
+  "name": "Innova Wraith (published data)",
+  "kind": "reference",
+  "note": "Plain published coefficients. Used to test the engine against three measured throws.",
+  "flightNumbers": [11, 5, -1, 3],
+  "massKg": 0.175,
+  "diameterM": 0.211,
+  "heightM": 0.014,
+  "inertiaPerMass": {
+    "axial": 0.007465,
+    "transverse": 0.003755
+  },
+  "aero": "wraith-cfd",
+  "adjust": {
+    "cmShift": 0,
+    "cdScale": 1,
+    "clScale": 1
+  },
+  "pitchDamping": -0.35,
+  "spinDecay": -1.9e-05,
+  "spinRoll": 0,
+  "sources": {
+    "flightNumbers": {
+      "tag": "UNV",
+      "text": "Manufacturer rating, from memory"
+    },
+    "massKg": {
+      "tag": "INF",
+      "text": "Typical weight; the published throws do not enter it here"
+    },
+    "diameterM": {
+      "tag": "VER",
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0)"
+    },
+    "heightM": {
+      "tag": "VER",
+      "text": "Kamaruddin 2011, PhD thesis, University of Manchester, tables 4.1 and 5.6"
+    },
+    "inertiaPerMass": {
+      "tag": "VER",
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0)"
+    },
+    "aero": {
+      "tag": "VER",
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0)"
+    },
+    "adjust": {
+      "tag": "VER",
+      "text": "No adjustment"
+    },
+    "pitchDamping": {
+      "tag": "INF",
+      "text": "Own strip-theory estimate: pitch damping about -CLalpha/8 = -0.31 per (w d / 2V). -0.35 used."
+    },
+    "spinDecay": {
+      "tag": "INF",
+      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad."
+    },
+    "spinRoll": {
+      "tag": "INF",
+      "text": "Set to 0. Kamaruddin measured about 0 without spin; no driver data found with spin."
+    }
+  }
+}

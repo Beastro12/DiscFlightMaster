@@ -1,0 +1,26 @@
+import { activeId, camera, entries, playing, seek, time, togglePlay, view } from "../state/store";
+
+/** Keyboard: space plays, arrows scrub, C changes camera, 1-5 pick a throw. Never while a control has focus that needs the key. */
+export function installKeys(): void {
+  addEventListener("keydown", (e) => {
+    if (view.value !== "simulator" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = e.target instanceof HTMLElement ? e.target : null;
+    if (el?.closest("input, select, textarea, [contenteditable]")) return;
+    const onButton = el?.closest("button, a, summary, canvas") != null;
+    const move = (dt: number) => {
+      playing.value = false;
+      seek(time.value + dt);
+    };
+    if (e.key === " " && !onButton) togglePlay();
+    else if (e.key === "ArrowLeft" && !onButton) move(e.shiftKey ? -1 : -0.1);
+    else if (e.key === "ArrowRight" && !onButton) move(e.shiftKey ? 1 : 0.1);
+    else if (e.key === "c" || e.key === "C") {
+      const order = ["tee", "follow", "free"] as const;
+      camera.value = order[(order.indexOf(camera.value) + 1) % 3]!;
+    } else if (/^[1-5]$/.test(e.key)) {
+      const hit = entries.value.find((x) => x.slot === Number(e.key) - 1);
+      if (hit) activeId.value = hit.id;
+    } else return;
+    e.preventDefault();
+  });
+}

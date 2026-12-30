@@ -1,0 +1,83 @@
+import { cleanName, MAX_FLIGHTS } from "../state/codec";
+import { activeId, addFlight, entries, removeFlight, rename, runs, setVisible, units } from "../state/store";
+import { show } from "../state/units";
+
+/** The list of throws to compare. Selecting one makes it the throw being edited. */
+export function Flights() {
+  const full = entries.value.length >= MAX_FLIGHTS;
+  return (
+    <section class="flights" aria-label="Throws">
+      <ul>
+        {runs.value.map(({ entry, flight, style }) => {
+          const active = entry.id === activeId.value;
+          return (
+            <li key={entry.id} class={active ? "active" : ""} style={{ "--run": style.color }}>
+              <button
+                type="button"
+                class="pick"
+                aria-pressed={active}
+                aria-label={`Edit throw ${entry.slot + 1}: ${entry.name}`}
+                onClick={() => (activeId.value = entry.id)}
+              >
+                {entry.slot + 1}
+              </button>
+              {active ? (
+                <input
+                  aria-label="Name of this throw"
+                  value={entry.name}
+                  maxLength={30}
+                  onInput={(e) => rename(entry.id, e.currentTarget.value)}
+                  onBlur={(e) =>
+                    rename(entry.id, cleanName(e.currentTarget.value) || `Throw ${entry.slot + 1}`)
+                  }
+                />
+              ) : (
+                <button type="button" class="name" onClick={() => (activeId.value = entry.id)}>
+                  {entry.name}
+                </button>
+              )}
+              <span class="carry">{show("distance", units.value, flight.summary.carryM)}</span>
+              <button
+                type="button"
+                class="icon"
+                aria-pressed={entry.visible || active}
+                aria-label={`Show ${entry.name}`}
+                title={active ? "The selected throw is always shown" : "Show or hide"}
+                disabled={active}
+                onClick={() => setVisible(entry.id, !entry.visible)}
+              >
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                  <path
+                    d="M1 10s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  />
+                  <circle cx="10" cy="10" r="2.6" fill="currentColor" />
+                  {!(entry.visible || active) && (
+                    <path d="M3 17 17 3" stroke="currentColor" stroke-width="2" />
+                  )}
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="icon"
+                aria-label={`Remove ${entry.name}`}
+                title="Remove"
+                disabled={entries.value.length === 1}
+                onClick={() => removeFlight(entry.id)}
+              >
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                  <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="2" />
+                </svg>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" onClick={() => addFlight()} disabled={full}>
+        {full ? "Five throws is the limit" : "Copy to a new throw"}
+      </button>
+    </section>
+  );
+}

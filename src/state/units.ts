@@ -1,0 +1,50 @@
+export type Units = "metric" | "imperial";
+
+const FT = 0.3048;
+const MPH = 0.44704;
+const KMH = 1 / 3.6;
+
+/** Converts between SI values (used everywhere inside) and the shown unit. */
+export interface Quantity {
+  unit: string;
+  toShown: (si: number) => number;
+  toSi: (shown: number) => number;
+}
+const scale = (unit: string, k: number): Quantity => ({ unit, toShown: (v) => v / k, toSi: (v) => v * k });
+
+export type Kind = "distance" | "height" | "speed" | "spin" | "angle" | "time" | "temperature";
+
+export function quantity(kind: Kind, units: Units): Quantity {
+  const m = units === "metric";
+  switch (kind) {
+    case "distance":
+    case "height":
+      return m ? scale("m", 1) : scale("ft", FT);
+    case "speed":
+      return m ? scale("km/h", KMH) : scale("mph", MPH);
+    case "spin":
+      return scale("rpm", 1);
+    case "angle":
+      return scale("°", 1);
+    case "time":
+      return scale("s", 1);
+    case "temperature":
+      return m
+        ? scale("°C", 1)
+        : { unit: "°F", toShown: (c) => (c * 9) / 5 + 32, toSi: (f) => ((f - 32) * 5) / 9 };
+  }
+}
+
+/** "107 m", "24.6 km/h". */
+export function show(kind: Kind, units: Units, si: number, digits = 0): string {
+  const q = quantity(kind, units);
+  const v = Number(q.toShown(si).toFixed(digits));
+  return `${(v === 0 ? 0 : v).toFixed(digits)}${q.unit === "°" ? "" : "\u00a0"}${q.unit}`;
+}
+
+/** "10 m right", "4 m left" or "on line" for a sideways offset (left positive). */
+export function showSide(units: Units, y: number): string {
+  const q = quantity("distance", units);
+  const v = Math.round(q.toShown(Math.abs(y)));
+  return v === 0 ? "on line" : `${v}\u00a0${q.unit} ${y > 0 ? "left" : "right"}`;
+}

@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { DISCS, wraith } from "../../src/data/discs";
+import type { AirInput, ThrowInput } from "../../src/physics";
+import { simulate } from "../../src/physics";
+import { flyPublishedThrow, PUBLISHED } from "../../src/data/validation";
+import cross from "../fixtures/crosscheck.json";
+
+describe("three published Wraith throws", () => {
+  for (const p of PUBLISHED.throws) {
+    it(`throw ${p.id}: carry within 20 % of the measured distance`, () => {
+      const r = flyPublishedThrow(wraith, p);
+      expect(Math.abs(r.modelM - r.measuredM) / r.measuredM).toBeLessThan(0.2);
+    });
+  }
+});
+
+describe("agreement with the separate Python model", () => {
+  cross.forEach((c, i) => {
+    it(`case ${i} (${c.disc})`, () => {
+      const k = c.case as unknown as ThrowInput & AirInput;
+      const f = simulate(k, { ...DISCS[c.disc]!, adjust: c.adjust }, k, { skip: false });
+      const end = f.samples[f.landIndex]!;
+      const range = Math.hypot(c.expect.x, c.expect.y);
+      const miss = Math.hypot(end.x - c.expect.x, end.y - c.expect.y);
+      expect(miss / range).toBeLessThan(0.005);
+      expect(f.summary.airTimeS).toBeCloseTo(c.expect.airTimeS, 2);
+      expect(f.summary.apexM).toBeCloseTo(c.expect.apexM, 2);
+    });
+  });
+});
+
+describe("disc files", () => {
+  it("give a source for every number", () => {
+    for (const d of Object.values(DISCS))
+      for (const key of [
+        "massKg",
+        "diameterM",
+        "heightM",
+        "inertiaPerMass",
+        "aero",
+        "adjust",
+        "pitchDamping",
+        "spinDecay",
+        "spinRoll",
+        "flightNumbers",
+      ])
+        expect(d.sources[key]?.text, `${d.id}.${key}`).toBeTruthy();
+  });
+
+  it("have equally long, ordered tables", () => {
+    for (const { aero } of Object.values(DISCS)) {
+      expect(new Set([aero.alphaDeg.length, aero.CL.length, aero.CD.length, aero.CM.length]).size).toBe(1);
+      for (let i = 1; i < aero.alphaDeg.length; i++)
+        expect(aero.alphaDeg[i]!).toBeGreaterThan(aero.alphaDeg[i - 1]!);
+    }
+  });
+});

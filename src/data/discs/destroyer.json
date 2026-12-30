@@ -1,0 +1,65 @@
+{
+  "id": "destroyer",
+  "name": "Destroyer (estimated)",
+  "kind": "estimated",
+  "note": "No published Destroyer aerodynamics were found. This is the Wraith with its moment curve shifted until a 60 mph throw carries about 350 ft.",
+  "flightNumbers": [12, 5, -1, 3],
+  "massKg": 0.175,
+  "diameterM": 0.211,
+  "heightM": 0.014,
+  "inertiaPerMass": {
+    "axial": 0.007465,
+    "transverse": 0.003755
+  },
+  "aero": "wraith-cfd",
+  "adjust": {
+    "cmShift": 0.012,
+    "cdScale": 1,
+    "clScale": 1
+  },
+  "pitchDamping": -0.35,
+  "spinDecay": -1.9e-05,
+  "spinRoll": 0,
+  "sources": {
+    "flightNumbers": {
+      "tag": "VER",
+      "text": "Project decision; manufacturer rating 12/5/-1/3"
+    },
+    "massKg": {
+      "tag": "VER",
+      "text": "PDGA approved disc listing, Destroyer, approved 26 Jun 2007: maximum 175.1 g"
+    },
+    "diameterM": {
+      "tag": "VER",
+      "text": "PDGA approved disc listing, Destroyer, approved 26 Jun 2007: 21.1 cm"
+    },
+    "heightM": {
+      "tag": "VER",
+      "text": "PDGA approved disc listing, Destroyer, approved 26 Jun 2007: 1.4 cm"
+    },
+    "inertiaPerMass": {
+      "tag": "INF",
+      "text": "Wraith value. Own estimate from PDGA geometry (axial 7.0-8.1e-3, transverse 3.5-4.0e-3 m2) brackets it"
+    },
+    "aero": {
+      "tag": "VER",
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0)"
+    },
+    "adjust": {
+      "tag": "INF",
+      "text": "Fitted to the 60 mph / 350 ft design target. Not backed by the three measured Wraith throws. See docs/PHYSICS.md"
+    },
+    "pitchDamping": {
+      "tag": "INF",
+      "text": "Own strip-theory estimate: pitch damping about -CLalpha/8 = -0.31 per (w d / 2V). -0.35 used."
+    },
+    "spinDecay": {
+      "tag": "INF",
+      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad."
+    },
+    "spinRoll": {
+      "tag": "INF",
+      "text": "Set to 0. Kamaruddin measured about 0 without spin; no driver data found with spin."
+    }
+  }
+}

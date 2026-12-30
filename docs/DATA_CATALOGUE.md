@@ -1,0 +1,55 @@
+# Data catalogue
+
+What was found, how good it is, and what we use. Tags: **VER** read at the source · **UNV** second-hand or abstract only.
+Grades: **A** measured, method documented · **B** measured, limited · **C** anecdotal or second-hand · **D** not usable here.
+
+## Aerodynamics
+| Source | What it gives | Grade | Used for |
+|---|---|---|---|
+| Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5, CC BY 4.0, VER | CFD for Innova Wraith, Firebird, Roadrunner. Mean error against wind tunnel: CL 4e-4, CD 7e-3, CM 3e-3 | A | Base of the Destroyer model |
+| shotshaper, github.com/kegiljarhus/shotshaper, GPL-3.0, commit c99e7a5, VER | The tables behind that paper, −90 to 90°, inertia, 3 measured tracks | A | Tables, inertia, validation throws. No code copied |
+| Kamaruddin 2011, PhD, University of Manchester, VER | Wind tunnel, 7 golf discs without spin, −5 to 15° | A | Plausible range for the moment curve. No open licence: numbers cited only |
+| Kamaruddin et al. 2018, accepted manuscript, VER | Driver trims at 4°; side force and roll about 0 without spin | A | Side force set to 0 |
+| Hummel 2003, MSc, UC Davis, VER | Frisbee coefficients and rate damping from one 15 m throw | B/C | Structure of the damping terms only |
+| Potts and Crowther 2002, as printed in Hummel 2003, VER | Frisbee wind tunnel tables, roll moment against spin | B | Shows roll from spin is small; not used |
+| Lee et al. 2018, Sensors 18:3564, CC BY 4.0, VER | Spin decay of a real driver disc, plot only | B | Not used yet; plot needs digitising |
+| Weizman, Tan, Fuss 2020, doi 10.3390/proceedings2020049066, VER | Wobble settles in about 1 s on a slow Frisbee; spin decays faster while wobbling | C | Sanity check |
+| Immonen 2022, Lorenz 2005/2007, Lissaman and Hubbard 2010 | Shape studies, instrumented Frisbee, range limits | C | Background |
+
+Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
+
+| Disc | CL at 0° | CL slope | CD at 0° | CM at 0° | CM slope | Zero-moment angle |
+|---|---|---|---|---|---|---|
+| Aviar | 0.152 | 0.044 | 0.083 | −0.018 | 0.002 | 8° |
+| Buzzz | 0.099 | 0.041 | 0.061 | −0.033 | 0.004 | 8° |
+| Roc | 0.053 | 0.043 | 0.067 | −0.015 | 0.003 | 8° |
+| Flick | 0.100 | 0.038 | 0.076 | −0.007 | 0.008 | 1° |
+| Storm | 0.107 | 0.045 | 0.057 | −0.026 | 0.004 | 7° |
+| Wraith | 0.143 | 0.040 | 0.055 | −0.020 | 0.006 | 4° |
+| Quarter K | 0.138 | 0.039 | 0.065 | −0.038 | 0.005 | 7° |
+
+**Conflict on record:** Hummel's text and printed code treat spin decay differently. At 60 mph that means about 10 s or 69 s for the spin to fall by two thirds. We use our own skin-friction estimate instead.
+
+## Disc geometry
+| Source | What it gives | Grade |
+|---|---|---|
+| PDGA listing, Destroyer, approved 26 Jun 2007, VER | 21.1 cm wide, 1.4 cm high, rim 1.2 cm deep and 2.2 cm wide, max 175.1 g | A |
+
+## Throws
+| Source | What it gives | Grade | Used for |
+|---|---|---|---|
+| Giljarhus 2022, three Wraith throws, VER | Release values and measured tracks: 24.2-24.7 m/s, 128-148 rad/s, 4.8 m/s tailwind | A, but only 3 throws | Validation |
+| Koch et al. 2024, doi 10.1063/5.0229599, UNV (news summary; paper not opened) | Advanced players about 57 mph and 1,100 rpm; novices 45 mph and 750 rpm | B | Default spin |
+| Radar study from 2000, UNV (second-hand) | About +7.2 ft per mph from 45 to 70 mph, mostly speed-9 discs | C | Comparison only |
+| Forum post, one player, two cameras, 2003, VER as a post | 31.1 m/s to 155 yd; sidearm 22 m/s to 105 yd | C | Comparison only |
+| 2002 Pro Worlds distance check, VER | Average 378 ft for 36 players, 14 of them rollers, no speeds | B− | Comparison only |
+
+## Gaps
+- No published aerodynamics for the Destroyer.
+- No open table pairing **measured** release speed with **measured** distance.
+- No measured turn, fade, flight time or height for a Destroyer.
+- No friction, bounce or skip data for golf discs on grass.
+- Not reached: Turner 2025 (thesis), Potts 2005, Crowther and Potts 2007, Hummel and Hubbard 2002, Honeycutt 2020.
+
+## Not used on purpose
+TechDisc throw data, simulator output and code. Its terms do not allow building a similar product from the service, and its distances are simulated, not measured.

@@ -1,0 +1,244 @@
+import { batch, computed, effect, signal } from "@preact/signals";
+import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
+import { type AirInput, type Flight, simulate, type ThrowInput } from "../physics";
+import { type Decoded, decode, encode, MAX_FLIGHTS, type SharedFlight, sanitise } from "./codec";
+import { DEFAULT_AIR, DEFAULT_THROW } from "./fields";
+import type { Units } from "./units";
+
+const STORAGE_KEY = "discflightmaster.v1";
+
+export interface Entry extends SharedFlight {
+  id: number;
+  /** 0-4, picks colour and line pattern. Stays with the throw when others are removed. */
+  slot: number;
+  visible: boolean;
+}
+
+/** A throw with its computed flight and its drawing style. This is all the views need. */
+export interface Run {
+  entry: Entry;
+  flight: Flight;
+  style: Style;
+}
+
+/** Colour-blind safe, and never colour alone: each slot also has a number and a dash pattern. */
+export interface Style {
+  color: string;
+  /** SVG dash array, "" is solid */
+  dash: string;
+}
+export const STYLES: readonly Style[] = [
+  { color: "#2a78d6", dash: "" },
+  { color: "#c2410c", dash: "10 5" },
+  { color: "#7b1fa2", dash: "3 4" },
+  { color: "#1b8f6a", dash: "14 4 3 4" },
+  { color: "#1f1f1f", dash: "6 3" },
+];
+
+export type CameraMode = "tee" | "follow" | "free";
+export type View = "simulator" | "validation";
+
+export const units = signal<Units>("metric");
+export const entries = signal<Entry[]>([]);
+export const activeId = signal(0);
+export const camera = signal<CameraMode>("tee");
+export const view = signal<View>("simulator");
+/** short messages for the user, shown until dismissed */
+export const notices = signal<string[]>([]);
+
+// --- playback: one time value drives every view ---
+/** seconds since release */
+export const time = signal(0);
+export const playing = signal(false);
+export const rate = signal(1);
+
+const cache = new WeakMap<Entry, Run>();
+export const runs = computed<Run[]>(() =>
+  entries.value.map((entry) => {
+    let run = cache.get(entry);
+    if (!run) {
+      const disc = DISCS[entry.discId]!;
+      run = { entry, flight: simulate(entry.throw, disc, entry.air), style: STYLES[entry.slot]! };
+      cache.set(entry, run);
+    }
+    return run;
+  }),
+);
+export const visibleRuns = computed(() =>
+  runs.value.filter((r) => r.entry.visible || r.entry.id === activeId.value),
+);
+export const activeRun = computed(
+  () => runs.value.find((r) => r.entry.id === activeId.value) ?? runs.value[0]!,
+);
+/** end of the longest visible flight, ground time included */
+export const duration = computed(() =>
+  Math.max(0.1, ...visibleRuns.value.map((r) => r.flight.samples[r.flight.samples.length - 1]!.t)),
+);
+
+let nextId = 1;
+const freeSlot = (list: Entry[]) => STYLES.findIndex((_, i) => !list.some((e) => e.slot === i));
+
+function toEntries(list: SharedFlight[]): Entry[] {
+  const out: Entry[] = [];
+  for (const f of list.slice(0, MAX_FLIGHTS))
+    out.push({ ...f, id: nextId++, slot: freeSlot(out), visible: true });
+  return out;
+}
+
+const starter = (): SharedFlight[] => [
+  { name: "Flat release", discId: DEFAULT_DISC_ID, throw: { ...DEFAULT_THROW }, air: { ...DEFAULT_AIR } },
+];
+
+function replaceAll(list: SharedFlight[]): void {
+  batch(() => {
+    entries.value = toEntries(list.length ? list : starter());
+    activeId.value = entries.value[0]!.id;
+    rewind();
+  });
+}
+
+function change(id: number, patch: (e: Entry) => Entry): void {
+  entries.value = entries.value.map((e) => (e.id === id ? patch(e) : e));
+}
+
+export function setThrow(patch: Partial<ThrowInput>): void {
+  change(activeId.value, (e) => ({ ...e, throw: { ...e.throw, ...patch } }));
+}
+export function setAir(patch: Partial<AirInput>): void {
+  change(activeId.value, (e) => ({ ...e, air: { ...e.air, ...patch } }));
+}
+export function rename(id: number, name: string): void {
+  change(id, (e) => ({ ...e, name }));
+}
+export function setVisible(id: number, visible: boolean): void {
+  change(id, (e) => ({ ...e, visible }));
+}
+
+/** Adds a copy of the active throw, or the given one, and selects it. Returns false when all 5 places are taken. */
+export function addFlight(from?: SharedFlight): boolean {
+  if (entries.value.length >= MAX_FLIGHTS) return false;
+  const base = from ?? activeRun.value.entry;
+  const entry: Entry = {
+    name: from ? from.name : `Throw ${entries.value.length + 1}`,
+    discId: base.discId,
+    throw: { ...base.throw },
+    air: { ...base.air },
+    id: nextId++,
+    slot: freeSlot(entries.value),
+    visible: true,
+  };
+  batch(() => {
+    entries.value = [...entries.value, entry];
+    activeId.value = entry.id;
+  });
+  return true;
+}
+
+export function removeFlight(id: number): void {
+  if (entries.value.length <= 1) return;
+  const i = entries.value.findIndex((e) => e.id === id);
+  if (i < 0) return;
+  batch(() => {
+    entries.value = entries.value.filter((e) => e.id !== id);
+    if (activeId.value === id) activeId.value = entries.value[Math.max(0, i - 1)]!.id;
+    if (time.value > duration.value) time.value = duration.value;
+  });
+}
+
+export function resetActive(): void {
+  change(activeId.value, (e) => ({ ...e, throw: { ...DEFAULT_THROW }, air: { ...DEFAULT_AIR } }));
+}
+
+export function seek(t: number): void {
+  time.value = Math.min(duration.value, Math.max(0, t));
+}
+export function rewind(): void {
+  playing.value = false;
+  time.value = 0;
+}
+export function togglePlay(): void {
+  if (!playing.value && time.value >= duration.value) time.value = 0;
+  playing.value = !playing.value;
+}
+
+const snapshot = () => ({
+  units: units.value,
+  flights: entries.value.map(({ name, discId, throw: t, air }) => ({ name, discId, throw: t, air })),
+});
+export const shareHash = computed(() => encode(snapshot()));
+
+function load(d: Pick<Decoded, "flights" | "units" | "problems">): void {
+  units.value = d.units;
+  replaceAll(d.flights);
+  notices.value = [...new Set(d.problems)];
+}
+
+/** Opens a link that is already in the address bar. Returns true when it was one of ours. */
+export function openHash(hash: string): boolean {
+  if (hash === "#validation") {
+    view.value = "validation";
+    return false;
+  }
+  const d = decode(hash);
+  if (!d) return false;
+  view.value = "simulator";
+  load(d);
+  return true;
+}
+
+function readStorage(): Decoded | null {
+  try {
+    const text = localStorage.getItem(STORAGE_KEY);
+    if (!text) return null;
+    const raw = JSON.parse(text) as { units?: unknown; flights?: unknown };
+    if (!Array.isArray(raw.flights) || raw.flights.length === 0) return null;
+    const problems: string[] = [];
+    const flights = raw.flights.slice(0, MAX_FLIGHTS).map((f, i) => sanitise(f, i, problems));
+    return { flights, units: raw.units === "imperial" ? "imperial" : "metric", problems };
+  } catch {
+    return null;
+  }
+}
+
+/** Link first, then what this browser saved, then the starter throw. Afterwards every change is saved. */
+export function start(): void {
+  if (!openHash(location.hash)) {
+    const saved = readStorage();
+    if (saved) load(saved);
+    else replaceAll([]);
+  }
+  addEventListener("hashchange", () => {
+    if (location.hash === "" || location.hash === "#") view.value = "simulator";
+    else openHash(location.hash);
+  });
+  effect(() => {
+    const text = JSON.stringify(snapshot());
+    try {
+      localStorage.setItem(STORAGE_KEY, text);
+    } catch {
+      // private mode or blocked storage: the app works, it just does not remember
+    }
+  });
+}
+
+// --- the clock ---
+if (typeof requestAnimationFrame !== "undefined") {
+  effect(() => {
+    if (!playing.value) return;
+    let last = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const t = time.peek() + ((now - last) / 1000) * rate.peek();
+      last = now;
+      if (t >= duration.peek()) {
+        batch(() => {
+          time.value = duration.peek();
+          playing.value = false;
+        });
+        return;
+      }
+      time.value = Math.max(0, t);
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+}
