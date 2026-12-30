@@ -118,3 +118,31 @@ test("nothing is wider than the screen", async ({ page }) => {
     );
   }
 });
+
+test("imports throws, keeps bad values out and compares with typed distances", async ({ page }) => {
+  await page.getByRole("button", { name: "How accurate is it?" }).click();
+  await page.getByRole("button", { name: "Import a CSV file" }).click();
+  // made-up sample, not a real export
+  const csv =
+    "Name,Speed (mph),Spin (rpm),Launch angle,Nose angle,Hyzer angle,Distance (ft)\n" +
+    "Good,60,1100,9,0,0,999\nTyping error,sixty,1100,9,0,0,999\n";
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "made-up.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await expect(page.getByText("Distance (ft)”")).toBeVisible();
+  await page.getByRole("button", { name: "Add 2 throws" }).click();
+  await expect(page.getByText(/Speed says “sixty”/)).toBeVisible();
+  await expect(page.getByText(/You have 0 of the 10 throws needed/)).toBeVisible();
+  await page
+    .getByRole("textbox", { name: /distance/i })
+    .first()
+    .fill("100");
+  await page.keyboard.press("Tab");
+  await expect(page.getByText(/You have 1 of the 10 throws needed/)).toBeVisible();
+});
+
+test("wobble changes the flight", async ({ page }) => {
+  const before = await carry(page).innerText();
+  await set(page, "Wobble", "10");
+  await expect(carry(page)).not.toHaveText(before);
+});
