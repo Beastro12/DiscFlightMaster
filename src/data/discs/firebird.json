@@ -1,0 +1,88 @@
+{
+  "id": "firebird",
+  "name": "Innova Firebird",
+  "kind": "estimated",
+  "type": "fairway",
+  "note": "Lift, drag and turn calculated for this disc. How early it turns and fades is set on known behaviour.",
+  "flightNumbers": [9, 3, 0, 4],
+  "massKg": 0.175,
+  "diameterM": 0.211,
+  "heightM": 0.014,
+  "rimWidthM": 0.019,
+  "rimDepthM": 0.012,
+  "inertiaPerMass": {
+    "axial": 0.007485,
+    "transverse": 0.003759
+  },
+  "aero": "firebird-cfd",
+  "adjust": {
+    "cmShift": 0.01,
+    "cdScale": 1,
+    "clScale": 1.13
+  },
+  "pitchDamping": -0.21,
+  "spinDecay": -1.9e-05,
+  "spinRoll": 0,
+  "sources": {
+    "flightNumbers": {
+      "tag": "VER",
+      "on": ["Firebird"],
+      "text": "Innova's numbers; the averages of the reviews on Infinite Discs agree to 0.5"
+    },
+    "massKg": {
+      "tag": "VER",
+      "on": ["Firebird"],
+      "text": "PDGA approved disc listing, Firebird, approved 21 Mar 2000: maximum 175.1 g"
+    },
+    "diameterM": {
+      "tag": "VER",
+      "on": ["Firebird"],
+      "text": "PDGA approved disc listing, Firebird, approved 21 Mar 2000: 21.1 cm"
+    },
+    "heightM": {
+      "tag": "VER",
+      "on": ["Firebird"],
+      "text": "PDGA approved disc listing, Firebird, approved 21 Mar 2000: 1.4 cm"
+    },
+    "rimWidthM": {
+      "tag": "VER",
+      "on": ["Firebird"],
+      "text": "PDGA approved disc listing, Firebird, approved 21 Mar 2000: rim thickness 1.9 cm"
+    },
+    "rimDepthM": {
+      "tag": "VER",
+      "on": ["Firebird"],
+      "text": "PDGA approved disc listing, Firebird, approved 21 Mar 2000: rim depth 1.2 cm"
+    },
+    "inertiaPerMass": {
+      "tag": "VER",
+      "on": ["Firebird"],
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/cd1.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). From the same shape"
+    },
+    "aero": {
+      "tag": "VER",
+      "on": ["Firebird"],
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/cd1.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). Calculated for a shape modelled after the disc."
+    },
+    "adjust": {
+      "tag": "INF",
+      "on": ["Wraith", "Firebird"],
+      "text": "Lift: 1.13 as fitted on three measured Wraith throws, same calculation method. Moment shift: set on known behaviour, see docs/DISCS.md"
+    },
+    "pitchDamping": {
+      "tag": "INF",
+      "on": [],
+      "text": "Calculated with an unsteady vortex lattice for a thin circular wing at the wobble frequency (scripts/wobble_damping.py). Not measured on a golf disc."
+    },
+    "spinDecay": {
+      "tag": "INF",
+      "on": [],
+      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad. Checked on nine throws of another golf driver (Surf, 160 g, with a 15 g sensor; Lee 2018): it lost 2.8 % per second, the model 2.2 %"
+    },
+    "spinRoll": {
+      "tag": "UNV",
+      "on": [],
+      "text": "Not known for any golf disc, set to 0. See \"Roll from spin\" in docs/CALCULATIONS.md"
+    }
+  }
+}

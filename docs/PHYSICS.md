@@ -48,9 +48,9 @@ RK4 with a fixed 1 ms step. The table lookups are linear.
 ## Calibration
 Done in this order on 31 Dec 2026, measurements first.
 
-**1. Lift and drag, from three measured Wraith throws** (`node scripts/run.mjs scripts/tune_wraith.ts`). Landing point and flight time of each throw are weighed by how uncertain the release and wind were. The throws alone cannot separate more lift from more drag, so the published table is trusted to 10 %, its own distance from the wind tunnel. Result (INF): **lift ×1.13 ± 0.07, drag ×1.00 ± 0.08**. This is a correction fitted to three throws. The cause is not known; missing spin effects are one candidate.
+**1. Lift and drag, from three measured Wraith throws** (`node scripts/run.mjs scripts/tune_wraith.ts`). Landing point and flight time of each throw are weighed by how uncertain the release and wind were. The throws alone cannot separate more lift from more drag, so the published table is trusted to 10 %, its own distance from the wind tunnel. Result (INF): **lift ×1.13 ± 0.07, drag ×1.00 ± 0.08**. This is a correction fitted to three throws. The cause is not known; missing spin effects are one candidate. **Weaker than it looks:** a second review fitted the whole tracks, and any lift from 1.0 to 1.25 fits as well, depending on the tail wind. See [REVIEW.md](REVIEW.md).
 
-**2. Stability of the Destroyer.** No measurement exists. Reviews (UNV) ask for a shift of about +0.018. That puts the zero-moment angle near 0°, more stable than the Flick (12/3/1/5), the most stable driver in the wind tunnel data at 1° (VER). A Destroyer is not more stable than a Flick, so the shift stops at that limit: **+0.015, zero-moment angle 0.9°**.
+**2. Stability of the Destroyer.** No measurement exists. Reviews (UNV) ask for a shift of about +0.018. That puts the zero-moment angle near 0°, more stable than the Flick (12/3/1/5), the most stable driver in the wind tunnel data at 1° (VER). A Destroyer is not more stable than a Flick, so the shift stops at that limit: **+0.015, zero-moment angle 0.9°**. **The limit holds for that angle only.** Below 1°, where a drive turns, the model's Destroyer is pushed up more than the Flick (moment at 0°: −0.0025 against −0.007). So the shift also hides an error of the table, and it is not raised further.
 
 **3. 60 mph is a result, no longer a target.** Reference throw: 60 mph, 1,100 rpm, launch 9°, nose 0°, hyzer 0°, released 1 m up. Carry **352 ft**, 5 ft right, finishing 61 ft left, 33 ft high, 7.5 s (INF).
 
@@ -72,7 +72,7 @@ Three measured Wraith throws (VER, Giljarhus et al. 2022), flown with the publis
 - The tracks are cut at touchdown. Earlier versions counted the slide as flight.
 - **The model flies too short and lands too early.** With the stated uncertainty of the release values, 5 to 20 % short is plausible. All three throws come from one day and one thrower.
 - With the lift correction the same throws are off by −4, −6 and +4 %, land 0.8, 0.8 and 0.2 s early, and 9, 10 and 4 m apart. The goals were 5 % and 0.5 s, so **distance nearly passes and time does not**. No believable mix of lift and drag meets both.
-- **Untouched test: failed.** Four Destroyers on hyzer into a headwind were laser-measured at 122-125 m (P). The model's middle 80 % for typical releases of that player is 100-122 m without wind, 95-118 m at 2 m/s and 82-113 m at 4 m/s. The releases of those four throws were not recorded.
+- **Untouched test: failed, but a weak test.** All four landed within 3 m of each other, which ordinary throws hardly do, so they may be the good ones. Four Destroyers on hyzer into a headwind were laser-measured at 122-125 m (P). The model's middle 80 % for typical releases of that player is 100-122 m without wind, 95-118 m at 2 m/s and 82-113 m at 4 m/s. The releases of those four throws were not recorded.
 - These are Wraith throws. They cannot test how the Destroyer differs.
 
 Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precession, step-size independence, mirror symmetry, and 14 random throws against a separate Python model (`scripts/crosscheck_model.py`).

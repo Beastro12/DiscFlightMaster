@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISCS, wraith } from "../../src/data/discs";
+import { ALL_DISCS, wraith } from "../../src/data/discs";
 import { flyPublishedThrow, PUBLISHED } from "../../src/data/validation";
 import type { AirInput, ThrowInput } from "../../src/physics";
 import { simulate } from "../../src/physics";
@@ -16,7 +16,7 @@ describe("three published Wraith throws", () => {
 
 describe("the lift correction", () => {
   it("brings the three throws closer in distance, time and landing point", () => {
-    const { cdScale, clScale } = DISCS.destroyer!.adjust;
+    const { cdScale, clScale } = ALL_DISCS.destroyer!.adjust;
     const fixed = { ...wraith, adjust: { cmShift: 0, cdScale, clScale } };
     for (const p of PUBLISHED.throws) {
       const [old, now] = [flyPublishedThrow(wraith, p), flyPublishedThrow(fixed, p)];
@@ -31,7 +31,7 @@ describe("agreement with the separate Python model", () => {
   cross.forEach((c, i) => {
     it(`case ${i} (${c.disc})`, () => {
       const k = { aimDeg: 0, ...c.case } as unknown as ThrowInput & AirInput;
-      const f = simulate(k, { ...DISCS[c.disc]!, adjust: c.adjust }, k, {
+      const f = simulate(k, { ...ALL_DISCS[c.disc]!, adjust: c.adjust }, k, {
         skip: false,
         windProfile: { kind: "uniform" },
       });
@@ -47,11 +47,13 @@ describe("agreement with the separate Python model", () => {
 
 describe("disc files", () => {
   it("give a source for every number", () => {
-    for (const d of Object.values(DISCS))
+    for (const d of Object.values(ALL_DISCS))
       for (const key of [
         "massKg",
         "diameterM",
         "heightM",
+        "rimWidthM",
+        "rimDepthM",
         "inertiaPerMass",
         "aero",
         "adjust",
@@ -65,9 +67,12 @@ describe("disc files", () => {
 
   // Another golf disc may stand in where the disc itself has no data. Adding one here is a decision: say in
   // docs/DATA_CATALOGUE.md what it gives. Frisbees, Ultimate discs and balls never belong in this list.
-  const GOLF_DISCS = ["Destroyer", "Wraith", "Flick"];
+  const GOLF_DISCS = [
+    ...["Destroyer", "Wraith", "Flick", "Firebird", "Teebird", "Roadrunner"],
+    ...["Buzzz", "Roc", "Aviar"],
+  ];
   it("name the golf disc behind every number, and nothing but golf discs", () => {
-    for (const d of Object.values(DISCS)) {
+    for (const d of Object.values(ALL_DISCS)) {
       for (const [key, s] of Object.entries({ ...d.sources, table: d.aero.source })) {
         for (const disc of s.on) expect(GOLF_DISCS, `${d.id}.${key}`).toContain(disc);
         // a number no golf disc stands behind is an estimate or unknown, never "checked at the source"
@@ -78,7 +83,7 @@ describe("disc files", () => {
   });
 
   it("have equally long, ordered tables", () => {
-    for (const { aero } of Object.values(DISCS)) {
+    for (const { aero } of Object.values(ALL_DISCS)) {
       expect(new Set([aero.alphaDeg.length, aero.CL.length, aero.CD.length, aero.CM.length]).size).toBe(1);
       for (let i = 1; i < aero.alphaDeg.length; i++)
         expect(aero.alphaDeg[i]!).toBeGreaterThan(aero.alphaDeg[i - 1]!);

@@ -1,0 +1,88 @@
+{
+  "id": "roadrunner",
+  "name": "Innova Roadrunner",
+  "kind": "estimated",
+  "type": "fairway",
+  "note": "Lift, drag and turn calculated for this disc. How early it turns and fades is set on known behaviour.",
+  "flightNumbers": [9, 5, -4, 1],
+  "massKg": 0.175,
+  "diameterM": 0.211,
+  "heightM": 0.014,
+  "rimWidthM": 0.018,
+  "rimDepthM": 0.012,
+  "inertiaPerMass": {
+    "axial": 0.007616,
+    "transverse": 0.003829
+  },
+  "aero": "roadrunner-cfd",
+  "adjust": {
+    "cmShift": 0.0125,
+    "cdScale": 1,
+    "clScale": 1.13
+  },
+  "pitchDamping": -0.21,
+  "spinDecay": -1.9e-05,
+  "spinRoll": 0,
+  "sources": {
+    "flightNumbers": {
+      "tag": "VER",
+      "on": ["Roadrunner"],
+      "text": "Innova's numbers; the averages of the reviews on Infinite Discs agree to 0.5"
+    },
+    "massKg": {
+      "tag": "VER",
+      "on": ["Roadrunner"],
+      "text": "PDGA approved disc listing, Roadrunner, approved 27 Aug 2005: maximum 175.1 g"
+    },
+    "diameterM": {
+      "tag": "VER",
+      "on": ["Roadrunner"],
+      "text": "PDGA approved disc listing, Roadrunner, approved 27 Aug 2005: 21.1 cm"
+    },
+    "heightM": {
+      "tag": "VER",
+      "on": ["Roadrunner"],
+      "text": "PDGA approved disc listing, Roadrunner, approved 27 Aug 2005: 1.4 cm"
+    },
+    "rimWidthM": {
+      "tag": "VER",
+      "on": ["Roadrunner"],
+      "text": "PDGA approved disc listing, Roadrunner, approved 27 Aug 2005: rim thickness 1.8 cm"
+    },
+    "rimDepthM": {
+      "tag": "VER",
+      "on": ["Roadrunner"],
+      "text": "PDGA approved disc listing, Roadrunner, approved 27 Aug 2005: rim depth 1.2 cm"
+    },
+    "inertiaPerMass": {
+      "tag": "VER",
+      "on": ["Roadrunner"],
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/cd5.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). From the same shape"
+    },
+    "aero": {
+      "tag": "VER",
+      "on": ["Roadrunner"],
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/cd5.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). Calculated for a shape modelled after the disc."
+    },
+    "adjust": {
+      "tag": "INF",
+      "on": ["Wraith", "Roadrunner"],
+      "text": "Lift: 1.13 as fitted on three measured Wraith throws, same calculation method. Moment shift: set on known behaviour, see docs/DISCS.md"
+    },
+    "pitchDamping": {
+      "tag": "INF",
+      "on": [],
+      "text": "Calculated with an unsteady vortex lattice for a thin circular wing at the wobble frequency (scripts/wobble_damping.py). Not measured on a golf disc."
+    },
+    "spinDecay": {
+      "tag": "INF",
+      "on": [],
+      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad. Checked on nine throws of another golf driver (Surf, 160 g, with a 15 g sensor; Lee 2018): it lost 2.8 % per second, the model 2.2 %"
+    },
+    "spinRoll": {
+      "tag": "UNV",
+      "on": [],
+      "text": "Not known for any golf disc, set to 0. See \"Roll from spin\" in docs/CALCULATIONS.md"
+    }
+  }
+}

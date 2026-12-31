@@ -18,16 +18,22 @@ export interface AeroTable {
   source: Source;
 }
 
+export type DiscType = "distance" | "fairway" | "midrange" | "putter";
+
 export interface Disc {
   id: string;
   name: string;
   kind: "estimated" | "reference";
+  type: DiscType;
   note: string;
   /** speed, glide, turn, fade: shown as a label only, never used by the engine */
   flightNumbers: number[];
   massKg: number;
   diameterM: number;
   heightM: number;
+  /** thickness of the rim seen from above, and its depth underneath. Only drawn, never used by the engine */
+  rimWidthM: number;
+  rimDepthM: number;
   /** m^2, multiply by mass for kg m^2 */
   inertiaPerMass: { axial: number; transverse: number };
   aero: AeroTable;

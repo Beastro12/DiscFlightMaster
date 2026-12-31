@@ -1,60 +1,73 @@
 {
   "id": "wraith",
-  "name": "Innova Wraith (published data)",
-  "kind": "reference",
-  "note": "Plain published coefficients. Used to test the engine against three measured throws.",
+  "name": "Innova Wraith",
+  "kind": "estimated",
+  "type": "distance",
+  "note": "Lift, drag and turn calculated for this disc. How early it turns and fades is set on known behaviour.",
   "flightNumbers": [11, 5, -1, 3],
   "massKg": 0.175,
   "diameterM": 0.211,
   "heightM": 0.014,
+  "rimWidthM": 0.021,
+  "rimDepthM": 0.012,
   "inertiaPerMass": {
     "axial": 0.007465,
     "transverse": 0.003755
   },
   "aero": "wraith-cfd",
   "adjust": {
-    "cmShift": 0,
+    "cmShift": 0.0125,
     "cdScale": 1,
-    "clScale": 1
+    "clScale": 1.13
   },
   "pitchDamping": -0.21,
   "spinDecay": -1.9e-05,
   "spinRoll": 0,
   "sources": {
     "flightNumbers": {
-      "tag": "UNV",
+      "tag": "VER",
       "on": ["Wraith"],
-      "text": "Manufacturer rating, from memory"
+      "text": "Innova's numbers; the averages of the reviews on Infinite Discs agree to 0.5"
     },
     "massKg": {
-      "tag": "INF",
+      "tag": "VER",
       "on": ["Wraith"],
-      "text": "Typical weight; the published throws do not enter it here"
+      "text": "PDGA approved disc listing, Wraith, approved 15 Aug 2005: maximum 175.1 g"
     },
     "diameterM": {
       "tag": "VER",
       "on": ["Wraith"],
-      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0)"
+      "text": "PDGA approved disc listing, Wraith, approved 15 Aug 2005: 21.1 cm"
     },
     "heightM": {
       "tag": "VER",
       "on": ["Wraith"],
-      "text": "Kamaruddin 2011, PhD thesis, University of Manchester, tables 4.1 and 5.6"
+      "text": "PDGA approved disc listing, Wraith, approved 15 Aug 2005: 1.4 cm"
+    },
+    "rimWidthM": {
+      "tag": "VER",
+      "on": ["Wraith"],
+      "text": "PDGA approved disc listing, Wraith, approved 15 Aug 2005: rim thickness 2.1 cm"
+    },
+    "rimDepthM": {
+      "tag": "VER",
+      "on": ["Wraith"],
+      "text": "PDGA approved disc listing, Wraith, approved 15 Aug 2005: rim depth 1.2 cm"
     },
     "inertiaPerMass": {
       "tag": "VER",
       "on": ["Wraith"],
-      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0)"
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). From the same shape"
     },
     "aero": {
       "tag": "VER",
       "on": ["Wraith"],
-      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). Calculated for a disc that does not spin. What spin changes on a golf driver is not known"
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). Calculated for a shape modelled after the disc."
     },
     "adjust": {
-      "tag": "VER",
-      "on": ["Wraith"],
-      "text": "No adjustment"
+      "tag": "INF",
+      "on": ["Wraith", "Wraith"],
+      "text": "Lift: 1.13 as fitted on three measured Wraith throws, same calculation method. Moment shift: set on known behaviour, see docs/DISCS.md"
     },
     "pitchDamping": {
       "tag": "INF",

@@ -8,7 +8,7 @@ Grades: **A** measured, method documented · **B** measured, limited · **C** an
 ## Aerodynamics
 | Source | What it gives | Grade | Used for |
 |---|---|---|---|
-| Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5, CC BY 4.0, VER | CFD for Innova Wraith, Firebird, Roadrunner. Against wind tunnel, −5 to 15°, read from its figure 5: mean absolute difference CL 0.026, CD 0.008, CM 0.004; largest 0.063, 0.013, 0.011. (The paper's text prints smaller values, which are signed means) | A | Base of the Destroyer model |
+| Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5, CC BY 4.0, VER | CFD for Innova Wraith, Firebird, Roadrunner. Against wind tunnel, −5 to 15°, read from its figure 5: mean absolute difference CL 0.026, CD 0.008, CM 0.004; largest 0.063, 0.013, 0.011. (The paper's text prints other values: means of 0.0004, 0.0068, 0.0032, which are signed, and largest errors of 0.044, 0.013 and **0.022**. So the largest moment error is 0.011 to 0.022) | A | Base of the Destroyer model |
 | shotshaper, github.com/kegiljarhus/shotshaper, GPL-3.0, commit c99e7a5, VER | The tables behind that paper, −90 to 90°, inertia, 3 measured tracks | A | Tables, inertia, validation throws. No code copied |
 | Kamaruddin 2011, PhD, University of Manchester, VER | Wind tunnel, 7 golf discs without spin, −5 to 15° | A | Plausible range for the moment curve. No open licence: numbers cited only |
 | Kamaruddin et al. 2018, accepted manuscript, VER | Driver trims at 4°; side force and roll about 0 without spin | A | Side force set to 0 |

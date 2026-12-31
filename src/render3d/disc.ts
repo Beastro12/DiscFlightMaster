@@ -13,57 +13,77 @@ import {
   SRGBColorSpace,
   Vector2,
 } from "three";
+import type { Disc } from "../physics";
 import { MASTER, RING, STAMP_NAME } from "../ui/emblem";
 import { makeCanvas } from "./light";
 
-export const DISC_DIAMETER = 0.211;
-export const DISC_HEIGHT = 0.014;
-
-const R = DISC_DIAMETER / 2;
-const H = DISC_HEIGHT / 2;
-/** where the flight plate meets the 2.2 cm wide rim */
-const PLATE = R - 0.022;
-const NOSE = -0.0012;
+/** The official sizes of a disc, all the drawing needs. */
+export type DiscSize = Pick<Disc, "diameterM" | "heightM" | "rimWidthM" | "rimDepthM">;
 
 type Ring = readonly [r: number, h: number, shade: number];
 
-/** Top of the disc at radius r: an almost flat plate that rolls over into the sloping rim. */
-function top(r: number): number {
-  const shoulder = H - 0.0013;
-  if (r <= PLATE) return H - 0.0013 * (r / PLATE) ** 3;
-  const s = (r - PLATE) / (R - 0.0012 - PLATE);
-  return shoulder - (shoulder - NOSE - 0.0011) * (0.35 * s + 0.65 * s ** 2.2);
+/** flight plate, 2.1 mm: height minus rim depth of a flat driver */
+const THICK = 0.0021;
+/** room between the stamp and the rim */
+const MARGIN = 0.0045;
+/** angle on the round of the nose */
+const MEET = Math.PI / 3;
+
+/**
+ * The shape between the official sizes. A wide rim ends in a sharp nose, a narrow one is round and blunt. What the
+ * height has left over the rim depth and the plate is the dome: hardly any on a driver, half a centimetre on a Roc.
+ */
+function shape({ diameterM, heightM, rimWidthM, rimDepthM }: DiscSize) {
+  const [R, H] = [diameterM / 2, heightM / 2];
+  const plate = R - rimWidthM;
+  const dome = Math.max(0.0013, heightM - rimDepthM - THICK);
+  /** 0 for a putter with a 0.9 cm rim, 1 for a Destroyer with 2.2 cm */
+  const sharp = Math.min(1, Math.max(0, (rimWidthM - 0.009) / 0.013));
+  const mix = (blunt: number, thin: number) => blunt + (thin - blunt) * sharp;
+  const nose = { h: -H + mix(0.0085, 0.0058), wide: mix(0.0045, 0.0012), high: mix(0.0058, 0.0011) };
+  const inner = R - nose.wide;
+  /** the top meets the round of the nose here, where both have the same slope */
+  const meet = { r: inner + nose.wide * Math.cos(MEET), h: nose.h + nose.high * Math.sin(MEET) };
+  /** Top of the disc at radius r: an almost flat plate that rolls over into the sloping rim. */
+  const top = (r: number): number => {
+    if (r <= plate) return H - dome * (r / plate) ** 3;
+    const s = (r - plate) / (meet.r - plate);
+    return H - dome - (H - dome - meet.h) * (0.35 * s + 0.65 * s ** 2.2);
+  };
+  return { H, plate, nose, inner, meet, top, stamp: plate - MARGIN };
 }
 
 /** Half a cross-section, from the centre of the top round the nose to the centre underneath. */
-export function outline(): Ring[] {
+export function outline(size: DiscSize): Ring[] {
+  const { H, plate, nose, inner, meet, top } = shape(size);
   const out: Ring[] = [];
-  for (let i = 0; i <= 10; i++) out.push([(PLATE * i) / 10, top((PLATE * i) / 10), 1]);
+  for (let i = 0; i <= 10; i++) out.push([(plate * i) / 10, top((plate * i) / 10), 1]);
   for (let i = 1; i <= 12; i++) {
-    const r = PLATE + ((R - 0.0012 - PLATE) * i) / 12;
+    const r = plate + ((meet.r - plate) * i) / 12;
     out.push([r, top(r), 0.84]);
   }
-  // rounded nose, 1.2 mm radius
-  for (let i = 1; i <= 6; i++) {
-    const a = Math.PI / 2 - (i / 6) * Math.PI * 0.9;
-    out.push([R - 0.0012 + 0.0012 * Math.cos(a), NOSE + 0.0011 * Math.sin(a), 0.84]);
+  // round the nose, through its widest point
+  for (const deg of [45, 30, 15, 0, -24, -48, -72]) {
+    const a = (deg * Math.PI) / 180;
+    out.push([inner + nose.wide * Math.cos(a), nose.h + nose.high * Math.sin(a), 0.84]);
   }
-  // hollow lower side of the rim, flat bottom, inner wall, underside of the plate
-  for (const [r, h] of [
-    [0.1012, -0.0036],
-    [0.0972, -0.0056],
-    [0.0935, -0.0067],
-    [0.0915, -H],
-    [0.0865, -H],
-    [0.0849, -0.0065],
-    [0.084, -0.0052],
-    [0.0836, 0.002],
-    [0.0826, 0.0034],
-    [0.08, 0.0038],
-    [0.05, 0.0046],
-    [0, 0.0049],
-  ] as const)
-    out.push([r, h, r > 0.0845 ? 0.8 : 0.62]);
+  // hollow lower side of the rim, flat bottom, inner wall: place across the rim and height over the bottom
+  const end = out[out.length - 1]![0];
+  for (const [across, up] of [
+    [0.805, 0.0034],
+    [0.623, 0.0014],
+    [0.4545, 0.0003],
+    [0.364, 0],
+    [0.136, 0],
+    [0.0636, 0.0005],
+    [0.0227, 0.0018],
+    [0.0045, 0.75 * size.rimDepthM],
+  ] as const) {
+    const r = plate + across * size.rimWidthM;
+    if (r < end - 0.0015) out.push([r, up - H, r > plate + 0.0015 ? 0.8 : 0.62]);
+  }
+  // underside of the plate
+  for (const part of [0.989, 0.958, 0.6, 0]) out.push([part * plate, top(part * plate) - THICK, 0.62]);
   return out;
 }
 
@@ -86,30 +106,40 @@ function lathe(rings: readonly Ring[], segments: number): LatheGeometry {
 }
 
 /** The printed area: follows the top a hair above it, with the picture laid on flat from above. */
-function stampGeometry(): LatheGeometry {
+function stampGeometry(size: DiscSize): LatheGeometry {
+  const { top, stamp } = shape(size);
   const rings: Ring[] = [];
-  for (let i = 0; i <= 10; i++) rings.push([(STAMP_R * i) / 10, top((STAMP_R * i) / 10) + 0.00015, 1]);
+  for (let i = 0; i <= 10; i++) rings.push([(stamp * i) / 10, top((stamp * i) / 10) + 0.00015, 1]);
   const g = lathe(rings, 48);
   const p = g.getAttribute("position");
   const uv = g.getAttribute("uv");
-  for (let i = 0; i < p.count; i++)
-    uv.setXY(i, 0.5 + p.getX(i) / (2 * STAMP_R), 0.5 + p.getY(i) / (2 * STAMP_R));
+  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / (2 * stamp), 0.5 + p.getY(i) / (2 * stamp));
   return g;
 }
-const STAMP_R = 0.079;
 
 export interface DiscGeometry {
+  size: DiscSize;
   body: BufferGeometry;
   stamp: BufferGeometry;
   shell: BufferGeometry;
+  dispose(): void;
 }
 
-export function discGeometry(): DiscGeometry {
-  const rings = outline();
+export function discGeometry(size: DiscSize): DiscGeometry {
+  const rings = outline(size);
+  const body = lathe(rings, 96);
+  const stamp = stampGeometry(size);
+  // the outside only, closed with a flat bottom
+  const bottom = rings.findIndex(([, h]) => h <= -size.heightM / 2);
+  const shell = lathe([...rings.slice(0, bottom + 1), [0, -size.heightM / 2, 1]], 48);
   return {
-    body: lathe(rings, 96),
-    stamp: stampGeometry(),
-    shell: lathe([...rings.slice(0, 32), [0, -H, 1]], 48),
+    size,
+    body,
+    stamp,
+    shell,
+    dispose() {
+      for (const g of [body, stamp, shell]) g.dispose();
+    },
   };
 }
 

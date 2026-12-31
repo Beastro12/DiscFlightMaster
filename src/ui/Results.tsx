@@ -1,4 +1,4 @@
-import { DISCS } from "../data/discs";
+import { DISCS, shortName } from "../data/discs";
 import { difference } from "../state/difference";
 import { AIR_FIELDS, DEFAULT_AIR, THROW_FIELDS } from "../state/fields";
 import { activeRun, type Run, runs, units } from "../state/store";
@@ -50,7 +50,7 @@ function releaseRows(list: readonly Run[], u: Units): Row[] {
         `${t.hand === "right" ? "RH" : "LH"}${t.throwType === "backhand" ? "BH" : "FH"}`,
     },
     ...(new Set(list.map((r) => r.entry.discId)).size > 1
-      ? [{ name: "Disc", unit: "", read: (r: Run) => DISCS[r.entry.discId]!.name.replace(/ \(.*/, "") }]
+      ? [{ name: "Disc", unit: "", read: (r: Run) => shortName(DISCS[r.entry.discId]!) }]
       : []),
   ];
 }
@@ -143,7 +143,7 @@ export function Results() {
           <p class="warn">Still in the air after 30 seconds, so these numbers stop there.</p>
         )}
         {DISCS[entry.discId]!.kind === "estimated" && (
-          <p class="est">Estimated disc. Not measured on the field yet.</p>
+          <p class="est">{shortName(DISCS[entry.discId]!)}: estimated, not measured on the field yet.</p>
         )}
       </div>
       <div class="tables" style={{ "--throws": list.length }}>

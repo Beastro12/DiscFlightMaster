@@ -1,4 +1,4 @@
-import { DISCS, flightNumbers } from "../data/discs";
+import { DISC_TYPES, DISCS, flightNumbers, shortName } from "../data/discs";
 import { difference } from "../state/difference";
 import {
   type AirKey,
@@ -15,6 +15,7 @@ import {
   replay,
   resetActive,
   setAir,
+  setDisc,
   setStandardThrow,
   setThrow,
   setThrowType,
@@ -105,6 +106,32 @@ export function Controls() {
           Standard throw
         </button>
       </div>
+      <label class="pick-disc">
+        <DiscFace color={style.color} ink={style.ink} size={44} disc={disc} />
+        <span>
+          Disc
+          {entry.discId !== entry.start.discId && <small>was {shortName(DISCS[entry.start.discId]!)}</small>}
+        </span>
+        <select
+          value={entry.discId}
+          onChange={(e) => {
+            setDisc(e.currentTarget.value);
+            replay();
+          }}
+        >
+          {DISC_TYPES.map(([type, title]) => (
+            <optgroup key={type} label={title}>
+              {Object.values(DISCS)
+                .filter((d) => d.type === type)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {`${shortName(d)}  ${flightNumbers(d)}`}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
       <div class="styles">
         <Segmented
           label="Throw type"
@@ -152,10 +179,9 @@ export function Controls() {
       </label>
       <details class="disc">
         <summary>
-          <DiscFace color={style.color} ink={style.ink} size={44} />
-          Disc: {disc.name}, {Math.round(disc.massKg * 1000)} g
+          About the {shortName(disc)}, {Math.round(disc.massKg * 1000)} g
         </summary>
-        <DiscFace color={style.color} ink={style.ink} size={220} numbers={flightNumbers(disc)} />
+        <DiscFace color={style.color} ink={style.ink} size={220} disc={disc} stamped />
         <p>{disc.note}</p>
       </details>
     </form>

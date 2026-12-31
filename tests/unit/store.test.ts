@@ -45,6 +45,35 @@ describe("starting values", () => {
     expect(throwNow().spinRpm).toBe(1100);
   });
 
+  it("know the disc: another disc is a change, its old flight stays as the ghost, reset brings it back", () => {
+    const destroyer = store.activeRun.value.flight.summary;
+    store.setDisc("aviar");
+    const run = store.activeRun.value;
+    expect(run.entry.discId).toBe("aviar");
+    expect(run.start?.summary).toEqual(destroyer);
+    expect(run.flight.summary.carryM).not.toBeCloseTo(destroyer.carryM, 0);
+    store.resetActive();
+    expect(store.activeRun.value.entry.discId).toBe("destroyer");
+    expect(store.activeRun.value.start).toBeNull();
+  });
+
+  it("of the standard throw leave the disc in the hand", () => {
+    store.setDisc("aviar");
+    store.setStandardThrow();
+    expect(store.activeRun.value.entry.discId).toBe("aviar");
+  });
+
+  it("of a copy have the disc of the copied throw, and an unknown disc changes nothing", () => {
+    store.setDisc("aviar");
+    store.addFlight();
+    expect(store.activeRun.value.start).toBeNull();
+    store.setDisc("no-such-disc");
+    expect(store.activeRun.value.entry.discId).toBe("aviar");
+    store.setDisc("destroyer");
+    store.resetActive();
+    expect(store.activeRun.value.entry.discId).toBe("aviar");
+  });
+
   it("are not part of a shared link", () => {
     const clean = store.shareHash.value;
     store.setThrow({ hyzerDeg: 5 });

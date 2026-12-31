@@ -1,15 +1,7 @@
 import { batch, computed, effect, signal } from "@preact/signals";
 import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
 import { type AirInput, type Flight, simulate, type ThrowInput } from "../physics";
-import {
-  type Decoded,
-  decode,
-  encode,
-  MAX_FLIGHTS,
-  type Settings,
-  type SharedFlight,
-  sanitise,
-} from "./codec";
+import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
 import { DEFAULT_AIR, STARTER_THROW, TYPICAL_SPIN } from "./fields";
 import type { Units } from "./units";
 
@@ -24,7 +16,7 @@ export interface Entry extends SharedFlight {
   slot: number;
   visible: boolean;
   /** the values it had when it was made, opened or copied. Reset goes back to them. */
-  start: Settings;
+  start: Setup;
 }
 
 /** A throw with its computed flight and its drawing style. This is all the views need. */
@@ -89,15 +81,15 @@ export const adjusting = signal(false);
 
 const same = <T extends object>(a: T, b: T): boolean =>
   (Object.keys(a) as (keyof T)[]).every((k) => a[k] === b[k]);
-export const isChanged = ({ throw: t, air, start }: Entry): boolean =>
-  !same(t, start.throw) || !same(air, start.air);
+export const isChanged = ({ throw: t, air, discId, start }: Entry): boolean =>
+  discId !== start.discId || !same(t, start.throw) || !same(air, start.air);
 
 const cache = new WeakMap<Entry, Run>();
-const startFlights = new WeakMap<Settings, Flight>();
-function startFlight({ start, discId }: Entry): Flight {
+const startFlights = new WeakMap<Setup, Flight>();
+function startFlight({ start }: Entry): Flight {
   let f = startFlights.get(start);
   if (!f) {
-    f = simulate(start.throw, DISCS[discId]!, start.air);
+    f = simulate(start.throw, DISCS[start.discId]!, start.air);
     startFlights.set(start, f);
   }
   return f;
@@ -135,7 +127,7 @@ export const duration = computed(() =>
 );
 
 let nextId = 1;
-const copyOf = ({ throw: t, air }: Settings): Settings => ({ throw: { ...t }, air: { ...air } });
+const copyOf = ({ throw: t, air, discId }: Setup): Setup => ({ throw: { ...t }, air: { ...air }, discId });
 const freeSlot = (list: Entry[]) => STYLES.findIndex((_, i) => !list.some((e) => e.slot === i));
 
 function toEntries(list: SharedFlight[]): Entry[] {
@@ -173,6 +165,10 @@ export function setThrowType(throwType: ThrowInput["throwType"]): void {
   const untouched = t.spinRpm === TYPICAL_SPIN[t.throwType];
   setThrow({ throwType, ...(untouched ? { spinRpm: TYPICAL_SPIN[throwType] } : {}) });
 }
+/** Another disc for the same throw. */
+export function setDisc(discId: string): void {
+  if (Object.hasOwn(DISCS, discId)) change(activeId.value, (e) => ({ ...e, discId }));
+}
 export function setAir(patch: Partial<AirInput>): void {
   change(activeId.value, (e) => ({ ...e, air: { ...e.air, ...patch } }));
 }
@@ -189,7 +185,6 @@ export function addFlight(from?: SharedFlight): boolean {
   const base = from ?? activeRun.value.entry;
   const entry: Entry = {
     name: from ? from.name : `Throw ${freeSlot(entries.value) + 1}`,
-    discId: base.discId,
     ...copyOf(base),
     start: copyOf(base),
     id: nextId++,
@@ -227,13 +222,16 @@ export function removeFlight(id: number): void {
   });
 }
 
-/** Back to the values this throw started with. */
+/** Back to the disc and the values this throw started with. */
 export function resetActive(): void {
   change(activeId.value, (e) => ({ ...e, ...copyOf(e.start) }));
 }
-/** The same values as on a first visit. Counts as a change, so a reset still brings the old values back. */
+/** The same values as on a first visit, with the disc that is in the hand. Counts as a change, so a reset still brings the old values back. */
 export function setStandardThrow(): void {
-  change(activeId.value, (e) => ({ ...e, ...copyOf({ throw: STARTER_THROW, air: DEFAULT_AIR }) }));
+  change(activeId.value, (e) => ({
+    ...e,
+    ...copyOf({ throw: STARTER_THROW, air: DEFAULT_AIR, discId: e.discId }),
+  }));
 }
 
 /** Call while a slider moves. Playing on would hide what the slider does. */
@@ -354,8 +352,9 @@ function readStorage(key = STORAGE_KEY): Decoded | null {
       const now = sanitise(f, i, problems);
       const before = (f as { start?: object } | null)?.start;
       if (!before) return now;
-      const { throw: t, air } = sanitise({ ...before, discId: now.discId }, i, []);
-      return { ...now, start: { throw: t, air } };
+      // before discs could be chosen the start did not name one: then it is the disc of the throw
+      const { throw: t, air, discId } = sanitise({ discId: now.discId, ...before }, i, []);
+      return { ...now, start: { throw: t, air, discId } };
     });
     return { flights, units: raw.units === "imperial" ? "imperial" : "metric", problems };
   } catch {

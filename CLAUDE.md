@@ -50,4 +50,7 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 | Camera kept low to look fast, so it flew under the disc for 85 % of the flight | When one goal of the picture is tuned, check the others: is the disc seen as a player wants to see it? |
 | A new input (aim) sent discs through trees that no throw had reached before | A new range for an input means checking everything that assumed the old one |
 | The same new input broke the fit script, which then printed only NaN. `scripts/` was not in the type check. It is now | Every folder with code belongs in the checks. After a new input, run every script once |
+| Discs judged on perfectly flat throws, which hardly anyone makes, and each on its own | Judge at measured releases, and put the discs next to each other |
+| "Nose 2° lower brings 5 m", with launch and hyzer held still. Re-tuned it brings 0 to 2 m | Say what a change brings when the player adjusts the rest, and as a range over the discs the data allows |
+| A limit taken from another disc (Flick), checked at one angle only | A limit has to hold over the whole range that is flown |
 | "Roll from spin is not the cause", written after one of four calculations, at the angle where it is smallest | Wait for the whole range before writing a verdict |

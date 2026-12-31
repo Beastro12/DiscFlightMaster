@@ -1,0 +1,88 @@
+{
+  "id": "buzzz",
+  "name": "Discraft Buzzz",
+  "kind": "estimated",
+  "type": "midrange",
+  "note": "Lift and turn measured in a wind tunnel, partly filled in from the Roc. How early it turns and fades is set on known behaviour.",
+  "flightNumbers": [5, 4, -1, 1],
+  "massKg": 0.18,
+  "diameterM": 0.217,
+  "heightM": 0.019,
+  "rimWidthM": 0.012,
+  "rimDepthM": 0.013,
+  "inertiaPerMass": {
+    "axial": 0.008281,
+    "transverse": 0.00416
+  },
+  "aero": "buzzz-tunnel",
+  "adjust": {
+    "cmShift": 0.0125,
+    "cdScale": 1,
+    "clScale": 1
+  },
+  "pitchDamping": -0.21,
+  "spinDecay": -1.9e-05,
+  "spinRoll": 0,
+  "sources": {
+    "flightNumbers": {
+      "tag": "VER",
+      "on": ["Buzzz"],
+      "text": "Discraft's numbers; the averages of the reviews on Infinite Discs agree to 0.5"
+    },
+    "massKg": {
+      "tag": "VER",
+      "on": ["Buzzz"],
+      "text": "PDGA approved disc listing, Buzzz, approved 30 Sep 2003: maximum 180.1 g"
+    },
+    "diameterM": {
+      "tag": "VER",
+      "on": ["Buzzz"],
+      "text": "PDGA approved disc listing, Buzzz, approved 30 Sep 2003: 21.7 cm"
+    },
+    "heightM": {
+      "tag": "VER",
+      "on": ["Buzzz"],
+      "text": "PDGA approved disc listing, Buzzz, approved 30 Sep 2003: 1.9 cm"
+    },
+    "rimWidthM": {
+      "tag": "VER",
+      "on": ["Buzzz"],
+      "text": "PDGA approved disc listing, Buzzz, approved 30 Sep 2003: rim thickness 1.2 cm"
+    },
+    "rimDepthM": {
+      "tag": "VER",
+      "on": ["Buzzz"],
+      "text": "PDGA approved disc listing, Buzzz, approved 30 Sep 2003: rim depth 1.3 cm"
+    },
+    "inertiaPerMass": {
+      "tag": "INF",
+      "on": ["Buzzz"],
+      "text": "Calculated from the PDGA sizes (scripts/build_discs.py). The method is at most 3.3 % off on four drivers with a known answer"
+    },
+    "aero": {
+      "tag": "INF",
+      "on": ["Buzzz", "Roc", "Wraith"],
+      "text": "Wind tunnel, 22 to 27 m/s. Lift, drag and moment at 0° with their slopes: Kamaruddin 2011, thesis, University of Manchester, table 5.6. How the curves bend: from the Roc, a midrange of the same size, in the same tunnel. Beyond -5° and 15° the Wraith's calculated curve, joined without a jump."
+    },
+    "adjust": {
+      "tag": "INF",
+      "on": ["Buzzz"],
+      "text": "Lift as measured. Moment shift: set on known behaviour, see docs/DISCS.md"
+    },
+    "pitchDamping": {
+      "tag": "INF",
+      "on": [],
+      "text": "Calculated with an unsteady vortex lattice for a thin circular wing at the wobble frequency (scripts/wobble_damping.py). Not measured on a golf disc."
+    },
+    "spinDecay": {
+      "tag": "INF",
+      "on": [],
+      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad. Checked on nine throws of another golf driver (Surf, 160 g, with a 15 g sensor; Lee 2018): it lost 2.8 % per second, the model 2.2 %"
+    },
+    "spinRoll": {
+      "tag": "UNV",
+      "on": [],
+      "text": "Not known for any golf disc, set to 0. See \"Roll from spin\" in docs/CALCULATIONS.md"
+    }
+  }
+}

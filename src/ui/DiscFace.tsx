@@ -1,22 +1,28 @@
 import { useId } from "preact/hooks";
+import { flightNumbers } from "../data/discs";
+import type { Disc } from "../physics";
 import { HEAD, HEAD_PLACE, MASTER, STAMP_NAME } from "./emblem";
 
 interface Props {
   color: string;
   ink: string;
   size: number;
-  /** flight numbers on the stamp. Without them only his head is drawn, for small sizes */
-  numbers?: string;
+  /** whose rim and flight numbers. Without it a driver's rim */
+  disc?: Disc;
+  /** the whole stamp with the flight numbers. Without it only his head is drawn, for small sizes */
+  stamped?: boolean;
 }
 
-/** The disc from above. With numbers it has the true sizes: the stamp ends where the 2.2 cm wide rim begins. */
-export function DiscFace({ color, ink, size, numbers }: Props) {
+/** The disc from above, with the true width of its rim. The stamp ends a little before the rim begins. */
+export function DiscFace({ color, ink, size, disc, stamped }: Props) {
   const id = useId();
+  const plate = disc ? 1 - (2 * disc.rimWidthM) / disc.diameterM : 0.79;
+  const numbers = stamped && disc ? flightNumbers(disc) : "";
   return (
     <svg class="disc-face" viewBox="-256 -256 512 512" width={size} height={size} aria-hidden="true">
       <circle r="254" fill={color} />
-      <circle r="199" fill="none" stroke="#000" stroke-opacity="0.2" stroke-width="4" />
-      <g transform={numbers ? "scale(0.75)" : HEAD_PLACE}>
+      <circle r={254 * plate} fill="none" stroke="#000" stroke-opacity="0.2" stroke-width="4" />
+      <g transform={numbers ? `scale(${0.95 * plate})` : HEAD_PLACE}>
         <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="-256" y="-256" width="512" height="512">
           {(numbers ? MASTER : HEAD).map(({ d, gap, cut }) => (
             <path

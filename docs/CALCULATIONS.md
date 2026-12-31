@@ -245,7 +245,7 @@ Model with those releases before the lift correction, distance to rest (INF):
 | 2 m/s | 105 m | 92-118 m |
 | 4 m/s | 94 m | 77-116 m |
 
-**The model is short by roughly 10 %.** The three published Wraith throws are also 10-13 % short. Two independent measured sets with the same error point at lift or drag, not at stability.
+**The model is short by roughly 10 %** (a hint, not proven: the four throws lie within 3 m, so they may be picked good ones, while the model's number is a middle one). The three published Wraith throws are also 10-13 % short. Two independent measured sets with the same error point at lift or drag, not at stability.
 
 Tested so far (INF):
 | Idea | Wraith throws | Hyzer, 0-2 m/s | Verdict |

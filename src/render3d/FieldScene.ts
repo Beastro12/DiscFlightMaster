@@ -15,10 +15,11 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
+import { DISCS } from "../data/discs";
 import { type CameraMode, framed, type Run } from "../state/store";
 import type { Units } from "../state/units";
 import { type Box, CameraRig, type Covered, EYE } from "./CameraRig";
-import { DISC_DIAMETER, type DiscGeometry, discGeometry, forgetStamps } from "./disc";
+import { type DiscGeometry, discGeometry, forgetStamps } from "./disc";
 import { addEnvironment, HAZE, reflections, skyTexture } from "./environment";
 import { enlarge } from "./film";
 import { Grid } from "./Grid";
@@ -51,6 +52,8 @@ export interface FieldOptions {
   onChange?: () => void;
 }
 
+/** Width of a disc, m, for how large a far one is drawn: the same for all, they differ by 3 %. */
+const LIKE_LIFE = 0.211;
 /** Straight ahead, 400 ft: a long hole. A real target shows how far away things are. */
 const BASKET_AT = 121.9;
 
@@ -66,7 +69,8 @@ export class FieldScene {
   private readonly rig: CameraRig;
   private readonly grid: Grid;
   private readonly trees: Trees;
-  private readonly discs: DiscGeometry = discGeometry();
+  /** one shape per kind of disc, made when it is first thrown */
+  private readonly shapes = new Map<string, DiscGeometry>();
   private readonly blobMaterial: MeshBasicMaterial;
   private readonly visuals = new Map<number, RunVisual>();
   private shown: Pick<FieldState, "runs" | "active"> | null = null;
@@ -192,7 +196,7 @@ export class FieldScene {
       v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, chasing, (at) => {
         // Life size, because big things look slow. Position and tilt stay true.
         const pixel = perPixel * Math.max(0.5, at.distanceTo(camera.position));
-        return { scale: Math.max(1, enlarge(DISC_DIAMETER / pixel) * big), pixel };
+        return { scale: Math.max(1, enlarge(LIKE_LIFE / pixel) * big), pixel };
       });
       const at = this.probe.copy(v.position).project(camera);
       const k = this.renderer.getPixelRatio();
@@ -215,9 +219,7 @@ export class FieldScene {
     this.trees.dispose();
     for (const v of this.visuals.values()) v.dispose();
     this.grid.dispose();
-    this.discs.body.dispose();
-    this.discs.stamp.dispose();
-    this.discs.shell.dispose();
+    for (const s of this.shapes.values()) s.dispose();
     this.reflected.dispose();
     forgetStamps();
     this.blobMaterial.map?.dispose();
@@ -235,6 +237,15 @@ export class FieldScene {
     this.renderer.forceContextLoss();
   }
 
+  private shapeOf(discId: string): DiscGeometry {
+    let shape = this.shapes.get(discId);
+    if (!shape) {
+      shape = discGeometry(DISCS[discId]!);
+      this.shapes.set(discId, shape);
+    }
+    return shape;
+  }
+
   private sync({ runs, active, units, mode }: FieldState): void {
     if (runs !== this.shown?.runs || active !== this.shown.active) {
       const live = new Set(runs.map((r) => r.entry.id));
@@ -248,7 +259,7 @@ export class FieldScene {
         let v = this.visuals.get(run.entry.id);
         if (v?.run !== run) {
           v?.dispose();
-          v = new RunVisual(run, this.root, this.discs, this.blobMaterial, this.holes);
+          v = new RunVisual(run, this.root, this.shapeOf(run.entry.discId), this.blobMaterial, this.holes);
           this.visuals.set(run.entry.id, v);
         }
         v.setProminence(run === active, place);

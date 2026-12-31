@@ -1,4 +1,4 @@
-import { DISCS } from "../data/discs";
+import { DISCS, shortName } from "../data/discs";
 import type { FlightSummary } from "../physics";
 import type { Settings } from "../state/codec";
 import { difference } from "../state/difference";
@@ -32,10 +32,9 @@ const result = (s: FlightSummary, u: Units): Numbers =>
     ["In the air", show("time", u, s.airTimeS, 1)],
   ]);
 
-/** "Destroyer, right-hand backhand". Thin or cold air is named only when it is not the normal one. */
-function about(s: Settings, discId: string, u: Units): string {
-  const disc = DISCS[discId]!.name.replace(/ \(.*/, "");
-  const parts = [disc, `${s.throw.hand}-hand ${s.throw.throwType}`];
+/** "Right-hand backhand". Thin or cold air is named only when it is not the normal one. */
+function about(s: Settings, u: Units): string {
+  const parts = [`${s.throw.hand === "right" ? "Right" : "Left"}-hand ${s.throw.throwType}`];
   if (s.air.elevationM !== DEFAULT_AIR.elevationM) parts.push(`${show("height", u, s.air.elevationM)} up`);
   if (s.air.temperatureC !== DEFAULT_AIR.temperatureC) parts.push(show("temperature", u, s.air.temperatureC));
   return parts.join(", ");
@@ -105,7 +104,13 @@ export function ThrowCard() {
         <header>
           <span class="badge">{entry.slot + 1}</span>
           <h2>{entry.name}</h2>
-          <p class="about">{about(entry, entry.discId, u)}</p>
+          <p class="held">
+            {shortName(DISCS[entry.discId]!)}
+            {entry.discId !== entry.start.discId && (
+              <small>was {shortName(DISCS[entry.start.discId]!)}</small>
+            )}
+          </p>
+          <p class="about">{about(entry, u)}</p>
           {start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
         </header>
         <List

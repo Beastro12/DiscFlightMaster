@@ -53,25 +53,35 @@ export function Verdict() {
             These are throws of a Wraith, a similar driver. With its published data alone the model was{" "}
             {rangeText(r.plain.percent)}, so its lift was raised by{" "}
             {Math.round((destroyer.adjust.clScale - 1) * 100)} %. It still lands up to{" "}
-            {show("time", u, r.fitted.early, 1)} too early. We do not know why.
+            {show("time", u, r.fitted.early, 1)} too early. We do not know why. The three throws alone would
+            also allow no raise at all.
           </dd>
         </div>
         <div>
           <dt>Tested on 4 throws it was not fitted to</dt>
           <dd>
-            <strong>Too short</strong>
+            <strong>Probably too short</strong>
             An experienced player threw four Destroyers {show("distance", u, 122)} to{" "}
             {show("distance", u, 125)} into a headwind, measured by laser. For such throws the model gives
             about {show("distance", u, 110)} without wind, and less with a headwind. The releases were not
-            recorded.
+            recorded, and the four may have been good throws.
           </dd>
         </div>
         <div>
           <dt>The Destroyer’s stability</dt>
           <dd>
             <strong>Not measured</strong>
-            It is set from player reviews, up to the most stable driver found in wind tunnel data. The model
-            carries {show("distance", u, r.carry)} at {show("speed", u, DEFAULT_THROW.speedMs)}.
+            It is set from player reviews. In fast, flat throws the model still turns over where a real one
+            should hold. The model carries {show("distance", u, r.carry)} at{" "}
+            {show("speed", u, DEFAULT_THROW.speedMs)}.
+          </dd>
+        </div>
+        <div>
+          <dt>What it can tell you</dt>
+          <dd>
+            <strong>The direction, not the exact distance</strong>
+            More speed goes farther: that is the safest answer here. Nose, launch and hyzer belong together:
+            change one and the best value of the others moves too.
           </dd>
         </div>
       </dl>

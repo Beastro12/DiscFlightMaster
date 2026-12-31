@@ -6,7 +6,7 @@ import { DISCS, flightNumbers } from "../data/discs";
 import type { Flight } from "../physics";
 import { sampleAt } from "../state/sampling";
 import type { Run } from "../state/store";
-import { DISC_DIAMETER, DISC_HEIGHT, type DiscGeometry, type DiscModel, discModel } from "./disc";
+import { type DiscGeometry, type DiscModel, discModel } from "./disc";
 import { ORDER } from "./environment";
 import { SUN } from "./light";
 import { shadowMatrix } from "./props";
@@ -94,7 +94,7 @@ export class RunVisual {
   constructor(
     readonly run: Run,
     private readonly root: Group,
-    discs: DiscGeometry,
+    private readonly shape: DiscGeometry,
     blobMaterial: MeshBasicMaterial,
     holes: readonly Vector3[],
   ) {
@@ -116,7 +116,7 @@ export class RunVisual {
     const number = String(run.entry.slot + 1);
     // sun and sky wash the colour out, so the plastic is deeper than the line
     const plastic = `#${new Color(color).lerp(new Color(run.style.color), 0.55).getHexString()}`;
-    this.disc = discModel(discs, plastic, ink, flightNumbers(DISCS[run.entry.discId]!));
+    this.disc = discModel(shape, plastic, ink, flightNumbers(DISCS[run.entry.discId]!));
     this.badge = landingBadge(number, color, ORDER.badges);
     this.ghost = run.start && ghostLine(run.start, color);
     if (this.ghost) root.add(this.ghost);
@@ -155,12 +155,13 @@ export class RunVisual {
     if (this.ghost) this.ghost.visible = this.active && !chasing;
     const s = sampleAt(this.run.flight, time);
     this.position.set(s.x, s.y, s.z);
+    const { diameterM: wide, heightM: high } = this.shape.size;
     const { scale: k, pixel } = sizeAt(this.position);
 
     const n = this.normal.set(s.nx, s.ny, s.nz).normalize();
     // An enlarged disc is lifted just enough that its low edge touches the grass instead of sinking in.
     const tilt = Math.sqrt(Math.max(0, 1 - n.z * n.z));
-    const reach = (k * (DISC_DIAMETER * tilt + DISC_HEIGHT * Math.abs(n.z))) / 2;
+    const reach = (k * (wide * tilt + high * Math.abs(n.z))) / 2;
     const { group, shell } = this.disc;
     const height = Math.max(s.z, reach);
     group.position.set(s.x, s.y, height);
@@ -168,17 +169,17 @@ export class RunVisual {
     group.quaternion.setFromUnitVectors(Z, n).multiply(this.turn.setFromAxisAngle(Z, s.phase));
     this.disc.setSmear(Math.abs(s.spin) * exposure);
 
-    this.wide = (k * DISC_DIAMETER) / pixel;
+    this.wide = (k * wide) / pixel;
     // the edge is only for a disc so far away that it is drawn as a dot. Everywhere else it has its true size
     const edge = Math.min(1, Math.max(0, (k - 1) / 0.25));
     shell.visible = edge > 0;
     shell.material.opacity = 0.85 * edge;
     const rim = (2 * OUTLINE * pixel) / k;
-    shell.scale.set(1 + rim / DISC_DIAMETER, 1 + rim / DISC_DIAMETER, 1 + rim / DISC_HEIGHT);
+    shell.scale.set(1 + rim / wide, 1 + rim / wide, 1 + rim / high);
 
     // The shadow lies where the sun throws it, with the true shape of the tilted disc. The sun is half a degree wide,
     // so the edge gets softer and the middle paler with height.
-    const r = (k * DISC_DIAMETER) / 2;
+    const r = (k * wide) / 2;
     const soft = (height / SUN.z) * 0.0046;
     this.blob.matrix
       .compose(group.position, group.quaternion, this.size.setScalar((r + soft) * 1.06))

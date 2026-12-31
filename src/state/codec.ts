@@ -11,12 +11,15 @@ export interface Settings {
   throw: ThrowInput;
   air: AirInput;
 }
-/** What is stored and shared: inputs only. The flight is always computed again. */
-export interface SharedFlight extends Settings {
-  name: string;
+/** A disc and how it is thrown: everything that decides a flight. */
+export interface Setup extends Settings {
   discId: string;
+}
+/** What is stored and shared: inputs only. The flight is always computed again. */
+export interface SharedFlight extends Setup {
+  name: string;
   /** what this throw started with. Kept in this browser, not put in a link. */
-  start?: Settings;
+  start?: Setup;
 }
 export interface Shared {
   flights: SharedFlight[];

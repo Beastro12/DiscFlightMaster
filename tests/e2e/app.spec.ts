@@ -425,3 +425,25 @@ test("can be saved to a phone's home screen", async ({ page, request }) => {
     expect(picture.headers()["content-type"], url).toBe("image/png");
   }
 });
+
+test("another disc for the same throw: compared, reset and kept", async ({ page }) => {
+  const disc = page.getByRole("combobox", { name: "Disc" });
+  await expect(disc).toHaveValue("destroyer");
+  const far = await card(page, "Carry").innerText();
+  await disc.selectOption({ value: "aviar" });
+  await expect(page.locator(".card .held")).toContainText("Aviar");
+  await expect(page.locator(".card .held")).toContainText("was Destroyer");
+  await expect(card(page, "Carry")).not.toHaveText(far);
+
+  // the same throw with another disc, side by side
+  await page.getByRole("button", { name: "New throw" }).first().click();
+  await disc.selectOption({ value: "destroyer" });
+  expect(await cell(page, 0, "Disc")).toBe("Aviar");
+  expect(await cell(page, 1, "Disc")).toBe("Destroyer");
+
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(disc).toHaveValue("aviar");
+
+  await page.reload();
+  await expect(disc).toHaveValue("aviar");
+});

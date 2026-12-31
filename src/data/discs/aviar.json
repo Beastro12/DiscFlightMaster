@@ -1,0 +1,88 @@
+{
+  "id": "aviar",
+  "name": "Innova Aviar",
+  "kind": "estimated",
+  "type": "putter",
+  "note": "Lift, drag and turn measured in a wind tunnel. How early it turns and fades is set on known behaviour.",
+  "flightNumbers": [2, 3, 0, 1],
+  "massKg": 0.175,
+  "diameterM": 0.212,
+  "heightM": 0.02,
+  "rimWidthM": 0.009,
+  "rimDepthM": 0.015,
+  "inertiaPerMass": {
+    "axial": 0.007937,
+    "transverse": 0.003994
+  },
+  "aero": "aviar-tunnel",
+  "adjust": {
+    "cmShift": 0.0125,
+    "cdScale": 1,
+    "clScale": 1
+  },
+  "pitchDamping": -0.21,
+  "spinDecay": -1.9e-05,
+  "spinRoll": 0,
+  "sources": {
+    "flightNumbers": {
+      "tag": "VER",
+      "on": ["Aviar"],
+      "text": "Innova's numbers; the averages of the reviews on Infinite Discs agree to 0.5"
+    },
+    "massKg": {
+      "tag": "VER",
+      "on": ["Aviar"],
+      "text": "PDGA approved disc listing, Aviar, approved 1 Jan 1984: maximum 176.0 g"
+    },
+    "diameterM": {
+      "tag": "VER",
+      "on": ["Aviar"],
+      "text": "PDGA approved disc listing, Aviar, approved 1 Jan 1984: 21.2 cm"
+    },
+    "heightM": {
+      "tag": "VER",
+      "on": ["Aviar"],
+      "text": "PDGA approved disc listing, Aviar, approved 1 Jan 1984: 2.0 cm"
+    },
+    "rimWidthM": {
+      "tag": "VER",
+      "on": ["Aviar"],
+      "text": "PDGA approved disc listing, Aviar, approved 1 Jan 1984: rim thickness 0.9 cm"
+    },
+    "rimDepthM": {
+      "tag": "VER",
+      "on": ["Aviar"],
+      "text": "PDGA approved disc listing, Aviar, approved 1 Jan 1984: rim depth 1.5 cm"
+    },
+    "inertiaPerMass": {
+      "tag": "INF",
+      "on": ["Aviar"],
+      "text": "Calculated from the PDGA sizes (scripts/build_discs.py). The method is at most 3.3 % off on four drivers with a known answer"
+    },
+    "aero": {
+      "tag": "VER",
+      "on": ["Aviar", "Wraith"],
+      "text": "Wind tunnel, 22 to 27 m/s. Lift, drag and moment at 0° with their slopes: Kamaruddin 2011, thesis, University of Manchester, table 5.6. Lift-to-drag and moment every degree from -5° to 15°: Kamaruddin, Potts, Crowther 2018, figures 5a and 5b, read off the figure to about 0.002 (moment) and 0.03 (lift-to-drag). Beyond -5° and 15° the Wraith's calculated curve, joined without a jump."
+    },
+    "adjust": {
+      "tag": "INF",
+      "on": ["Aviar"],
+      "text": "Lift as measured. Moment shift: set on known behaviour, see docs/DISCS.md"
+    },
+    "pitchDamping": {
+      "tag": "INF",
+      "on": [],
+      "text": "Calculated with an unsteady vortex lattice for a thin circular wing at the wobble frequency (scripts/wobble_damping.py). Not measured on a golf disc."
+    },
+    "spinDecay": {
+      "tag": "INF",
+      "on": [],
+      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad. Checked on nine throws of another golf driver (Surf, 160 g, with a 15 g sensor; Lee 2018): it lost 2.8 % per second, the model 2.2 %"
+    },
+    "spinRoll": {
+      "tag": "UNV",
+      "on": [],
+      "text": "Not known for any golf disc, set to 0. See \"Roll from spin\" in docs/CALCULATIONS.md"
+    }
+  }
+}
