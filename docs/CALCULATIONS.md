@@ -2,6 +2,7 @@
 
 The rule for every number that affects a flight:
 
+0. **Research first.** Look up what players and studies already know about the subject, and what range is realistic, before any formula or control is built.
 1. **Measured** data for this disc, if it exists.
 2. Otherwise **calculated** from the laws of physics, with the method checked against a known answer first.
 3. Otherwise **unknown**: said openly, with the range and what it does to the flight. Never a value picked to look right.
@@ -35,6 +36,25 @@ The rule for every number that affects a flight:
 By the owner's scale 10° is really bad (P). The model says 10° takes away most of the fade but hardly any distance (INF). The reason is known: in the model a wobble dies out within a few tenths of a second, so its extra drag acts only briefly. Possible explanations, none confirmed:
 - the real wobble lasts longer or drags more than steady tables show: to be checked with an airflow calculation of a rocking disc;
 - a bad wobble comes with a bad release, so the lost speed and spin do most of the damage;
-- the measured number is defined differently from ours (half-angle of the cone).
+- ~~the measured number is defined differently from ours~~: ruled out. A forum post describes the measured wobble as the half-angle of the cone, the same as here (UNV, search summary). The same thread rates 3 or less great, 4-5 good, 10 or more poor, which agrees with the owner.
 
 The number is not adjusted to fit until one of these is shown.
+
+## What a Destroyer must do (for the next tuning)
+Distance at one speed is not enough. Reviews describe the disc like this (UNV, search summaries, 31 Dec 2026):
+| Player | Known behaviour | Model now (INF) |
+|---|---|---|
+| Under 350 ft power | Hardly any turn, early and strong fade | 50 mph: no turn, ends 45 ft left. Fits |
+| About 350 ft | Design target (P) | 60 mph: 347 ft, 12 ft of turn. Fits |
+| 400 ft and more | Slight, controlled turn, then a pronounced fade | 70 mph flat: turns over, ends 124 ft right. **Does not fit** |
+
+So the model is probably not stable enough at high speed. The next tuning has to meet all three rows, after the spin forces are in.
+
+## Realistic ranges
+| Input | Found | Grade |
+|---|---|---|
+| Speed | Most players 45-70 mph; radar record 89.5 mph (2013); a 103 mph claim is unofficial | UNV |
+| Spin | Novices about 750 rpm, advanced about 1,100 rpm (Koch 2024, news summary). An old forum figure of 2,300 rpm is a calculation, not a measurement | UNV |
+| Nose | Slightly down for distance; nose up stalls and fades early. No measured pro range found | UNV |
+| Launch, hyzer | No measured range found | Gap |
+| Wobble | Under 3° great, 5° bad, 10° really bad | P, agrees with a forum post |
