@@ -29,7 +29,7 @@ damping    = q A d Cmq · w d / (2|u|)
 spin decay = q A d Cnr · Ω
 ```
 
-RK4 with a fixed 1 ms step. The table lookups are linear.
+RK4 with a fixed step: 1 ms, and 0.5 ms above 1,400 rpm, where a wobble is faster. The table lookups are linear.
 
 **Why a disc turns and fades.** The air pushes the front of the disc down at low α and up at high α. A spinning disc does not pitch, it answers 90° later in the spin, so it rolls. Early in the flight α is low: the disc rolls to one side (turn). As it slows, α grows, the moment changes sign and the disc rolls back (fade). Nothing in the code says "turn" or "fade".
 
@@ -71,7 +71,7 @@ The earlier way, one lift correction of 1.13 for all discs from three Wraith thr
 
 Three measured Wraith throws in a tail wind (VER, Giljarhus et al. 2022): **15 to 20 % short**. Open, see [DISCS.md](DISCS.md).
 
-Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precession, step-size independence, mirror symmetry also on slopes, and 14 random throws against a separate Python model (`scripts/crosscheck_model.py`).
+Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precession, step-size independence, mirror symmetry also on slopes, and 20 random throws, six of them wobbling, against a separate Python model (`scripts/crosscheck_model.py`).
 
 ## Known weak spots
 1. **High speed.** Above 70 mph there are no flights to compare with, except one distance record.

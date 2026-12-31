@@ -15,5 +15,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: pip install numpy==2.3.5 && python scripts/crosscheck_model.py --check
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

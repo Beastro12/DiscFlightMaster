@@ -4,7 +4,9 @@ DiscFlightMaster is licensed under GPL-3.0 (see `LICENSE`).
 
 | Item | Where | Origin | Licence |
 |---|---|---|---|
-| Aerodynamic tables and inertia of the Innova Wraith | `src/data/discs/aero-wraith-cfd.json`, `wraith.json` | shotshaper by Knut Erik Teigen Giljarhus, commit c99e7a5, converted to JSON | GPL-3.0 |
+| Aerodynamic tables calculated for shapes modelled after the Innova Wraith, Firebird, Roadrunner and Teebird, and the inertia of the Wraith | `src/data/discs/aero-wraith-cfd.json`, `aero-firebird-cfd.json`, `aero-roadrunner-cfd.json`, `aero-teebird-cfd.json`, `wraith.json` | shotshaper by Knut Erik Teigen Giljarhus, commit c99e7a5, converted to JSON | GPL-3.0 |
+| Wind tunnel values of the Innova Roc and Aviar and the Discraft Buzzz | `src/data/discs/aero-roc-tunnel.json`, `aero-aviar-tunnel.json`, `aero-buzzz-tunnel.json` | Single values read from two publications: Kamaruddin 2011, thesis, University of Manchester, table 5.6, and Kamaruddin, Potts, Crowther 2018, figures 5a and 5b. The outer ends of the curves come from the Wraith table above | Measured values, cited |
+| Settings of each disc | `src/data/discs/settings.json` | Own fit of three numbers per disc to flights published by The Disc Lab, thedisclab.com. None of their files or tables are in this project | Own work, with thanks |
 | Three measured throws | `src/data/validation/wraith-throws.json` | shotshaper, same commit, time shifted to start at 0 | GPL-3.0 |
 | Description of that data | | Giljarhus, Gooding, Njærheim 2022, doi 10.1007/s12283-022-00390-5 | CC BY 4.0 |
 | Sky photo Kloofendal 48d Partly Cloudy (Pure Sky) | `src/render3d/assets/sky.webp` | Poly Haven, polyhaven.com, graded and cropped | CC0 1.0 |

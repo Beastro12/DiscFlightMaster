@@ -251,7 +251,7 @@ Two faults found on the way. A disc that rolled to a stop exactly on its edge st
 
 At launch 10° every version of the disc gains, 2 to 13 m. So the owner's "farther and more stable" is what the model does for a drive of normal height. My first check looked only at the longest throw, which stays low, and that one gains nothing. Hence the button "Throw it for this place".
 
-**Three measured Wraith throws** (24 m/s, 4.8 m/s behind) still went 14 to 19 % farther than the model. One round was spent on them:
+**Three measured Wraith throws** (24 m/s, 4.8 m/s behind) still went 15 to 20 % farther than the model. One round was spent on them:
 - With the disc as set, they fit with 1.5 to 3 m/s of wind and releases within about two standard errors of those published. With 4.8 m/s they do not.
 - Set on both sources at once (lift 1.29, drag 1.00, level 0.0174), they still ask for 2.6 m/s, and the plain comparison is −11, −15 and −9 %.
 - Kept out one at a time, that combined disc is closer on the three throws (−12, −16, −5 %) and worse on the calm flights (1.1, 1.6, 2.1 and 4.7 m instead of 0.3, 0.7, 0.9 and 1.7).
@@ -278,7 +278,7 @@ An earlier version of this section used 125-130 m as range-finder data. That was
 
 **Four Destroyers of three stabilities, hyzer, into a headwind of unknown speed: 122-125 m by laser range finder.** Release values were not recorded for these throws. The same player's sensor averages from another day: about 99 km/h, 1,300 rpm, nose 0°, launch 9°, hyzer 6-15°, wobble 4.6°.
 
-Model with those releases before the lift correction, distance to rest (INF):
+Model with those releases before any correction, distance to rest (INF):
 | Headwind | Median | 10 to 90 % |
 |---|---|---|
 | 0 m/s | 110 m | 101-118 m |
@@ -296,6 +296,14 @@ Tested so far (INF):
 
 The independent review added a second clue: on the Wraith throws the model lands 1.1-1.2 s too early. **Lift ×1.1 to ×1.2 improves distance, flight time and landing point together** (INF), and moves the hyzer throws to 114-119 m. Less drag alone leaves the time wrong. So missing lift is now the main suspect.
 
-**Outcome then:** lift ×1.13 was in use. Since then the Destroyer has its own numbers from filmed flights, and this throw carries 122 m, see [DISCS.md](DISCS.md). These four throws were kept out of the tuning. They remain the test, and the model still fails it: median 111 m without wind, 105 m at 2 m/s.
+**Outcome:** the Destroyer has its own numbers from filmed flights now, see [DISCS.md](DISCS.md). The four throws were kept out of that tuning, so they are a test. With the same releases as above, distance to rest (INF, 108 throws, now in `scripts/reality.ts`):
+
+| Headwind | Median | 10 to 90 % |
+|---|---|---|
+| 0 m/s | 117 m | 108-129 m |
+| 2 m/s | 113 m | 101-131 m |
+| 4 m/s | 115 m | 92-129 m |
+
+The measured 122 to 125 m lie at the upper end, where the best quarter of the model's throws starts. That fits four picked throws. It is still a hint that the model may be a few metres short.
 
 Direction checks that hold: +1.9 m per km/h near 90 km/h, longer with nose down than nose level, shorter with nose up and wobble.

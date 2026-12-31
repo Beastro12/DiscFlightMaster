@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Vector3 } from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { type Flight, LEVEL, type Terrain, terrain } from "../physics";
-import type { CameraMode, Run } from "../state/store";
+import { type Flight, LEVEL, type Sample, type Terrain, terrain } from "../physics";
+import { sampleAt } from "../state/sampling";
+import { type CameraMode, isOwn, type Run } from "../state/store";
 import { closeFilm, type Film, flightFilm, type Shot } from "./film";
+import { OVER_GROUND, OwnCamera } from "./own";
 import type { Sight } from "./trees";
 
 const DEG = Math.PI / 180;
@@ -14,11 +15,14 @@ const EASE_S = 0.28;
 const STEP_BACK_S = 0.7;
 /** how long the flight camera stays with the disc at rest */
 const LOOK_S = 2.2;
-const MIN_HEIGHT = 0.5;
 /** the tee view widens in steps of this angle */
 const STEP = 4 * DEG;
 /** room for the camera buttons above the highest flight, css pixels */
 const HEADROOM_PX = 68;
+/** how far a finger turns the camera, radians per css pixel */
+const TURN = 0.0062;
+/** seconds for the picture to slide aside when the settings open */
+const SLIDE_S = 0.07;
 
 const shot = (): Shot => ({ position: new Vector3(), target: new Vector3(), fov: 45 });
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -26,6 +30,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 /** Parts of the picture that lie under something else, css pixels. */
 export interface Covered {
   left: number;
+  right: number;
   below: number;
   /** too small to move the picture for, but no sign is put behind them */
   buttons: readonly Box[];
@@ -37,18 +42,18 @@ export interface Box {
   h: number;
 }
 
+export type Place = Pick<Sample, "x" | "y" | "z">;
+
 /** What there is to see: the plan before a throw, the disc on its way, or everything at rest. */
 export type Phase = "plan" | "flight" | "rest";
 
 /**
- * Four cameras in one. Each mode has an exact pose for a given time. When the mode or the flights change, the
+ * All cameras in one. Each mode has an exact pose for a given time. When the mode or the flights change, the
  * difference to the old pose is kept and faded out, so moves are smooth but the camera never lags behind the disc.
  * The throw itself starts with a cut, as on television: a camera that is still travelling would hide the speed.
  */
 export class CameraRig {
   readonly camera = new PerspectiveCamera(45, 1, 0.1, 3000);
-  private readonly orbitCamera = new PerspectiveCamera(45, 1, 0.1, 3000);
-  private readonly orbit: OrbitControls;
   private readonly now = shot();
   private readonly want = shot();
   private readonly offset = shot();
@@ -65,36 +70,63 @@ export class CameraRig {
   /** share of the picture width and height that is free */
   private open = 1;
   private openHigh = 1;
+  private width = 1;
+  private height = 1;
+  /** how far the middle of the free part is from the middle of the picture, css pixels, now and wanted */
+  private readonly slide = { x: 0, y: 0, toX: 0, toY: 0 };
   private started = false;
   private land: Terrain = terrain(LEVEL);
   /** higher behind a raised tee, to look over its edge */
   readonly eye = EYE.clone();
   private frame = { azimuth: 0, elevation: 0, fov: 40 };
+  private readonly own = new OwnCamera(this.land);
+  private readonly disc = new Vector3();
 
-  constructor(
-    private readonly canvas: HTMLCanvasElement,
-    onChange: () => void,
-  ) {
+  constructor() {
     this.camera.up.set(0, 0, 1);
-    this.orbitCamera.up.set(0, 0, 1); // read once by OrbitControls, so it has to be set first
-    this.orbit = new OrbitControls(this.orbitCamera, canvas);
-    this.orbit.screenSpacePanning = false;
-    this.orbit.minDistance = 0.6;
-    this.orbit.maxDistance = 320;
-    this.orbit.maxPolarAngle = 88 * DEG;
-    this.orbit.disconnect();
-    this.orbit.addEventListener("change", onChange);
-    canvas.style.touchAction = "pan-y";
   }
 
-  /** `left` and `below` are the strips at those edges that lie under numbers. The scene is centred in the rest. */
-  setSize(width: number, height: number, { left, below }: Covered): void {
+  /** The strips at the edges lie under numbers or settings. The scene is centred in the rest. */
+  setSize(width: number, height: number, { left, right, below }: Covered): void {
+    const same = this.width === width && this.height === height;
     this.camera.aspect = width / height;
-    this.open = (width - left) / width;
+    this.width = width;
+    this.height = height;
+    this.open = (width - left - right) / width;
     this.openHigh = (height - below) / height;
-    this.camera.setViewOffset(width, height, -left / 2, below / 2, width, height);
+    const { slide } = this;
+    slide.toX = (right - left) / 2;
+    slide.toY = below / 2;
+    // a new window size is a new picture, but settings that open push the old one aside
+    if (!same || !this.started) Object.assign(slide, { x: slide.toX, y: slide.toY });
     this.headroom = Math.min(0.3, HEADROOM_PX / height);
     this.films = {};
+  }
+
+  // --- the visitor's own camera ---
+  /** Turns by css pixels. */
+  turn(dx: number, dy: number): void {
+    this.own.turn(-dx * TURN, dy * TURN);
+  }
+  move(dx: number, dy: number): void {
+    if (!isOwn(this.mode)) return;
+    const perPixel = (2 * Math.tan((this.camera.fov * DEG) / 2) * this.own.eye.distanceTo(this.own.at)) / this.height;
+    this.own.move(dx * perPixel, dy * perPixel, this.mode);
+  }
+  zoom(by: number): void {
+    if (isOwn(this.mode)) this.own.zoom(by, this.mode);
+  }
+  /** Goes to the place on the ground under this point of the picture. False when there is only sky. */
+  goTo(x: number, y: number): boolean {
+    const way = new Vector3((2 * x) / this.width - 1, 1 - (2 * y) / this.height, 0.5)
+      .unproject(this.camera)
+      .sub(this.camera.position)
+      .normalize();
+    const spot = this.own.groundAlong(way);
+    if (!spot) return false;
+    this.hold();
+    this.own.goTo(spot);
+    return true;
   }
 
   /** Starting the flight is a cut. After it the camera stays with the disc for a moment, then steps back. */
@@ -102,6 +134,12 @@ export class CameraRig {
     if (phase === this.phase) return;
     this.phase = phase;
     this.rested = 0;
+    if (this.mode === "follow" || this.mode === "look") {
+      // back to the tee with the disc
+      if (phase === "plan") this.hold(STEP_BACK_S);
+      else if (phase === "flight") this.easing = this.reanchor = false;
+      return;
+    }
     if (this.mode !== "flight") return;
     if (phase === "plan") this.hold(STEP_BACK_S);
     else if (phase === "flight") this.easing = this.reanchor = false;
@@ -117,6 +155,7 @@ export class CameraRig {
   /** The ground to fly over. The films of the flights depend on it. */
   setLand(land: Terrain): void {
     this.land = land;
+    this.own.setLand(land);
     this.eye.z = EYE.z + 0.2 * land.below(1000);
     this.films = {};
   }
@@ -131,34 +170,36 @@ export class CameraRig {
         out.push([film(s.t).position.clone(), new Vector3(s.x, s.y, s.z)]);
       }
     }
+    if (!isOwn(this.mode)) return out;
+    const { eye } = this.own;
+    for (let i = 0; i < active.samples.length; i += 30) {
+      const s = active.samples[i]!;
+      const disc = new Vector3(s.x, s.y, s.z);
+      out.push([this.mode === "follow" ? eye.clone().sub(this.disc).add(disc) : eye.clone(), disc]);
+    }
     return out;
   }
 
-  /** Switches mode. The orbit camera always starts afresh, aimed at the middle of the flight. */
-  setMode(mode: CameraMode, active: Run): void {
-    if (mode === this.mode) return;
-    if (mode === "free") {
-      this.startOrbit(active.flight);
-      this.orbit.connect(this.canvas);
-    } else if (this.mode === "free") {
-      this.orbit.disconnect();
-      this.canvas.style.touchAction = "pan-y";
+  /**
+   * Switches mode. The visitor's own camera starts from the picture as it is, and keeps its place when it changes between
+   * stay, look and follow. True when it was another one.
+   */
+  setMode(mode: CameraMode, active: Run, time: number): boolean {
+    if (mode === this.mode) return false;
+    if (isOwn(mode)) {
+      const { x, y, z } = sampleAt(active.flight, time);
+      this.disc.set(x, y, z);
+      if (!isOwn(this.mode)) {
+        this.own.take(mode, this.started ? this.now.position : this.eye, this.now.target, this.disc);
+      } else {
+        this.own.watch("stay", this.disc);
+        if (mode !== "stay") this.own.aimAtDisc();
+      }
     }
     this.mode = mode;
     this.rested = 0;
     this.hold();
-  }
-
-  /** Turns or zooms the free camera, for the keyboard. Angles in radians, zoom as a factor. */
-  nudge(around: number, up: number, zoom: number): void {
-    const arm = this.orbitCamera.position.clone().sub(this.orbit.target);
-    const flat = Math.hypot(arm.x, arm.y);
-    const azimuth = Math.atan2(arm.y, arm.x) + around;
-    const height = clamp(Math.atan2(arm.z, flat) + up, 2 * DEG, 85 * DEG);
-    const r = clamp(arm.length() * zoom, this.orbit.minDistance, this.orbit.maxDistance);
-    arm.set(Math.cos(height) * Math.cos(azimuth), Math.cos(height) * Math.sin(azimuth), Math.sin(height));
-    this.orbitCamera.position.copy(this.orbit.target).addScaledVector(arm, r);
-    this.orbit.update();
+    return true;
   }
 
   /** Keeps the picture where it is for now and lets it glide to the new pose. */
@@ -173,16 +214,14 @@ export class CameraRig {
   private reanchor = false;
 
   /** Works out an overview that holds all the given flights. It changes in steps, so small changes keep the picture. */
-  fit(flights: readonly Flight[]): void {
+  fit(flights: readonly (readonly Place[])[]): void {
     this.films = {};
     let left = 0;
     let right = 0;
     let low = Math.atan2(-this.eye.z, -this.eye.x);
     let high = low;
-    for (const flight of flights) {
-      const step = Math.max(1, Math.floor(flight.samples.length / 150));
-      for (let i = 0; i < flight.samples.length; i += step) {
-        const s = flight.samples[i]!;
+    for (const flight of flights)
+      for (const s of flight) {
         const ahead = Math.max(3, s.x - this.eye.x);
         const az = Math.atan2(s.y, ahead);
         const el = Math.atan2(s.z - this.eye.z, Math.hypot(ahead, s.y));
@@ -191,7 +230,6 @@ export class CameraRig {
         low = Math.min(low, el);
         high = Math.max(high, el);
       }
-    }
     left = Math.ceil(left / STEP) * STEP;
     right = Math.floor(right / STEP) * STEP;
     low = Math.floor(low / STEP) * STEP - 2 * DEG; // some grass below the tee pad
@@ -218,10 +256,13 @@ export class CameraRig {
       this.want.position.copy(position);
       this.want.target.copy(target);
       this.want.fov = fov;
-    } else {
-      this.want.position.copy(this.orbitCamera.position);
-      this.want.target.copy(this.orbit.target);
-      this.want.fov = this.orbitCamera.fov;
+    } else if (isOwn(this.mode)) {
+      const { own, disc } = this;
+      const { x, y, z } = sampleAt(active.flight, time);
+      own.watch(this.mode, disc.set(x, y, z));
+      this.want.position.copy(own.eye);
+      this.want.target.copy(own.at);
+      this.want.fov = own.lens(this.mode, this.camera.aspect * this.open);
     }
 
     if (this.reanchor) {
@@ -241,6 +282,7 @@ export class CameraRig {
         Math.abs(this.offset.fov) > 0.02;
     }
     this.started = true;
+    const sliding = this.slideOver(dt, smooth);
 
     const { now, want, offset } = this;
     now.position.copy(want.position);
@@ -252,7 +294,7 @@ export class CameraRig {
       now.fov += offset.fov;
     }
     now.position.z = Math.max(
-      this.land.height(now.position.x, now.position.y) + MIN_HEIGHT,
+      this.land.height(now.position.x, now.position.y) + OVER_GROUND,
       now.position.z,
     );
 
@@ -261,11 +303,19 @@ export class CameraRig {
     this.camera.lookAt(now.target);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
-    return this.easing || waiting;
+    return this.easing || waiting || sliding;
   }
 
-  dispose(): void {
-    this.orbit.dispose();
+  /** Moves the picture aside for what opens over it. True while it is on its way. */
+  private slideOver(dt: number, smooth: boolean): boolean {
+    const { slide, width, height } = this;
+    const keep = smooth ? Math.exp(-dt / SLIDE_S) : 0;
+    slide.x = slide.toX + (slide.x - slide.toX) * keep;
+    slide.y = slide.toY + (slide.y - slide.toY) * keep;
+    const far = Math.abs(slide.x - slide.toX) + Math.abs(slide.y - slide.toY);
+    if (far < 0.5) Object.assign(slide, { x: slide.toX, y: slide.toY });
+    this.camera.setViewOffset(width, height, slide.x, slide.y, width, height);
+    return far >= 0.5;
   }
 
   private overview(): void {
@@ -287,20 +337,5 @@ export class CameraRig {
     const aspect = this.camera.aspect * this.open;
     this.films[mode] ??= mode === "flight" ? flightFilm(active, aspect, this.land) : closeFilm(active, aspect, this.land);
     return this.films[mode];
-  }
-
-  private startOrbit(flight: Flight): void {
-    const { samples, landIndex } = flight;
-    const end = samples[samples.length - 1]!;
-    const middle = samples[landIndex >> 1]!;
-    const size = Math.max(20, Math.hypot(end.x, end.y));
-    const d = (size * 0.9) / Math.min(1, this.camera.aspect / 1.7);
-    const side = samples[landIndex]!.y > 0 ? -1 : 1;
-    const [x, y] = [end.x / 2, end.y / 2];
-    const ground = this.land.height(x, y);
-    this.orbit.target.set(x, y, (ground + middle.z) / 2);
-    this.orbitCamera.position.set(x - d * 0.55, y + side * d * 0.75, ground + d * 0.34);
-    this.orbitCamera.fov = 42;
-    this.orbit.update();
   }
 }

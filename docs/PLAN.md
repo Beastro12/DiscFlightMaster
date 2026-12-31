@@ -259,4 +259,4 @@ Asked for by the owner (P):
 - **Sky** is a photo. Its sun, the light, the shadows and the haze all agree.
 - **Size:** 2.4 MB of pictures. The first throw waits for them, at most 4 s.
 - **Speed:** without a graphics card one desktop picture takes about 0.28 s, against 0.17 s before (VER here). On a real graphics chip it is not measured (UNV). The app lowers sharpness by itself when pictures come too slowly, and draws a still picture sharp again.
-- **Not in it:** moving leaves, hills, a person who throws. The field is flat because the physics of landing assumes flat grass.
+- **Not in it:** moving leaves, single hills, a person who throws. The field is one even slope.

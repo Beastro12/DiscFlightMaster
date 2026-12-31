@@ -21,9 +21,12 @@ import {
 } from "../state/store";
 import { Controls } from "./Controls";
 import { Flights } from "./Flights";
+import { Foot } from "./Foot";
 import { Header } from "./Header";
+import { phone } from "./layout";
 import { Playback } from "./Playback";
 import { Results } from "./Results";
+import { Sheet } from "./Sheet";
 import { ThrowCard } from "./ThrowCard";
 import { ValidationPage } from "./ValidationPage";
 
@@ -53,53 +56,60 @@ export function App() {
     };
   }, []);
 
-  return (
-    <>
-      <Header />
-      <Notices />
-      <Shared />
-      {view.value === "validation" ? (
+  if (view.value === "validation")
+    return (
+      <>
+        <Header />
+        <Notices />
         <main class="page">
           <ValidationPage />
         </main>
-      ) : (
-        <main class={panel.value ? "sim" : "sim wide"}>
-          <section class="stage" aria-label="Flight">
-            <div class="window">
-              <Field3D />
-              <ThrowCard />
-            </div>
-            <Playback />
-          </section>
-          <div class="controls">
-            <p class="turn">Turn your phone sideways to see the flight and the settings side by side.</p>
-            <Flights />
-            <Controls />
+        <Foot />
+      </>
+    );
+  const held = phone.value;
+  return (
+    <>
+      {!held && <Header />}
+      <div class="messages">
+        <Notices />
+        <Shared />
+      </div>
+      <main class={held ? `sim phone ${held}${panel.value ? " open" : ""}` : "sim"}>
+        {/* the same place in both layouts, so that turning the phone keeps the picture */}
+        <section class="stage" aria-label="Flight">
+          <div class="window">
+            <Field3D />
+            <ThrowCard />
           </div>
-          <div class="results">
-            <Results />
-            <div class="maps">
-              <TopView />
-              <SideView />
+          <Playback />
+        </section>
+        {held ? (
+          panel.value && <Sheet />
+        ) : (
+          <>
+            <div class="controls">
+              <Flights />
+              <Controls />
             </div>
-            <Charts />
-          </div>
-        </main>
-      )}
-      <footer class="foot">
-        <p>
-          Free software under GPL-3.0, without warranty.{" "}
-          <a href="https://github.com/Beastro12/DiscFlightMaster">Source code</a>{" "}
-          <a href="licences.txt">Licences of the parts used</a>
-        </p>
-        <p>Not affiliated with any disc maker or measuring-device maker.</p>
-      </footer>
+            <div class="results">
+              <Results />
+              <div class="maps">
+                <TopView />
+                <SideView />
+              </div>
+              <Charts />
+            </div>
+          </>
+        )}
+      </main>
+      {!held && <Foot />}
     </>
   );
 }
 
 function Shared() {
-  if (!mine.value || view.value === "validation") return null;
+  if (!mine.value) return null;
   return (
     <div class="notices">
       <p>These throws came from a link. Your own are kept.</p>

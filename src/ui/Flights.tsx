@@ -2,6 +2,7 @@ import { cleanName, MAX_FLIGHTS } from "../state/codec";
 import {
   activeId,
   entries,
+  isOpen,
   newThrow,
   pick,
   removeFlight,
@@ -22,7 +23,8 @@ export function Flights() {
   return (
     <section class="flights" aria-label="Throws">
       <ul>
-        {runs.value.map(({ entry, flight, style }) => {
+        {runs.value.map((run) => {
+          const { entry, flight, style } = run;
           const active = entry.id === activeId.value;
           return (
             <li
@@ -61,7 +63,9 @@ export function Flights() {
                   {entry.name}
                 </button>
               )}
-              <span class="carry">{show("distance", units.value, flight.summary.carryM)}</span>
+              <span class="carry">
+                {isOpen(run) ? show("distance", units.value, flight.summary.carryM) : "\u2013"}
+              </span>
               <button
                 type="button"
                 class="icon"

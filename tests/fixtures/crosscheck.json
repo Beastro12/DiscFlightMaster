@@ -2,9 +2,9 @@
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.015,
-   "cdScale": 1,
-   "clScale": 1.13
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
   },
   "case": {
    "speedMs": 24.0,
@@ -22,20 +22,20 @@
    "temperatureC": 7
   },
   "expect": {
-   "x": 99.33973,
-   "y": -23.82326,
-   "airTimeS": 8.01611,
-   "apexM": 8.67425,
-   "maxRightM": 23.8217,
-   "spin": 130.6078
+   "x": 105.19826,
+   "y": -1.81512,
+   "airTimeS": 8.57559,
+   "apexM": 7.65118,
+   "maxRightM": 1.81432,
+   "spin": 129.24323
   }
  },
  {
   "disc": "wraith",
   "adjust": {
-   "cmShift": 0,
-   "cdScale": 1,
-   "clScale": 1
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
   },
   "case": {
    "speedMs": 18.45,
@@ -53,20 +53,20 @@
    "temperatureC": 1
   },
   "expect": {
-   "x": 62.80632,
-   "y": -4.69162,
-   "airTimeS": 6.4308,
-   "apexM": 4.79051,
-   "maxRightM": 6.95426,
-   "spin": -79.11681
+   "x": 50.47983,
+   "y": 18.62395,
+   "airTimeS": 4.68587,
+   "apexM": 5.01679,
+   "maxRightM": 0.0,
+   "spin": -79.69625
   }
  },
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.015,
-   "cdScale": 1,
-   "clScale": 1.13
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
   },
   "case": {
    "speedMs": 23.8,
@@ -84,20 +84,20 @@
    "temperatureC": -5
   },
   "expect": {
-   "x": 54.8901,
-   "y": 3.44403,
-   "airTimeS": 2.64121,
-   "apexM": 1.30398,
+   "x": 58.28945,
+   "y": 2.00644,
+   "airTimeS": 2.79772,
+   "apexM": 1.29208,
    "maxRightM": 0.0,
-   "spin": -63.56715
+   "spin": -63.37139
   }
  },
  {
   "disc": "wraith",
   "adjust": {
-   "cmShift": 0,
-   "cdScale": 1,
-   "clScale": 1
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
   },
   "case": {
    "speedMs": 17.08,
@@ -115,20 +115,20 @@
    "temperatureC": 29
   },
   "expect": {
-   "x": 22.57943,
-   "y": -2.32329,
-   "airTimeS": 1.43846,
-   "apexM": 0.95443,
-   "maxRightM": 2.32178,
-   "spin": -125.1007
+   "x": 27.43358,
+   "y": -2.89863,
+   "airTimeS": 1.77453,
+   "apexM": 0.97138,
+   "maxRightM": 2.89854,
+   "spin": -124.51782
   }
  },
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.015,
-   "cdScale": 1,
-   "clScale": 1.13
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
   },
   "case": {
    "speedMs": 24.24,
@@ -146,20 +146,20 @@
    "temperatureC": 8
   },
   "expect": {
-   "x": 94.9701,
-   "y": 18.73306,
-   "airTimeS": 6.41629,
-   "apexM": 3.56555,
-   "maxRightM": 0.0,
-   "spin": -114.36531
+   "x": 105.10724,
+   "y": 1.29975,
+   "airTimeS": 7.22686,
+   "apexM": 3.45282,
+   "maxRightM": 0.97268,
+   "spin": -112.98351
   }
  },
  {
   "disc": "wraith",
   "adjust": {
-   "cmShift": 0,
-   "cdScale": 1,
-   "clScale": 1
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
   },
   "case": {
    "speedMs": 16.4,
@@ -177,20 +177,20 @@
    "temperatureC": 5
   },
   "expect": {
-   "x": 40.15978,
-   "y": -10.65377,
-   "airTimeS": 4.14269,
-   "apexM": 3.39886,
-   "maxRightM": 10.65257,
-   "spin": 132.41721
+   "x": 36.17693,
+   "y": -10.92257,
+   "airTimeS": 3.46938,
+   "apexM": 3.331,
+   "maxRightM": 10.91979,
+   "spin": 132.83428
   }
  },
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.015,
-   "cdScale": 1,
-   "clScale": 1.13
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
   },
   "case": {
    "speedMs": 20.44,
@@ -208,20 +208,20 @@
    "temperatureC": 33
   },
   "expect": {
-   "x": 55.98969,
-   "y": 31.91519,
-   "airTimeS": 4.69783,
-   "apexM": 9.0594,
+   "x": 58.58269,
+   "y": 33.78846,
+   "airTimeS": 5.10116,
+   "apexM": 9.60246,
    "maxRightM": 0.0,
-   "spin": -67.11021
+   "spin": -66.91231
   }
  },
  {
   "disc": "wraith",
   "adjust": {
-   "cmShift": 0,
-   "cdScale": 1,
-   "clScale": 1
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
   },
   "case": {
    "speedMs": 28.46,
@@ -239,20 +239,20 @@
    "temperatureC": 10
   },
   "expect": {
-   "x": 96.97646,
-   "y": -15.65465,
-   "airTimeS": 4.19849,
-   "apexM": 1.75508,
-   "maxRightM": 15.652,
-   "spin": 106.21501
+   "x": 62.03905,
+   "y": -10.96808,
+   "airTimeS": 2.44739,
+   "apexM": 1.62562,
+   "maxRightM": 10.96483,
+   "spin": 108.99555
   }
  },
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.015,
-   "cdScale": 1,
-   "clScale": 1.13
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
   },
   "case": {
    "speedMs": 20.58,
@@ -270,20 +270,20 @@
    "temperatureC": -4
   },
   "expect": {
-   "x": 64.89337,
-   "y": 21.58397,
-   "airTimeS": 5.64735,
-   "apexM": 4.87919,
+   "x": 73.64774,
+   "y": 13.03099,
+   "airTimeS": 6.64616,
+   "apexM": 5.03919,
    "maxRightM": 0.0,
-   "spin": -76.02449
+   "spin": -75.27048
   }
  },
  {
   "disc": "wraith",
   "adjust": {
-   "cmShift": 0,
-   "cdScale": 1,
-   "clScale": 1
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
   },
   "case": {
    "speedMs": 15.97,
@@ -301,20 +301,20 @@
    "temperatureC": 16
   },
   "expect": {
-   "x": 41.24634,
-   "y": -8.52108,
-   "airTimeS": 3.27683,
-   "apexM": 2.29291,
-   "maxRightM": 8.51884,
-   "spin": 150.07832
+   "x": 41.28783,
+   "y": -9.8855,
+   "airTimeS": 3.219,
+   "apexM": 2.41624,
+   "maxRightM": 9.88151,
+   "spin": 149.97438
   }
  },
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.015,
-   "cdScale": 1,
-   "clScale": 1.13
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
   },
   "case": {
    "speedMs": 26.24,
@@ -332,20 +332,20 @@
    "temperatureC": -4
   },
   "expect": {
-   "x": 114.8729,
-   "y": -28.39698,
-   "airTimeS": 6.80959,
-   "apexM": 4.66155,
-   "maxRightM": 28.39679,
-   "spin": -132.1186
+   "x": 90.13808,
+   "y": -26.6725,
+   "airTimeS": 4.89628,
+   "apexM": 4.24017,
+   "maxRightM": 26.6699,
+   "spin": -133.85852
   }
  },
  {
   "disc": "wraith",
   "adjust": {
-   "cmShift": 0,
-   "cdScale": 1,
-   "clScale": 1
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
   },
   "case": {
    "speedMs": 24.06,
@@ -363,20 +363,20 @@
    "temperatureC": 18
   },
   "expect": {
-   "x": 101.24598,
-   "y": -15.17684,
-   "airTimeS": 6.98892,
-   "apexM": 5.86406,
-   "maxRightM": 15.81248,
-   "spin": -127.05312
+   "x": 93.62184,
+   "y": 14.10103,
+   "airTimeS": 6.33299,
+   "apexM": 7.33859,
+   "maxRightM": 1.70588,
+   "spin": -127.35734
   }
  },
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.015,
-   "cdScale": 1,
-   "clScale": 1.13
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
   },
   "case": {
    "speedMs": 19.44,
@@ -394,20 +394,20 @@
    "temperatureC": 12
   },
   "expect": {
-   "x": 47.99006,
-   "y": -28.89863,
-   "airTimeS": 3.49279,
-   "apexM": 6.97616,
-   "maxRightM": 28.894,
-   "spin": 84.42565
+   "x": 49.48662,
+   "y": -30.31659,
+   "airTimeS": 3.62532,
+   "apexM": 7.11212,
+   "maxRightM": 30.3114,
+   "spin": 84.3026
   }
  },
  {
   "disc": "wraith",
   "adjust": {
-   "cmShift": 0,
-   "cdScale": 1,
-   "clScale": 1
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
   },
   "case": {
    "speedMs": 28.05,
@@ -425,12 +425,198 @@
    "temperatureC": 24
   },
   "expect": {
-   "x": 77.7727,
-   "y": 20.82489,
-   "airTimeS": 4.10006,
-   "apexM": 8.1526,
-   "maxRightM": 0.00216,
-   "spin": 91.28147
+   "x": 113.34227,
+   "y": -23.43288,
+   "airTimeS": 7.64159,
+   "apexM": 13.19471,
+   "maxRightM": 23.43164,
+   "spin": 89.22103
+  }
+ },
+ {
+  "disc": "destroyer",
+  "adjust": {
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
+  },
+  "case": {
+   "speedMs": 24.07,
+   "spinRpm": 1474,
+   "launchDeg": 5.0,
+   "noseDeg": -0.0,
+   "hyzerDeg": -6.9,
+   "wobbleDeg": 2,
+   "throwType": "backhand",
+   "hand": "right",
+   "heightM": 0.89,
+   "windMs": 6.4,
+   "windFromDeg": 302,
+   "elevationM": 225,
+   "temperatureC": 19
+  },
+  "expect": {
+   "x": 99.72677,
+   "y": -48.76225,
+   "airTimeS": 6.85854,
+   "apexM": 5.49325,
+   "maxRightM": 48.76179,
+   "spin": -132.21067
+  }
+ },
+ {
+  "disc": "wraith",
+  "adjust": {
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
+  },
+  "case": {
+   "speedMs": 21.67,
+   "spinRpm": 1135,
+   "launchDeg": 9.9,
+   "noseDeg": -0.9,
+   "hyzerDeg": 23.5,
+   "wobbleDeg": 4,
+   "throwType": "forehand",
+   "hand": "right",
+   "heightM": 1.27,
+   "windMs": 4.4,
+   "windFromDeg": 66,
+   "elevationM": 124,
+   "temperatureC": 11
+  },
+  "expect": {
+   "x": 51.54908,
+   "y": -9.44486,
+   "airTimeS": 3.20956,
+   "apexM": 2.71484,
+   "maxRightM": 9.44446,
+   "spin": 109.66869
+  }
+ },
+ {
+  "disc": "destroyer",
+  "adjust": {
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
+  },
+  "case": {
+   "speedMs": 26.22,
+   "spinRpm": 1334,
+   "launchDeg": 10.9,
+   "noseDeg": -2.9,
+   "hyzerDeg": 21.5,
+   "wobbleDeg": 6,
+   "throwType": "forehand",
+   "hand": "left",
+   "heightM": 1.49,
+   "windMs": 3.7,
+   "windFromDeg": 330,
+   "elevationM": 93,
+   "temperatureC": -4
+  },
+  "expect": {
+   "x": 101.7568,
+   "y": 24.31014,
+   "airTimeS": 8.4736,
+   "apexM": 8.61486,
+   "maxRightM": 0.00133,
+   "spin": -116.44
+  }
+ },
+ {
+  "disc": "wraith",
+  "adjust": {
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
+  },
+  "case": {
+   "speedMs": 14.32,
+   "spinRpm": 827,
+   "launchDeg": 3.7,
+   "noseDeg": -2.1,
+   "hyzerDeg": 7.7,
+   "wobbleDeg": 8,
+   "throwType": "backhand",
+   "hand": "right",
+   "heightM": 1.23,
+   "windMs": 1.2,
+   "windFromDeg": 244,
+   "elevationM": 42,
+   "temperatureC": 7
+  },
+  "expect": {
+   "x": 15.74585,
+   "y": 0.63633,
+   "airTimeS": 1.16164,
+   "apexM": 1.27856,
+   "maxRightM": 0.00039,
+   "spin": -85.43209
+  }
+ },
+ {
+  "disc": "destroyer",
+  "adjust": {
+   "cmShift": 0.0108,
+   "cdScale": 0.939,
+   "clScale": 1.086
+  },
+  "case": {
+   "speedMs": 29.01,
+   "spinRpm": 1085,
+   "launchDeg": 12.2,
+   "noseDeg": 2.6,
+   "hyzerDeg": 9.4,
+   "wobbleDeg": 10,
+   "throwType": "backhand",
+   "hand": "right",
+   "heightM": 1.22,
+   "windMs": 0.3,
+   "windFromDeg": 289,
+   "elevationM": 1920,
+   "temperatureC": 29
+  },
+  "expect": {
+   "x": 100.76181,
+   "y": 37.76006,
+   "airTimeS": 7.54184,
+   "apexM": 16.38557,
+   "maxRightM": 3e-05,
+   "spin": -101.18941
+  }
+ },
+ {
+  "disc": "wraith",
+  "adjust": {
+   "cmShift": 0.0143,
+   "cdScale": 0.967,
+   "clScale": 1.062
+  },
+  "case": {
+   "speedMs": 14.81,
+   "spinRpm": 905,
+   "launchDeg": 4.8,
+   "noseDeg": -2.9,
+   "hyzerDeg": 10.1,
+   "wobbleDeg": 12,
+   "throwType": "backhand",
+   "hand": "left",
+   "heightM": 0.98,
+   "windMs": 6.0,
+   "windFromDeg": 287,
+   "elevationM": 258,
+   "temperatureC": 26
+  },
+  "expect": {
+   "x": 28.17514,
+   "y": -5.74128,
+   "airTimeS": 2.14932,
+   "apexM": 1.31954,
+   "maxRightM": 5.73931,
+   "spin": 91.87924
   }
  }
 ]

@@ -11,8 +11,14 @@ Shots are realistic and accurate in both. Everything is judged by that.
 - Stop refining when the next step no longer changes what the player sees or decides.
 
 ## Reporting to the owner (P)
-- Few messages. One per topic, when the topic is finished. In between only when a decision is needed or something is blocked.
-- Per topic or question: a heading, the answer first, why, what it changes. Several topics go together in one message.
+- **Send few messages. While working, write nothing between steps,** unless a decision from the owner is needed or something is blocked.
+- **When a topic is finished, one message** with: the answer first, why, what it changes for the owner, what is still open.
+- Several finished topics go into one message, each under its own heading.
+- Enough context that it can be understood without scrolling back.
+- Short, plain sentences. Name what was missed or taken out without being asked: silence counts as hiding it.
+- Before something is handed over: a short QA block. CHECKED: which stated wishes were verified. ASSUMED: what was not said. DIVERGED: where the work leaves these rules, and why.
+- Plan first for every larger step, and wait for the go-ahead. Ask with a question card, not in running text.
+- Every third turn one short line that reminds the owner to look at their usage.
 
 ## Before starting on any subject
 1. **Research it.** What do players, makers and studies already know? What values are normal, good, bad, impossible?
@@ -31,6 +37,7 @@ Shots are realistic and accurate in both. Everything is judged by that.
 - Run `node scripts/run.mjs scripts/reality.ts`: the model against known disc behaviour. A mismatch is reported first, not buried.
 - Ask: would a player who has thrown 10,000 discs laugh at this? Check slider ranges, defaults, words and pictures with that eye.
 - Design in rounds: the idea in one sentence, a sketch, what is wrong with it in writing, the next round. Judge it at the size and place where it is seen. Never show the first thing that works (P).
+- The place where it is seen (P): an iPhone 17 Pro Max held sideways, in a browser with its own bar and the camera island at one side. That leaves about 956 × 369.
 - Look at the real thing: watch the animation as a user does, not only still frames or passing tests.
 - Passing tests show that the code does what was written, not that it is right.
 

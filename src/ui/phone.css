@@ -1,0 +1,594 @@
+/*
+ * A phone: the picture has the whole screen. The numbers and the throw buttons lie on its lower edge, a few buttons in
+ * the corners, and the settings slide over it: from the right when the phone is held sideways, from below when upright.
+ * The picture runs under the camera island and the round corners, text and buttons keep clear of them.
+ */
+body:has(.phone) {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--sign-deep);
+}
+.phone {
+  /* what the settings take away, at the right and below */
+  --beside: 0px;
+  --under: 0px;
+  --play: 50px;
+  --l: calc(10px + var(--cut-left));
+  --r: calc(10px + var(--cut-right));
+  display: block;
+}
+.phone.open.sideways {
+  --beside: calc(clamp(272px, 37vw, 348px) + var(--cut-right));
+  --r: 10px;
+}
+.phone.open.upright {
+  --under: min(52dvh, 460px);
+}
+.phone .stage {
+  position: fixed;
+  inset: 0;
+}
+.phone .window {
+  position: absolute;
+  inset: 0;
+}
+.phone .field3d {
+  height: 100%;
+}
+.phone .card {
+  inset: 0 var(--beside) var(--under) 0;
+  display: block;
+}
+
+/* upper edge */
+.phone .bar {
+  position: absolute;
+  top: calc(8px + var(--cut-top));
+  left: var(--l);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - var(--l) - var(--r) - 176px);
+}
+.phone .bar > *,
+.phone .cameras {
+  pointer-events: auto;
+}
+.phone .picks {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  padding: 0;
+}
+.phone .picks button {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--run);
+  color: var(--on-run);
+  font: 700 18px / 1 var(--display);
+}
+.phone .picks button[aria-pressed="true"] {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgb(13 49 41 / 0.7);
+}
+.phone .glass {
+  min-height: 40px;
+}
+.phone .chip {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 12px;
+  font-family: var(--display);
+  font-size: 18px;
+  line-height: 40px;
+}
+.phone .chip span {
+  overflow: hidden;
+  color: #cfe0d8;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone .gear {
+  position: absolute;
+  top: calc(8px + var(--cut-top));
+  right: var(--r);
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  pointer-events: auto;
+}
+.phone .cameras {
+  top: calc(8px + var(--cut-top));
+  right: calc(var(--r) + 54px);
+  flex-wrap: nowrap;
+}
+.phone .cameras > .segmented {
+  overflow: hidden;
+  box-shadow: none;
+}
+.phone .cameras > .segmented button {
+  min-height: 40px;
+  padding: 0 11px;
+  border-color: transparent;
+  background: rgb(13 49 41 / 0.78);
+  color: #fff;
+}
+.phone .cameras > .segmented button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.phone .cameras > .glass {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 8px;
+  width: 268px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 8px 28px rgb(13 49 41 / 0.4);
+}
+.menu p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.menu-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.menu .lamp[aria-pressed="true"]::before {
+  border-color: var(--sign);
+  background: var(--sign);
+}
+
+/* lower edge */
+.phone .numbers {
+  position: absolute;
+  inset: auto 0 var(--play) 0;
+  display: grid;
+  gap: 0 14px;
+  width: auto;
+  padding: 5px var(--r) 3px var(--l);
+  border-radius: 0;
+  background: rgb(13 49 41 / 0.72);
+}
+.phone .release,
+.phone .outcome {
+  position: relative;
+}
+.phone .opener {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+.phone .card dl {
+  display: grid;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.phone .card dt {
+  font-size: 12px;
+  line-height: 1.15;
+}
+.phone .card dd {
+  font-size: 18px;
+  line-height: 1.1;
+}
+.phone .outcome dd {
+  color: var(--disc);
+}
+.phone .outcome .between {
+  font-size: 14px;
+}
+.phone .versus {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: var(--l);
+  display: block;
+  padding: 3px 10px 4px;
+  border-radius: 6px;
+  background: rgb(13 49 41 / 0.78);
+  color: var(--disc);
+  font: 600 16px / 1.25 var(--display);
+  white-space: nowrap;
+}
+.phone .aim {
+  position: absolute;
+  right: var(--r);
+  bottom: calc(var(--play) + var(--strip) + 10px);
+  width: 104px;
+  height: 104px;
+  margin: 0;
+}
+.phone.open .cameras {
+  right: calc(var(--beside) + var(--r));
+}
+/* the settings have a slider for each angle, and their own way to close */
+.phone.open .gear,
+.phone.open .aim,
+.phone .aim.flying {
+  opacity: 0;
+  visibility: hidden;
+}
+.phone .playback {
+  position: absolute;
+  right: var(--beside);
+  bottom: var(--under);
+  left: 0;
+  display: flex;
+  gap: 8px;
+  height: var(--play);
+  padding: 3px var(--r) 3px var(--l);
+  background: rgb(13 49 41 / 0.86);
+}
+.phone .playback button {
+  flex: none;
+  min-height: 42px;
+  min-width: 44px;
+  padding: 0 11px;
+}
+.phone .playback .play {
+  min-width: 82px;
+}
+.phone .playback > input[type="range"] {
+  flex: 1;
+  min-width: 40px;
+}
+.phone .playback .segmented,
+.phone .now {
+  display: none;
+}
+.phone .playback .rate {
+  display: block;
+}
+
+.sideways {
+  --strip: 42px;
+}
+.sideways .numbers {
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5.4fr);
+}
+.sideways .outcome {
+  padding-left: 14px;
+  border-left: 1px solid rgb(255 255 255 / 0.28);
+}
+.sideways.open .outcome {
+  padding-left: 0;
+  border: 0;
+}
+.sideways .release dl {
+  grid-template-columns: repeat(8, auto);
+  justify-content: space-between;
+}
+.sideways .outcome dl {
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+}
+/* beside the settings the release stands in them already */
+.sideways.open .numbers {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sideways.open .release {
+  display: none;
+}
+.upright {
+  --strip: 112px;
+  --l: 12px;
+  --r: 12px;
+}
+.upright:not(.open) {
+  --play: calc(50px + 0.6 * var(--cut-below));
+}
+.upright:not(.open) .playback {
+  padding-bottom: calc(3px + 0.6 * var(--cut-below));
+}
+.upright .numbers {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding-block: 6px 5px;
+}
+.upright .card dl {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.upright .outcome dl {
+  grid-template-columns: 1.7fr 1.1fr 0.8fr 0.8fr;
+}
+.upright.open {
+  --strip: 44px;
+}
+.upright.open .release {
+  display: none;
+}
+
+/* the settings */
+.sheet {
+  --edge: 0px;
+  position: fixed;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+}
+.sideways .sheet {
+  --edge: var(--cut-right);
+  inset: 0 0 0 auto;
+  width: var(--beside);
+  padding-right: var(--cut-right);
+  animation: from-right 0.18s ease-out;
+}
+.upright .sheet {
+  inset: auto 0 0 0;
+  height: var(--under);
+  /* A hair short of solid: Chromium leaves out the whole 3D picture when something solid covers its lower part. */
+  background: rgb(255 255 255 / 0.995);
+  animation: from-below 0.18s ease-out;
+}
+@keyframes from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes from-below {
+  from {
+    transform: translateY(100%);
+  }
+}
+.sheet nav {
+  display: flex;
+  flex: none;
+  margin-right: calc(-1 * var(--cut-right));
+  padding-right: var(--cut-right);
+  background: var(--sign);
+}
+.upright .sheet nav {
+  margin-right: 0;
+  padding-right: 0;
+}
+.sheet nav button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font: 600 18px / 1 var(--display);
+}
+.sheet nav button:hover {
+  background: var(--sign-deep);
+}
+.sheet nav button[aria-current] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.sheet nav :focus-visible {
+  outline-color: var(--disc);
+  outline-offset: -3px;
+}
+.sheet nav .more,
+.sheet nav .close {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+}
+.sheet-body {
+  flex: 1;
+  margin-right: calc(-1 * var(--edge));
+  padding-right: var(--edge);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet .panel {
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px calc(14px + var(--cut-below));
+}
+.sheet .panel button {
+  min-height: 40px;
+}
+.sheet fieldset {
+  gap: 4px;
+}
+/* the tab says it */
+.sheet legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* one row for each value: name, slider, number; its meaning below */
+.sheet .number {
+  grid-template-columns: 78px minmax(0, 1fr) 88px;
+  gap: 0 8px;
+}
+.sheet .what,
+.sheet .name {
+  display: contents;
+}
+.sheet .number label {
+  grid-area: 1 / 1;
+  line-height: 1.15;
+}
+.sheet .number input[type="range"] {
+  grid-area: 1 / 2;
+  height: 40px;
+}
+.sheet .number .box {
+  grid-area: 1 / 3;
+  padding-right: 7px;
+}
+.sheet .number .box input {
+  height: 36px;
+  padding: 0 4px 0 6px;
+}
+.sheet .number .hint {
+  grid-area: 2 / 1 / 3 / 3;
+}
+/* players know what speed and launch are. What a value means, and what needs a warning, stays */
+.sheet .number .hint.known {
+  display: none;
+}
+.sheet .number .undo {
+  grid-area: 2 / 3;
+  justify-self: end;
+  min-height: 26px;
+  margin: 2px 0;
+}
+.sheet .hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.sheet .check {
+  min-height: 40px;
+}
+.sheet .change {
+  position: static;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px 0;
+  border: 0;
+}
+.sheet .pick-disc {
+  padding: 2px 0;
+}
+.sheet .for-it {
+  padding: 0;
+}
+.sheet .flights ul {
+  margin-bottom: 6px;
+}
+.sheet .flights li {
+  grid-template-columns: 38px minmax(0, 1fr) auto 32px 32px;
+  padding: 2px;
+}
+.sheet .flights .pick {
+  width: 34px;
+  min-height: 34px;
+  font-size: 17px;
+}
+/* these run to the edge of the glass, under the camera island too */
+.sheet .sign,
+.sheet .maps,
+.sheet .foot {
+  margin: 0 calc(-12px - var(--edge)) 0 -12px;
+  padding-right: calc(12px + var(--edge));
+}
+.sheet .sign {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px calc(12px + var(--edge)) 12px 12px;
+}
+.sheet .sign .distance {
+  font-size: 58px;
+}
+.sheet .tables {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sheet .sign th,
+.sheet .sign td {
+  padding: 3px 4px;
+}
+.sheet .maps {
+  grid-template-columns: minmax(0, 1fr);
+  background: none;
+}
+.more-part {
+  display: grid;
+  gap: 10px;
+}
+.more-part .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 700 24px / 1.1 var(--display);
+}
+.more-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.sheet .popover {
+  position: static;
+  width: auto;
+  margin-top: 8px;
+  padding: 0;
+  box-shadow: none;
+}
+.sheet .foot {
+  padding: 12px calc(12px + var(--edge)) 12px 12px;
+}
+
+/* a word in between, over the picture */
+.messages:has(+ .phone) {
+  position: fixed;
+  z-index: 7;
+  top: calc(8px + var(--cut-top));
+  left: 50%;
+  display: grid;
+  gap: 6px;
+  width: min(560px, 100vw - var(--cut-left) - var(--cut-right) - 24px);
+  transform: translateX(-50%);
+}
+.messages:has(+ .phone) .notices {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgb(13 49 41 / 0.4);
+}
+
+/* the smaller phones, sideways */
+@media (max-width: 800px) {
+  .sideways {
+    --l: calc(6px + var(--cut-left));
+    --r: calc(6px + var(--cut-right));
+  }
+  .sideways .numbers {
+    gap: 0 8px;
+  }
+  .sideways:not(.open) .outcome {
+    padding-left: 8px;
+  }
+  .sideways .card dd {
+    font-size: 16px;
+  }
+  .sideways .outcome .between {
+    display: none;
+  }
+  .sideways .playback {
+    gap: 6px;
+  }
+  .sideways .playback button {
+    padding: 0 8px;
+  }
+}

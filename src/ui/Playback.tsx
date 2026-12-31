@@ -6,7 +6,6 @@ import {
   duration,
   entries,
   newThrow,
-  panel,
   playing,
   rate,
   seek,
@@ -15,6 +14,7 @@ import {
   units,
 } from "../state/store";
 import { show } from "../state/units";
+import { phone } from "./layout";
 import { Segmented } from "./Segmented";
 
 /** seconds per slider step */
@@ -52,15 +52,16 @@ export function Playback() {
       <button
         type="button"
         class="new"
+        aria-label={full ? undefined : "New throw"}
         disabled={full}
         title={full ? "Five throws is the limit. Remove one first" : "Adds a copy of this throw"}
         onClick={newThrow}
       >
-        {full ? "5 of 5" : "New throw"}
+        {full ? "5 of 5" : phone.value ? "New" : "New throw"}
       </button>
       <button
         type="button"
-        class="auto"
+        class="auto lamp"
         aria-pressed={auto.value}
         title="On: a new throw and every change fly at once. Off: they wait for the Throw button"
         onClick={() => (auto.value = !auto.value)}
@@ -95,22 +96,6 @@ export function Playback() {
         onClick={nextRate}
       >
         {RATES.find(([r]) => Number(r) === rate.value)?.[1]}
-      </button>
-      <button
-        type="button"
-        class="side"
-        aria-expanded={panel.value}
-        aria-label="Settings beside the picture"
-        onClick={() => (panel.value = !panel.value)}
-      >
-        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-          <path
-            d="M3 6h7m4 0h3M3 14h3m4 0h7M12 3.5v5M8 11.5v5"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          />
-        </svg>
       </button>
       <dl class="now">
         <div>

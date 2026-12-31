@@ -2,10 +2,22 @@ import { DISCS, shortName } from "../data/discs";
 import type { FlightSummary } from "../physics";
 import type { Settings } from "../state/codec";
 import { difference } from "../state/difference";
-import { coverName, DEFAULT_AIR, fieldOf, THROW_FIELDS } from "../state/fields";
-import { activeRun, pick, runs, units } from "../state/store";
-import { show, showSide, type Units } from "../state/units";
+import { coverName, DEFAULT_AIR, fieldOf, PLACES, placeOf, THROW_FIELDS } from "../state/fields";
+import {
+  activeRun,
+  isOpen,
+  openTab,
+  panel,
+  pick,
+  type Run,
+  rangeOfRun,
+  runs,
+  type Tab,
+  units,
+} from "../state/store";
+import { show, showSide, span, type Units } from "../state/units";
 import { AimPad } from "./AimPad";
+import { phone } from "./layout";
 
 /** Name and text of each number, rounded like the box where it was typed. */
 type Numbers = Map<string, string>;
@@ -19,12 +31,25 @@ function slopes({ ground: { uphillPct, sidePct, teeM } }: Settings, u: Units): N
   if (teeM !== 0) list.set("Tee", `${show("height", u, teeM)} up`);
   return list;
 }
-/** The ground in a few words, for the strip that has no room for more numbers. */
+/** Ground and air in a few words, for a strip that has no room for more numbers. Nothing that is not normal is left out. */
 function where(s: Settings, u: Units): string {
-  const list = slopes(s, u);
-  const parts = [...list].map(([name, text]) => (name === "Tee" ? `tee ${text}` : name === "Falls" ? `falls ${text}` : text));
+  const parts = [...slopes(s, u)].map(([name, text]) =>
+    name === "Tee" ? `tee ${text}` : name === "Falls" ? `falls ${text}` : text,
+  );
   if (s.ground.cover !== "grass") parts.push(coverName(s.ground.cover).split(",")[0]!.toLowerCase());
-  return parts.join(", ");
+  return [...parts, ...airWords(s, u)].join(", ");
+}
+/** Height above the sea and temperature, only when they are not the normal ones. */
+function airWords({ air }: Settings, u: Units): string[] {
+  const parts: string[] = [];
+  if (air.elevationM !== DEFAULT_AIR.elevationM) parts.push(`${show("height", u, air.elevationM)} above sea level`);
+  if (air.temperatureC !== DEFAULT_AIR.temperatureC) parts.push(show("temperature", u, air.temperatureC));
+  return parts;
+}
+/** The name of the place, or what makes it different. Empty on a level field in normal air. */
+function placeWords(s: Settings, u: Units): string {
+  const place = placeOf(s.air, s.ground);
+  return place ? (place === PLACES[0] ? "" : place.name) : where(s, u);
 }
 
 function release(s: Settings, u: Units): Numbers {
@@ -42,6 +67,7 @@ function release(s: Settings, u: Units): Numbers {
   for (const [name, text] of slopes(s, u)) list.set(name, text);
   return list;
 }
+const RESULTS = ["Carry", "Lands", "Peak", "In the air"];
 const result = (s: FlightSummary, u: Units): Numbers =>
   new Map([
     ["Carry", show("distance", u, s.carryM)],
@@ -53,10 +79,8 @@ const result = (s: FlightSummary, u: Units): Numbers =>
 /** "Right-hand backhand". Thin or cold air is named only when it is not the normal one. */
 function about(s: Settings, u: Units): string {
   const parts = [`${s.throw.hand === "right" ? "Right" : "Left"}-hand ${s.throw.throwType}`];
-  if (s.air.elevationM !== DEFAULT_AIR.elevationM) parts.push(`${show("height", u, s.air.elevationM)} above sea level`);
   if (s.ground.cover !== "grass") parts.push(coverName(s.ground.cover).toLowerCase());
-  if (s.air.temperatureC !== DEFAULT_AIR.temperatureC) parts.push(show("temperature", u, s.air.temperatureC));
-  return parts.join(", ");
+  return [...parts, ...airWords(s, u)].join(", ");
 }
 
 /** numbers that are left out while the ground is level */
@@ -65,7 +89,14 @@ const LEVEL_NAMES = new Set(["Slope", "Falls", "Tee"]);
 /** The old value, short: "97.0" for "97.0 km/h", because the unit already stands with the new one. */
 const bare = (text: string) => text.replace(/\u00a0(km\/h|mph|rpm|m|ft|s)$/, "");
 
-function List({ now, before, windFrom }: { now: Numbers; before: Numbers; windFrom?: number }) {
+interface ListProps {
+  now: Numbers;
+  before: Numbers;
+  windFrom?: number;
+  /** small, after the carry: what is likely */
+  likely?: string;
+}
+function List({ now, before, windFrom, likely }: ListProps) {
   return (
     <dl>
       {[...now].map(([name, text]) => {
@@ -83,6 +114,7 @@ function List({ now, before, windFrom }: { now: Numbers; before: Numbers; windFr
                   ↓
                 </span>
               )}
+              {name === "Carry" && likely && <span class="between">{likely}</span>}
             </dd>
           </div>
         );
@@ -91,14 +123,42 @@ function List({ now, before, windFrom }: { now: Numbers; before: Numbers; windFr
   );
 }
 
-/** What changed. The seconds are the part an upright phone has no room for: they stand among the numbers below. */
-function Versus({ text }: { text: string }) {
-  const seconds = text.search(/, [\d.]+\u00a0s /);
+/** The results, or dashes while they are secret. */
+function Outcome({ run }: { run: Run }) {
+  const u = units.value;
+  const { flight, start } = run;
+  if (!isOpen(run)) {
+    const secret = new Map(RESULTS.map((name) => [name, "\u2013"]));
+    return <List now={secret} before={secret} />;
+  }
+  const range = rangeOfRun(run);
   return (
-    <p class="versus">
-      {seconds < 0 ? text : text.slice(0, seconds)}
-      {seconds >= 0 && <span class="seconds">{text.slice(seconds)}</span>}
-    </p>
+    <List
+      now={result(flight.summary, u)}
+      before={result((start ?? flight).summary, u)}
+      likely={range ? span("distance", u, range.carry) : undefined}
+    />
+  );
+}
+
+function Picks() {
+  if (runs.value.length < 2) return null;
+  const { entry } = activeRun.value;
+  return (
+    <div class="picks">
+      {runs.value.map((r) => (
+        <button
+          key={r.entry.id}
+          type="button"
+          aria-pressed={r.entry.id === entry.id}
+          aria-label={`Show throw ${r.entry.slot + 1}: ${r.entry.name}`}
+          style={{ "--run": r.style.color, "--on-run": r.style.ink }}
+          onClick={() => pick(r.entry.id)}
+        >
+          {r.entry.slot + 1}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -107,7 +167,12 @@ function Versus({ text }: { text: string }) {
  * the old value of what was changed; a small one in a strip at the lower edge, with the other throws one tap away.
  */
 export function ThrowCard() {
-  const { entry, flight, start, style } = activeRun.value;
+  return phone.value ? <PhoneCard /> : <WideCard />;
+}
+
+function WideCard() {
+  const run = activeRun.value;
+  const { entry, flight, start, style } = run;
   const u = units.value;
   const { windMs, windFromDeg } = entry.air;
   return (
@@ -116,22 +181,7 @@ export function ThrowCard() {
       aria-label="Numbers of this throw"
       style={{ "--run": style.color, "--on-run": style.ink }}
     >
-      {runs.value.length > 1 && (
-        <div class="picks">
-          {runs.value.map((r) => (
-            <button
-              key={r.entry.id}
-              type="button"
-              aria-pressed={r.entry.id === entry.id}
-              aria-label={`Show throw ${r.entry.slot + 1}: ${r.entry.name}`}
-              style={{ "--run": r.style.color, "--on-run": r.style.ink }}
-              onClick={() => pick(r.entry.id)}
-            >
-              {r.entry.slot + 1}
-            </button>
-          ))}
-        </div>
-      )}
+      <Picks />
       <AimPad />
       <div class="numbers">
         <header>
@@ -145,14 +195,75 @@ export function ThrowCard() {
           </p>
           <p class="where">{where(entry, u)}</p>
           <p class="about">{about(entry, u)}</p>
-          {start && <Versus text={difference(start.summary, flight.summary, u)} />}
+          {start && isOpen(run) && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
         </header>
         <List
           now={release(entry, u)}
           before={release(entry.start, u)}
           windFrom={windMs > 0 ? windFromDeg : undefined}
         />
-        <List now={result(flight.summary, u)} before={result((start ?? flight).summary, u)} />
+        <Outcome run={run} />
+      </div>
+    </section>
+  );
+}
+
+/** The numbers of the strip. What is missing here, height, slope and air, stands beside the name of the disc. */
+const STRIP = ["Speed", "Spin", "Launch", "Aim", "Nose", "Hyzer", "Wobble", "Wind"];
+
+/** A tap on numbers opens the settings they come from. */
+const Opener = ({ to, says }: { to: Tab; says: string }) => (
+  <button type="button" class="opener" aria-label={says} onClick={() => openTab(to)} />
+);
+
+/** On a phone the picture has the whole screen. The numbers are one line on it, everything else is a tap away. */
+function PhoneCard() {
+  const run = activeRun.value;
+  const { entry, flight, start, style } = run;
+  const u = units.value;
+  const all = release(entry, u);
+  const strip = new Map(STRIP.map((name) => [name, all.get(name)!]));
+  const place = placeWords(entry, u);
+  return (
+    <section
+      class="card"
+      aria-label="Numbers of this throw"
+      style={{ "--run": style.color, "--on-run": style.ink }}
+    >
+      <div class="bar">
+        <Picks />
+        <button type="button" class="chip glass" aria-label="Disc and place" onClick={() => openTab(place ? "place" : "disc")}>
+          <b>{shortName(DISCS[entry.discId]!)}</b>
+          {place && <span>{place}</span>}
+        </button>
+      </div>
+      <button
+        type="button"
+        class="glass gear"
+        aria-expanded={panel.value}
+        aria-label="Settings"
+        onClick={() => (panel.value = !panel.value)}
+      >
+        <svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true">
+          <path
+            d="M3 6h7m4 0h3M3 14h3m4 0h7M12 3.5v5M8 11.5v5"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+      <AimPad />
+      <div class="numbers">
+        {start && isOpen(run) && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
+        <div class="release">
+          <List now={strip} before={strip} windFrom={entry.air.windMs > 0 ? entry.air.windFromDeg : undefined} />
+          <Opener to="throw" says="Change the release" />
+        </div>
+        <div class="outcome">
+          <Outcome run={run} />
+          <Opener to="result" says="All results" />
+        </div>
       </div>
     </section>
   );

@@ -13,11 +13,13 @@ import {
   TYPICAL_SPIN,
   WITH_WOBBLE,
 } from "./fields";
+import { flyVersions, type Range } from "./range";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
 const AUTO_KEY = "discflightmaster.auto";
 const WOBBLE_KEY = "discflightmaster.wobble";
+const PATH_KEY = "discflightmaster.path";
 /** the visitor's own throws while a shared link is open */
 const BACKUP_KEY = "discflightmaster.v1.mine";
 
@@ -61,7 +63,13 @@ export const STYLES: readonly Style[] = [
   { color: "#129c78", bright: "#74f7f2", ink: "#16241f", dash: "6 3" },
 ];
 
-export type CameraMode = "flight" | "tee" | "close" | "free";
+/**
+ * The first three are ready-made. The others belong to the visitor, from the place they chose: locked, locked but turning
+ * after the disc, or flying along with it.
+ */
+export type OwnMode = "stay" | "look" | "follow";
+export type CameraMode = "flight" | "tee" | "close" | OwnMode;
+export const isOwn = (m: CameraMode): m is OwnMode => m === "stay" || m === "look" || m === "follow";
 export type View = "simulator" | "validation";
 
 export const units = signal<Units>("metric");
@@ -73,8 +81,20 @@ export const view = signal<View>("simulator");
 export const mine = signal<Decoded | null>(null);
 /** Auto mode: a new throw, a chosen throw and every changed value fly at once. Off: they wait for the Throw button. */
 export const auto = signal(true);
-/** Phone held sideways: false gives the whole screen to the picture. */
-export const panel = signal(true);
+/** On a phone: true while the settings lie over the picture. */
+export const panel = signal(false);
+export const TABS = ["throw", "disc", "place", "result", "more"] as const;
+export type Tab = (typeof TABS)[number];
+/** On a phone: which part of the settings is open. */
+export const tab = signal<Tab>("throw");
+export function openTab(t: Tab): void {
+  batch(() => {
+    tab.value = t;
+    panel.value = true;
+  });
+}
+/** Off: no path before the throw, and no result of any kind until the disc has landed. */
+export const preview = signal(true);
 /** short messages for the user, shown until dismissed */
 export const notices = signal<string[]>([]);
 
@@ -100,7 +120,15 @@ export const isChanged = ({ throw: t, air, ground, discId, start }: Entry): bool
 /** True when two throws fly over the same lie of the land, so that one field can hold both. */
 export const sameLand = (a: GroundInput, b: GroundInput): boolean =>
   a.uphillPct === b.uphillPct && a.sidePct === b.sidePct && a.teeM === b.teeM;
-const fly = (s: Setup): Flight => simulate(s.throw, DISCS[s.discId]!, s.air, { ground: s.ground });
+/** Kept with the values it was flown with, so that a new name or a hidden throw does not fly again. */
+const flown = new WeakMap<ThrowInput, Omit<Setup, "throw"> & { flight: Flight }>();
+function fly({ throw: t, air, ground, discId }: Setup): Flight {
+  const had = flown.get(t);
+  if (had && had.air === air && had.ground === ground && had.discId === discId) return had.flight;
+  const flight = simulate(t, DISCS[discId]!, air, { ground });
+  flown.set(t, { air, ground, discId, flight });
+  return flight;
+}
 
 /** A step from "What to work on", flown in place of the selected throw. It changes nothing: any other change ends it. */
 export interface Trial {
@@ -112,15 +140,6 @@ export interface Trial {
 export const trial = signal<Trial | null>(null);
 
 const cache = new WeakMap<Entry, Run>();
-const startFlights = new WeakMap<Setup, Flight>();
-function startFlight({ start }: Entry): Flight {
-  let f = startFlights.get(start);
-  if (!f) {
-    f = fly(start);
-    startFlights.set(start, f);
-  }
-  return f;
-}
 const ownRuns = computed<Run[]>(() =>
   entries.value.map((entry) => {
     let run = cache.get(entry);
@@ -128,7 +147,7 @@ const ownRuns = computed<Run[]>(() =>
       run = {
         entry,
         flight: fly(entry),
-        start: isChanged(entry) ? startFlight(entry) : null,
+        start: isChanged(entry) ? fly(entry.start) : null,
         style: STYLES[entry.slot]!,
       };
       cache.set(entry, run);
@@ -177,6 +196,76 @@ export const duration = computed(() =>
   Math.max(0.1, ...visibleRuns.value.map((r) => r.flight.samples[r.flight.samples.length - 1]!.t)),
 );
 
+// --- what may be shown while the path before the throw is off ---
+const seen = new WeakSet<Flight>();
+const news = signal(0);
+const see = (list: readonly Run[]) => {
+  const fresh = list.filter((r) => !seen.has(r.flight));
+  for (const r of fresh) seen.add(r.flight);
+  if (fresh.length) news.value = news.peek() + 1;
+};
+const landsAt = ({ flight }: Run): number => flight.samples[flight.landIndex]!.t;
+/** True when the result of this throw may be shown: with the path on always, otherwise from its first landing on. */
+export function isOpen(run: Run): boolean {
+  void news.value;
+  return preview.value || seen.has(run.flight);
+}
+/** The throws that the maps and curves may show, or null while the selected one has not landed yet. */
+export const shownRuns = computed(() =>
+  isOpen(activeRun.value) ? visibleRuns.value.filter(isOpen) : null,
+);
+/** Landed while it was watched. A throw that is changed goes back to the tee first, see `change`. */
+effect(() => {
+  if (preview.value || adjusting.value) return;
+  const t = time.value;
+  see(visibleRuns.value.filter((r) => t >= landsAt(r)));
+});
+/** What was on the screen until now is no secret any more. */
+export function setPreview(on: boolean): void {
+  if (!on) see(runs.peek());
+  preview.value = on;
+}
+/** A new flight would lie there with its result already at the end of the time line. */
+const backToTee = () => {
+  if (!preview.peek()) rewind();
+};
+
+// --- how sure a distance is ---
+const ranges = new WeakMap<Flight, Range>();
+const measured = signal(0);
+/** What eight of ten versions of the disc say about this throw. null until they have been flown. */
+export function rangeOfRun(run: Run): Range | null {
+  void measured.value;
+  return ranges.get(run.flight) ?? null;
+}
+/** Flies the versions between two pictures, a few milliseconds at a time, and not while a slider moves. */
+function measureRanges(): () => void {
+  return effect(() => {
+    if (adjusting.value) return;
+    const list = runs.value.filter((r) => !ranges.has(r.flight));
+    // the selected throw first
+    list.sort((a, b) => Number(b.entry.id === activeId.peek()) - Number(a.entry.id === activeId.peek()));
+    const flying = list.map((run) => {
+      const { throw: t, air, ground, discId } = run.entry;
+      return { run, versions: flyVersions(DISCS[discId]!, t, air, ground) };
+    });
+    let timer = 0;
+    const work = () => {
+      const next = flying[0];
+      if (!next) return;
+      const { done, value } = next.versions.next();
+      if (done) {
+        ranges.set(next.run.flight, value);
+        flying.shift();
+        measured.value = measured.peek() + 1;
+      }
+      timer = window.setTimeout(work);
+    };
+    timer = window.setTimeout(work, 30);
+    return () => clearTimeout(timer);
+  });
+}
+
 let nextId = 1;
 const copyOf = ({ throw: t, air, ground, discId }: Setup): Setup => ({
   throw: { ...t },
@@ -212,6 +301,7 @@ function replaceAll(list: SharedFlight[]): void {
 function change(id: number, patch: (e: Entry) => Entry): void {
   batch(() => {
     trial.value = null;
+    backToTee();
     entries.value = entries.value.map((e) => (e.id === id ? patch(e) : e));
     if (time.value > duration.value) time.value = duration.value;
   });
@@ -267,7 +357,7 @@ export function setPlace({ air, ground }: Pick<Place, "air" | "ground">): void {
   change(activeId.value, (e) => ({ ...e, air: { ...air }, ground: { ...ground } }));
 }
 export function rename(id: number, name: string): void {
-  change(id, (e) => ({ ...e, name }));
+  entries.value = entries.value.map((e) => (e.id === id ? { ...e, name } : e));
 }
 export function setVisible(id: number, visible: boolean): void {
   change(id, (e) => ({ ...e, visible }));
@@ -287,6 +377,7 @@ export function addFlight(from?: SharedFlight): boolean {
   };
   batch(() => {
     trial.value = null;
+    backToTee();
     entries.value = [...entries.value, entry];
     activeId.value = entry.id;
   });
@@ -302,6 +393,7 @@ export function pick(id: number): void {
   if (id === activeId.value) return;
   batch(() => {
     trial.value = null;
+    backToTee();
     activeId.value = id;
     if (auto.value) replay();
   });
@@ -313,6 +405,7 @@ export function removeFlight(id: number): void {
   if (i < 0) return;
   batch(() => {
     trial.value = null;
+    backToTee();
     entries.value = entries.value.filter((e) => e.id !== id);
     if (activeId.value === id) activeId.value = entries.value[Math.max(0, i - 1)]!.id;
     if (time.value > duration.value) time.value = duration.value;
@@ -479,11 +572,14 @@ export function start(): void {
   try {
     auto.value = localStorage.getItem(AUTO_KEY) !== "off";
     wholeRelease.value = localStorage.getItem(WOBBLE_KEY) !== "alone";
+    preview.value = localStorage.getItem(PATH_KEY) !== "off";
   } catch {
-    // blocked storage: both stay on
+    // blocked storage: all stay on
   }
   effect(() => write(AUTO_KEY, auto.value ? "on" : "off"));
   effect(() => write(WOBBLE_KEY, wholeRelease.value ? "whole" : "alone"));
+  effect(() => write(PATH_KEY, preview.value ? "on" : "off"));
+  measureRanges();
   addEventListener("hashchange", () => {
     if (location.hash === "" || location.hash === "#") view.value = "simulator";
     else openHash(location.hash);

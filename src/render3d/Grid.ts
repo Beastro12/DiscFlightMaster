@@ -31,9 +31,10 @@ export class Grid {
   ) {}
 
   /** Rebuilds only when the unit, the reach or the label side changes. */
-  set(units: Units, runs: readonly Run[], active: Run, land: Terrain): void {
+  set(units: Units, runs: readonly Run[], active: Run, land: Terrain, secret = false): void {
     const step = STEP_M[units];
-    const reach = Math.max(...runs.map((r) => r.flight.summary.totalM));
+    // lines that end where the disc ends would tell how far it goes
+    const reach = secret ? 190 : Math.max(...runs.map((r) => r.flight.summary.totalM));
     const count = Math.max(units === "metric" ? 5 : 4, Math.ceil(reach / step) + 1);
     const { hand, throwType } = active.entry.throw;
     const side = (hand === "right") === (throwType === "backhand") ? -1 : 1;

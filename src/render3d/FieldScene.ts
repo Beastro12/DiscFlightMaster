@@ -19,7 +19,7 @@ import { DISCS } from "../data/discs";
 import type { Flight, GroundInput } from "../physics";
 import { type CameraMode, type Run, sameLand } from "../state/store";
 import type { Units } from "../state/units";
-import { type Box, CameraRig, type Covered } from "./CameraRig";
+import { type Box, CameraRig, type Covered, type Place } from "./CameraRig";
 import { type DiscGeometry, discGeometry, forgetStamps } from "./disc";
 import { addEnvironment, HAZE, Land, reflections, skyTexture } from "./environment";
 import { enlarge } from "./film";
@@ -42,6 +42,8 @@ export interface FieldState {
   exposure?: number;
   /** show the whole path instead of the part already flown */
   whole?: boolean;
+  /** nothing in the picture may give the landing away before the disc is there */
+  secret?: boolean;
   /** keep the camera still: the flight view stays in the overview */
   still?: boolean;
 }
@@ -49,7 +51,7 @@ export interface FieldState {
 export interface FieldOptions {
   /** less texture and geometry for phones */
   small: boolean;
-  /** called when the user moves the free camera, or when the pictures have arrived */
+  /** called when the pictures have arrived */
   onChange?: () => void;
 }
 
@@ -127,20 +129,25 @@ export class FieldScene {
     this.root.add(this.target);
     this.grid = new Grid(this.root, this.paint);
     this.blobMaterial = new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
-    this.rig = new CameraRig(canvas, options.onChange ?? (() => {}));
+    this.rig = new CameraRig();
   }
 
   resize(
     width: number,
     height: number,
     pixelRatio: number,
-    covered: Covered = { left: 0, below: 0, buttons: [] },
+    covered: Covered = { left: 0, right: 0, below: 0, buttons: [] },
   ): void {
     this.buttons = covered.buttons;
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    this.renderer.setPixelRatio(pixelRatio);
-    this.renderer.setSize(this.width, this.height, false);
+    // clears the picture, so only when there is something to change
+    const size = `${this.width} ${this.height} ${pixelRatio}`;
+    if (size !== this.sized) {
+      this.sized = size;
+      this.renderer.setPixelRatio(pixelRatio);
+      this.renderer.setSize(this.width, this.height, false);
+    }
     this.rig.setSize(this.width, this.height, covered);
     if (this.shown) this.fit(this.shown);
   }
@@ -165,8 +172,33 @@ export class FieldScene {
     this.trees.thin();
   }
 
-  nudge(around: number, up: number, zoom: number): void {
-    this.rig.nudge(around, up, zoom);
+  // --- the visitor's own camera ---
+  /** Changes the camera at once, so that the first move of a finger already counts. */
+  setMode(mode: CameraMode, active: Run, time: number): void {
+    this.rig.setMode(mode, active, time);
+  }
+  turn(dx: number, dy: number): void {
+    this.rig.turn(dx, dy);
+    this.clearView(false);
+  }
+  move(dx: number, dy: number): void {
+    this.rig.move(dx, dy);
+    this.clearView(false);
+  }
+  zoom(by: number): void {
+    this.rig.zoom(by);
+    this.clearView(false);
+  }
+  goTo(x: number, y: number): boolean {
+    return this.rig.goTo(x, y);
+  }
+  private cleared = 0;
+  /** Trees between the camera and the disc step aside: while it moves a few times a second, and at the end. */
+  clearView(now = true): void {
+    const at = performance.now();
+    if (!this.shown || (!now && at - this.cleared < 200)) return;
+    this.cleared = at;
+    this.arrangeTrees(this.shown);
   }
 
   /** Draws the labels again, for when the web font arrives after the first picture. */
@@ -189,16 +221,18 @@ export class FieldScene {
 
     const perPixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / this.height;
     const chased = this.visuals.get(state.active.entry.id);
+    const near = state.mode === "follow" && chased && chased.position.distanceTo(camera.position) < 6;
     const clear =
-      state.mode === "close" && !state.whole && !over && chased
+      (state.mode === "close" || near) && !state.whole && !over && chased
         ? 0.92 * chased.position.clone().sub(camera.position).dot(camera.getWorldDirection(this.probe))
         : 3.2;
-    const chasing = !this.rig.resting && (state.mode === "flight" || state.mode === "close");
+    const chasing = !this.rig.resting && ["flight", "close", "follow"].includes(state.mode);
     const k = this.renderer.getPixelRatio();
     let hole = 0;
     for (const v of this.visuals.values()) {
       const big = v.run === state.active ? 1 : 0.85;
-      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, chasing, k, (at) => {
+      const hidden = chasing || (state.secret === true && state.time < v.landsAt);
+      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, hidden, k, (at) => {
         // Life size, because big things look slow. Position and tilt stay true.
         const pixel = perPixel * Math.max(0.5, at.distanceTo(camera.position));
         return { scale: Math.max(1, enlarge(LIKE_LIFE / pixel) * big), pixel };
@@ -219,7 +253,6 @@ export class FieldScene {
 
   dispose(): void {
     this.pictures.close();
-    this.rig.dispose();
     this.trees.dispose();
     for (const v of this.visuals.values()) v.dispose();
     this.grid.dispose();
@@ -250,7 +283,7 @@ export class FieldScene {
     return shape;
   }
 
-  private sync({ runs: all, active, units, mode }: FieldState): void {
+  private sync({ runs: all, active, units, mode, time, secret = false }: FieldState): void {
     if (all !== this.asked || active !== this.shown?.active) {
       this.asked = all;
       // one field, so only throws over this lie of the land. The maps and tables show all of them
@@ -258,6 +291,10 @@ export class FieldScene {
     }
     const runs = this.here;
     this.setGround(active.entry.ground);
+    if (secret !== this.secret) {
+      this.secret = secret;
+      this.shown = null;
+    }
     if (runs !== this.shown?.runs || active !== this.shown.active) {
       const live = new Set(runs.map((r) => r.entry.id));
       for (const [id, v] of this.visuals) {
@@ -289,12 +326,13 @@ export class FieldScene {
       this.units = null;
     }
     if (units !== this.units) {
-      this.grid.set(units, runs, active, this.land.shape);
+      this.grid.set(units, runs, active, this.land.shape, secret);
       this.units = units;
     }
-    this.rig.setMode(mode, active);
-    this.trees.showFairway(mode !== "free");
+    if (this.rig.setMode(mode, active, time)) this.clearView();
   }
+  private sized = "";
+  private secret = false;
 
   private asked: readonly Run[] | null = null;
   private here: readonly Run[] = [];
@@ -311,10 +349,21 @@ export class FieldScene {
 
   private end = 0;
   private fit({ runs, active }: Pick<FieldState, "runs" | "active">): void {
+    const flights = this.drawn({ runs, active });
+    this.rig.fit(this.secret ? anyFlight(active.entry.throw.aimDeg) : flights.map(outline));
+    this.arrangeTrees({ runs, active });
+  }
+
+  /** every flight there is a line for, the one the selected throw started as included */
+  private drawn({ runs, active }: Pick<FieldState, "runs" | "active">): Flight[] {
     const flights: Flight[] = runs.map((r) => r.flight);
     if (active.start && sameLand(active.entry.ground, active.entry.start.ground)) flights.push(active.start);
+    return flights;
+  }
+
+  private arrangeTrees({ runs, active }: Pick<FieldState, "runs" | "active">): void {
+    const flights = this.drawn({ runs, active });
     const { eye } = this.rig;
-    this.rig.fit(flights);
     const fromTee = flights.flatMap((f) =>
       f.samples.filter((_, i) => i % 25 === 0).map((p): Sight => [eye, new Vector3(p.x, p.y, p.z)]),
     );
@@ -364,7 +413,7 @@ export class FieldScene {
   ): void {
     const { grid } = this;
     // while the camera follows a disc labels would jump from side to side
-    const search = mode === "free" || this.rig.resting;
+    const search = mode === "stay" || this.rig.resting;
     const paths = search ? this.pathsOnScreen() : [];
     const layouts = (grid.labels[0]?.spots ?? []).map((_, spot) => {
       const used = [...taken];
@@ -397,6 +446,22 @@ export class FieldScene {
       }
     return out;
   }
+}
+
+/** About 150 points of a flight, for a picture that has to hold it. */
+function outline({ samples }: Flight): Place[] {
+  const step = Math.max(1, Math.floor(samples.length / 150));
+  return samples.filter((_, i) => i % step === 0);
+}
+/** Room for any ordinary throw in this direction: a frame that fits the flight would tell where it goes. */
+function anyFlight(aimDeg: number): Place[][] {
+  return [-17, 17].map((off) => {
+    const a = (-(aimDeg + off) * Math.PI) / 180;
+    return [
+      { x: 60 * Math.cos(a), y: 60 * Math.sin(a), z: 14 },
+      { x: 140 * Math.cos(a), y: 140 * Math.sin(a), z: 0 },
+    ];
+  });
 }
 
 /** What glossy plastic mirrors: the sky, the sun and the grass. */

@@ -84,7 +84,7 @@ export function NumberField({ field, value, start, onChange, reading }: Props) {
             </button>
           )}
         </span>
-        <span id={`${id}-hint`} class="hint">
+        <span id={`${id}-hint`} class={note || reading || field.telling ? "hint" : "hint known"}>
           {note ?? reading ?? field.hint}
         </span>
       </span>

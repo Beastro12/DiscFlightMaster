@@ -1,5 +1,5 @@
 import { useMemo } from "preact/hooks";
-import { activeRun, framed, type Run, units, visibleRuns } from "../state/store";
+import { activeRun, framed, type Run, shownRuns, units } from "../state/store";
 import { quantity, show, showSide, type Units } from "../state/units";
 import {
   type Box,
@@ -25,6 +25,7 @@ import {
   Path,
   Tag,
   traceOf,
+  Waiting,
 } from "./parts";
 
 export const SAME_SCALE = "Same scale both ways";
@@ -32,9 +33,11 @@ export const SAME_SCALE = "Same scale both ways";
 /** The flight from above: a true map, tee at the left, the thrower's left side up. */
 export function TopView() {
   const active = activeRun.value;
+  const list = shownRuns.value;
+  if (!list) return <Waiting title="From above" />;
   return (
     <Figure title="From above" note={() => SAME_SCALE}>
-      {(width) => <TopMap width={width} list={visibleRuns.value} active={active} u={units.value} />}
+      {(width) => <TopMap width={width} list={list} active={active} u={units.value} />}
     </Figure>
   );
 }

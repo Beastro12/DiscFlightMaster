@@ -1,6 +1,6 @@
 import { useMemo } from "preact/hooks";
 import { terrain } from "../physics";
-import { activeRun, framed, type Run, sameLand, units, visibleRuns } from "../state/store";
+import { activeRun, framed, type Run, sameLand, shownRuns, units } from "../state/store";
 import { quantity, show, type Units } from "../state/units";
 import {
   type Box,
@@ -26,6 +26,7 @@ import {
   Path,
   Tag,
   traceOf,
+  Waiting,
 } from "./parts";
 import { DistanceLabels, SAME_SCALE } from "./TopView";
 
@@ -57,8 +58,11 @@ function groundUnder({ entry, flight: { samples } }: Run): [number, number][] {
 
 /** Distance against height. Height is stretched when needed, and the picture says by how much. */
 export function SideView() {
-  const list = visibleRuns.value;
-  const active = activeRun.value;
+  const list = shownRuns.value;
+  return list ? <Side list={list} active={activeRun.value} /> : <Waiting title="From the side" />;
+}
+
+function Side({ list, active }: { list: Run[]; active: Run }) {
   const extent = useMemo(() => {
     const e = extentOf(framed(list, active));
     for (const run of list)

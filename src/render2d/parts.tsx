@@ -35,6 +35,13 @@ export function Figure(props: {
   );
 }
 
+/** In place of a figure while the path is off and the disc has not landed: a map would give the result away. */
+export function Waiting({ title }: { title: string }) {
+  return (
+    <Figure title={title}>{() => <p class="waiting">Shows when the disc has landed. The path before the throw is off.</p>}</Figure>
+  );
+}
+
 /** A run as pixels. The part after the first ground contact is separate because it is drawn thinner. */
 export interface Trace {
   run: Run;

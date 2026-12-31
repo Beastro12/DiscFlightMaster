@@ -6,6 +6,8 @@ export interface Field {
   key: string;
   label: string;
   hint: string;
+  /** the hint says more than the name does, so it is shown where there is little room too */
+  telling?: boolean;
   kind: Kind;
   min: number;
   max: number;
@@ -118,7 +120,8 @@ export const AIR_FIELDS = [
   {
     key: "windMs",
     label: "Wind speed",
-    hint: "At 2 m. Weaker near the ground, stronger above",
+    hint: "At head height. A weather app says about 1.4 times as much",
+    telling: true,
     kind: "speed",
     min: 0,
     max: 20,
@@ -275,9 +278,11 @@ export const PLACES: readonly Place[] = [
   place("Winter, trodden snow", { cover: "ice" }, { temperatureC: -8 }),
 ];
 const like = <T extends object>(a: T, b: T) => (Object.keys(a) as (keyof T)[]).every((k) => a[k] === b[k]);
-/** The place with exactly this air and ground, if there is one. */
-export const placeOf = (air: AirInput, ground: GroundInput): Place | undefined =>
-  PLACES.find((p) => like(p.air, air) && like(p.ground, ground));
+/** The place with exactly this air and ground, if there is one. Without wind its direction means nothing. */
+export const placeOf = (air: AirInput, ground: GroundInput): Place | undefined => {
+  const same = air.windMs === 0 ? { ...air, windFromDeg: 0 } : air;
+  return PLACES.find((p) => like(p.air, same) && like(p.ground, ground));
+};
 
 /** A slope as an angle, degrees. */
 export const slopeDeg = (pct: number): number => (Math.atan(pct / 100) * 180) / Math.PI;

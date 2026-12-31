@@ -7,6 +7,7 @@
 import { DISCS, destroyer, wraith } from "../src/data/discs";
 import { type AirInput, type Cover, type Disc, type GroundInput, LEVEL, simulate, SURFACES, type ThrowInput } from "../src/physics";
 import { farthest } from "../src/state/advice";
+import { type Between, rangeOf } from "../src/state/range";
 import { DEFAULT_AIR, DEFAULT_THROW, STARTER_THROW, WITH_WOBBLE } from "../src/state/fields";
 
 const MPH = 0.44704;
@@ -43,6 +44,44 @@ const high = (windMs: number) =>
   [...Array(28).keys()].map((i) => ({ hyzerDeg: 2 * i - 24, ...own({ launchDeg: 10, noseDeg: 0, hyzerDeg: 2 * i - 24 }, { windMs, windFromDeg: 180 }) })).filter((f) => f.end > 0).reduce((a, b) => (b.carry > a.carry ? b : a));
 const [still, behind] = [high(0), high(4.5)];
 check("owner (P): a drive with 4.5 m/s behind goes farther, and the disc is more stable (it wants less hyzer)", behind.carry > still.carry + 2 && behind.hyzerDeg < still.hyzerDeg, `${m(behind.carry)} m with hyzer ${behind.hyzerDeg}, calm ${m(still.carry)} m with hyzer ${still.hyzerDeg}`);
+// Four Destroyers with hyzer into a headwind of unknown speed, by laser range finder (P): 122 to 125 m. Kept out of every
+// tuning. Release values are the averages and spread of the same player from another day, so a range is compared.
+const quantile = (v: number[], q: number) => [...v].sort((a, b) => a - b)[Math.round(q * (v.length - 1))]!;
+const lasered = [0, 2, 4].map((windMs) => {
+  const far = [-1, 0, 1].flatMap((v) =>
+    [-1, 0, 1].flatMap((l) =>
+      [-1, 0, 1].flatMap((n) =>
+        [6, 9, 12, 15].map((hyzerDeg) => {
+          const t = { ...STARTER_THROW, speedMs: (99 + 2.3 * v) * KMH, spinRpm: 1300, launchDeg: 9 + 1.3 * l, noseDeg: 1.4 * n, hyzerDeg, wobbleDeg: 4.6 };
+          return simulate(t, destroyer, { ...DEFAULT_AIR, windMs }, { ground: LEVEL, dt: 2e-3 }).summary.totalM;
+        }),
+      ),
+    ),
+  );
+  return { windMs, low: quantile(far, 0.1), mid: quantile(far, 0.5), high: quantile(far, 0.9) };
+});
+check("owner (P): four Destroyers by laser, 122 to 125 m, headwind of unknown speed: inside what 8 of 10 such throws do", lasered.every((l) => l.low < 122 && l.high > 125), lasered.map((l) => `${l.windMs} m/s: ${m(l.mid)} (${m(l.low)} to ${m(l.high)})`).join(" | "));
+// A low, fast drive the owner threw in the app: 105 m and 11 m right is "about like that", and "it varies too much" for the ground
+const lowThrow = { ...STARTER_THROW, speedMs: 105 * KMH, spinRpm: 1360, launchDeg: 2.5, aimDeg: 1, noseDeg: -1, hyzerDeg: 7, wobbleDeg: 2 };
+const low = own(lowThrow);
+check("owner (P): 105 km/h, launch 2.5, nose -1, hyzer 7 goes about 105 m and ends about 11 m right: within 12 m", Math.abs(low.carry - 105) < 12 && Math.abs(low.end + 11) < 12, say(low));
+const lowRange = rangeOf(destroyer, lowThrow, DEFAULT_AIR, LEVEL);
+const usualRange = rangeOf(destroyer, STARTER_THROW, DEFAULT_AIR, LEVEL);
+const wide = (r: Between) => `${m(r.low)} to ${m(r.high)} m`;
+check("owner (P): after a low drive the metres on the ground vary too much for one number, after a normal one less", lowRange.ground.high - lowRange.ground.low > 1.5 * (usualRange.ground.high - usualRange.ground.low), `low ${wide(lowRange.ground)}, normal ${wide(usualRange.ground)}`);
+// Fairway drivers at the owner's speed, 60 mph
+const fairway = (["teebird", "firebird"] as const).map((id) => ({ id, far: farthest(DISCS[id]!, { ...STARTER_THROW, speedMs: 60 * MPH, wobbleDeg: 0 }, { air: DEFAULT_AIR }).carry }));
+check("owner (P): fairway drivers go 110 m when thrown for it at 60 mph: within 8 m", fairway.every((f) => Math.abs(f.far - 110) < 8), fairway.map((f) => `${f.id} ${m(f.far)} m`).join(", "));
+// Tail wind as the owner throws it: higher on purpose, nose down, a stable disc that turns right and comes back
+const lofted = (["destroyer", "firebird"] as const).map((id) => {
+  const at = (windMs: number) =>
+    [...Array(24).keys()]
+      .map((i) => own({ launchDeg: 14, noseDeg: -2, hyzerDeg: 2 * i - 30 }, { windMs, windFromDeg: 180 }, DISCS[id]!))
+      .filter((f) => f.end > 0)
+      .reduce((a, b) => (b.carry > a.carry ? b : a));
+  return { id, calm: at(0), wind: at(4.5) };
+});
+check("owner (P): thrown high with the nose down into 4.5 m/s of tail wind: farther, turns right and comes back, the stable disc gains more", lofted.every((l) => l.wind.carry > l.calm.carry + 4 && l.wind.right > 4 && l.wind.end > 0) && lofted[1]!.wind.carry - lofted[1]!.calm.carry > lofted[0]!.wind.carry - lofted[0]!.calm.carry, lofted.map((l) => `${l.id} ${m(l.calm.carry)} to ${m(l.wind.carry)} m, turned ${m(l.wind.right)}, ends ${m(l.wind.end)} left`).join(" | "));
 const wobbling = (wobbleDeg: number) => {
   const more = wobbleDeg - STARTER_THROW.wobbleDeg;
   const with_ = Object.fromEntries(Object.entries(WITH_WOBBLE).map(([k, v]) => [k, STARTER_THROW[k as keyof typeof WITH_WOBBLE] + v * more]));

@@ -4,27 +4,25 @@ import type { Run } from "../state/store";
 import {
   activeRun,
   adjusting,
-  type CameraMode,
   camera,
   fieldReady,
+  isOpen,
+  isOwn,
+  panel,
   playing,
+  preview,
   rate,
   time,
   units,
   visibleRuns,
 } from "../state/store";
 import { show, showSide, type Units } from "../state/units";
-import { Segmented } from "../ui/Segmented";
+import { CameraPick } from "../ui/CameraPick";
+import { phone } from "../ui/layout";
 import type { Covered } from "./CameraRig";
 import { FieldScene } from "./FieldScene";
+import { listen } from "./gestures";
 import "./field3d.css";
-
-const CAMERAS: readonly (readonly [CameraMode, string])[] = [
-  ["flight", "Flight"],
-  ["tee", "Tee"],
-  ["close", "Close"],
-  ["free", "Free"],
-];
 
 type Status = "ok" | "none" | "lost";
 
@@ -50,7 +48,8 @@ export function Field3D() {
         ref={canvas}
         role="img"
         aria-label={describe(activeRun.value, visibleRuns.value.length, units.value)}
-        tabIndex={camera.value === "free" ? 0 : undefined}
+        title={phone.value ? undefined : "Drag to turn the camera, right button to move it"}
+        tabIndex={0}
         hidden={status !== "ok"}
       />
       {status === "none" && (
@@ -61,16 +60,7 @@ export function Field3D() {
           The 3D view was interrupted and will try to return. The top and side views show the same flight.
         </p>
       )}
-      {status === "ok" && (
-        <div class="field3d-cameras">
-          <Segmented
-            label="Camera"
-            value={camera.value}
-            options={CAMERAS}
-            onChange={(m) => (camera.value = m)}
-          />
-        </div>
-      )}
+      {status === "ok" && <CameraPick />}
     </div>
   );
 }
@@ -84,28 +74,35 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   let lost = false;
 
   // When the device cannot keep up, draw fewer pixels: smooth motion matters more than a sharp still.
-  // A phone has a small picture and three pixels per point, so all of them are used.
-  const full = Math.min(devicePixelRatio, small ? 3 : 2);
+  // A phone has three pixels per point. Two and a half look the same and cost a third less.
+  const full = Math.min(devicePixelRatio, small ? 2.5 : 2);
   let ratio = full;
   let slow = 0;
   let plain = false;
   /** pictures and milliseconds since the last step down, and the pace before it */
   let since = { pictures: 0, ms: 0, before: 0 };
   let paced = false;
-  /** what the numbers cover: a card at the left of a wide window, a strip at the lower edge of a small one */
-  const numbers = document.querySelector<HTMLElement>(".card .numbers");
+  /**
+   * What lies over the picture: a card at the left of a wide window, a strip at the lower edge of a small one, and on a
+   * phone the settings, at the right or below.
+   */
   const covered = (): Covered => {
     const b = canvas.getBoundingClientRect();
-    const buttons = [...document.querySelectorAll(".aim button, .field3d .segmented")].map((button) => {
+    const buttons = [...document.querySelectorAll(".aim, .cameras > *, .bar > *, .gear")].map((button) => {
       const r = button.getBoundingClientRect();
       return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
     });
-    if (!numbers) return { left: 0, below: 0, buttons };
+    // it slides in, so its size counts and not where it is at this moment
+    const sheet = document.querySelector<HTMLElement>(".sheet");
+    const right = sheet && phone.peek() === "sideways" ? sheet.offsetWidth : 0;
+    const numbers = document.querySelector<HTMLElement>(".card .numbers");
+    if (!numbers) return { left: 0, right, below: 0, buttons };
     const a = numbers.getBoundingClientRect();
-    return a.width < b.width / 2
-      ? { left: a.right - b.left, below: 0, buttons }
-      : { left: 0, below: b.bottom - a.top, buttons };
+    return !phone.peek() && a.width < b.width / 2
+      ? { left: a.right - b.left, right, below: 0, buttons }
+      : { left: 0, right, below: b.bottom - a.top, buttons };
   };
+  let alive = true;
   let wasPlaying = false;
   /** pixel ratio of the picture as it is now */
   let drawnAt = full;
@@ -194,7 +191,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
         // a film camera keeps the shutter open for about half of each picture
         exposure: playing.peek() ? rate.peek() * 0.01 : 0,
         // before the throw the path is shown as a plan, and while a slider moves it has to be seen changing
-        whole: adjusting.peek() || (!playing.peek() && time.peek() === 0),
+        whole: preview.peek() && (adjusting.peek() || (!playing.peek() && time.peek() === 0)),
+        secret: !preview.peek(),
         still: calm.matches,
       },
       dt,
@@ -212,15 +210,25 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     draw(performance.now());
   });
   size.observe(canvas);
-  if (numbers) size.observe(numbers);
+  // the settings open and close over the picture: its size stays, its middle moves
+  const aside = effect(() => {
+    void [panel.value, phone.value];
+    requestAnimationFrame(() => {
+      if (!alive || lost || !canvas.clientWidth) return;
+      // another layout has other numbers. Watching the same one twice does nothing
+      const numbers = document.querySelector<HTMLElement>(".card .numbers");
+      if (numbers) size.observe(numbers);
+      scene.resize(canvas.clientWidth, canvas.clientHeight, drawnAt, covered());
+      request();
+    });
+  });
 
   const stop = effect(() => {
     void [visibleRuns.value, activeRun.value, units.value, camera.value];
-    void [time.value, playing.value, adjusting.value];
+    void [time.value, playing.value, adjusting.value, preview.value];
     request();
   });
 
-  let alive = true;
   Promise.all(
     ['600 17px "Barlow Condensed"', '700 17px "Barlow Condensed"'].map((f) => document.fonts.load(f)),
   )
@@ -231,25 +239,34 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     })
     .catch(() => {}); // the fallback font stays
 
-  const onKey = (e: KeyboardEvent) => {
-    if (camera.value !== "free") return;
-    const moves: Record<string, [number, number, number]> = {
-      ArrowLeft: [-0.1, 0, 1],
-      ArrowRight: [0.1, 0, 1],
-      ArrowUp: [0, 0.06, 1],
-      ArrowDown: [0, -0.06, 1],
-      "+": [0, 0, 0.87],
-      "=": [0, 0, 0.87],
-      "-": [0, 0, 1.15],
-    };
-    const m = moves[e.key];
-    if (!m) return;
-    e.preventDefault();
-    e.stopPropagation();
-    scene.nudge(...m);
+  // Touching the picture makes the camera the visitor's own: from a camera that flies along it goes on flying along,
+  // from one that stands still it stays.
+  const moved = (move: () => void) => {
+    move();
     request();
   };
-  canvas.addEventListener("keydown", onKey);
+  const letGo = listen(
+    canvas,
+    {
+      take() {
+        const from = camera.peek();
+        if (isOwn(from)) return;
+        const to = playing.peek() && from !== "tee" ? "follow" : "stay";
+        scene.setMode(to, activeRun.peek(), time.peek());
+        camera.value = to;
+      },
+      turn: (dx, dy) => moved(() => scene.turn(dx, dy)),
+      move: (dx, dy) => moved(() => scene.move(dx, dy)),
+      zoom: (by) => moved(() => scene.zoom(by)),
+      spot(x, y) {
+        // looking at a spot means staying there
+        if (scene.goTo(x, y)) camera.value = "stay";
+        request();
+      },
+      done: () => moved(() => scene.clearView()),
+    },
+    () => isOwn(camera.peek()),
+  );
 
   const onLost = (e: Event) => {
     e.preventDefault(); // without this the browser never gives the context back
@@ -273,7 +290,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     size.disconnect();
     cancelAnimationFrame(frame);
     clearTimeout(sharpen);
-    canvas.removeEventListener("keydown", onKey);
+    letGo();
+    aside();
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);
     scene.dispose();
@@ -281,7 +299,9 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
 }
 
 /** The active flight in words, for people who do not see the picture. */
-function describe({ entry, flight }: Run, count: number, u: Units): string {
+function describe(run: Run, count: number, u: Units): string {
+  const { entry, flight } = run;
+  if (!isOpen(run)) return `3D view of ${entry.name}. The result shows when the disc has landed.`;
   const { carryM, landingY, apexM } = flight.summary;
   const side = showSide(u, landingY);
   const lands = side === "on line" ? "straight ahead" : side;

@@ -88,6 +88,8 @@ export class RunVisual {
   readonly points: readonly number[];
 
   private active = false;
+  /** moment of the first touch */
+  readonly landsAt: number;
   /** moment the disc comes to rest */
   private readonly end: number;
   private readonly trail: Trail;
@@ -114,6 +116,7 @@ export class RunVisual {
     const path = pathOf(run.flight, land, PATH_STEP);
     this.points = path.points;
     const touch = samples[landIndex]!;
+    this.landsAt = touch.t;
     this.landing.set(touch.x, touch.y, land.height(touch.x, touch.y));
 
     this.trail = new Trail(path.times, this.points, color, holes);
@@ -150,7 +153,7 @@ export class RunVisual {
 
   /**
    * `exposure` is the flight time one picture covers, 0 for a still. `whole` shows the full path at any time.
-   * `chasing` is true while the camera flies after the disc: then the path it started as would only be in the way.
+   * `alone` leaves out the path this throw started as: while the camera flies after the disc it would only be in the way.
    * `sharp` is the number of dots of the picture per css pixel. `sizeAt` gives the drawing scale at a point.
    */
   update(
@@ -159,13 +162,13 @@ export class RunVisual {
     whole: boolean,
     pixelAtOne: number,
     clear: number,
-    chasing: boolean,
+    alone: boolean,
     sharp: number,
     sizeAt: (at: Vector3) => DrawSize,
   ): void {
     const { samples, landIndex } = this.run.flight;
     this.landed = whole || time >= samples[landIndex]!.t;
-    if (this.ghost) this.ghost.visible = this.active && !chasing;
+    if (this.ghost) this.ghost.visible = this.active && !alone;
     const s = sampleAt(this.run.flight, time);
     this.position.set(s.x, s.y, s.z);
     const { diameterM: wide, heightM: high } = this.shape.size;

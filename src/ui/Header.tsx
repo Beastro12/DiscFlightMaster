@@ -1,24 +1,35 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { playing, shareHash, units, view } from "../state/store";
 import { DiscFace } from "./DiscFace";
 import { Segmented } from "./Segmented";
 
+export function go(to: "simulator" | "validation"): void {
+  playing.value = false;
+  view.value = to;
+  try {
+    history.replaceState(null, "", to === "validation" ? "#validation" : location.pathname + location.search);
+  } catch {
+    // some embedded frames refuse history changes; the view still switches
+  }
+  scrollTo(0, 0);
+}
+
+export function Units() {
+  return (
+    <Segmented
+      label="Units"
+      value={units.value}
+      options={[
+        ["metric", "Metric"],
+        ["imperial", "Imperial"],
+      ]}
+      onChange={(u) => (units.value = u)}
+    />
+  );
+}
+
 export function Header() {
   const validation = view.value === "validation";
-  const go = (to: "simulator" | "validation") => {
-    playing.value = false;
-    view.value = to;
-    try {
-      history.replaceState(
-        null,
-        "",
-        to === "validation" ? "#validation" : location.pathname + location.search,
-      );
-    } catch {
-      // some embedded frames refuse history changes; the view still switches
-    }
-    scrollTo(0, 0);
-  };
   return (
     <header class="top">
       <h1>
@@ -34,48 +45,58 @@ export function Header() {
         </button>
       </nav>
       <div class="top-tools">
-        <Segmented
-          label="Units"
-          value={units.value}
-          options={[
-            ["metric", "Metric"],
-            ["imperial", "Imperial"],
-          ]}
-          onChange={(u) => (units.value = u)}
-        />
+        <Units />
         {!validation && <Share />}
       </div>
     </header>
   );
 }
 
-function Share() {
-  const [link, setLink] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+/** The link in the box follows every change, so what is copied is what is on the screen. */
+export function Share() {
+  const [open, setOpen] = useState(false);
+  /** the link that was copied last */
+  const [copied, setCopied] = useState<string | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const link = open ? `${location.origin}${location.pathname}#${shareHash.value}` : "";
   const share = async () => {
     const url = `${location.origin}${location.pathname}#${shareHash.value}`;
-    setLink(url);
+    setOpen(true);
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
+      setCopied(url);
     } catch {
-      setCopied(false);
+      setCopied(null);
     }
   };
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [open]);
+  const says =
+    copied === link
+      ? "Link copied. It holds every throw in the list."
+      : copied
+        ? "The throws have changed. Press Share link again to copy the new link."
+        : "Copy this link. It holds every throw in the list.";
   return (
     <div class="share">
-      <button type="button" class="primary" onClick={share}>
+      <button type="button" class="primary" ref={button} onClick={share}>
         Share link
       </button>
-      {link && (
+      {open && (
         <div class="popover" role="status">
           <label>
-            {copied
-              ? "Link copied. It holds every throw in the list."
-              : "Copy this link. It holds every throw in the list."}
+            {says}
             <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
           </label>
-          <button type="button" onClick={() => setLink(null)}>
+          <button type="button" onClick={close}>
             Close
           </button>
         </div>

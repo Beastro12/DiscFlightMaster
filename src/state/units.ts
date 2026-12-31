@@ -56,3 +56,13 @@ export function showSide(units: Units, y: number): string {
   const v = Math.round(q.toShown(Math.abs(y)));
   return v === 0 ? "on line" : `${v}\u00a0${q.unit} ${y > 0 ? "left" : "right"}`;
 }
+
+/** "115\u2013130", or one number when both round to the same. For tables and other narrow places. */
+export function span(kind: Kind, units: Units, { low, high }: { low: number; high: number }): string {
+  const q = quantity(kind, units);
+  const [a, b] = [low, high].map((v) => String(Math.round(q.toShown(v)) + 0));
+  return a === b ? a! : `${a}\u2013${b}`;
+}
+/** "115 to 130 m", for sentences. */
+export const spanInWords = (kind: Kind, units: Units, between: { low: number; high: number }): string =>
+  `${span(kind, units, between).replace("\u2013", " to ")}\u00a0${quantity(kind, units).unit}`;

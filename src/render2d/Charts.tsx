@@ -9,13 +9,13 @@ import {
   playing,
   type Run,
   seek,
+  shownRuns,
   time,
   units,
-  visibleRuns,
 } from "../state/store";
 import { quantity, show, type Units } from "../state/units";
 import { type Box, niceStep, type Pt, placeOnLines, ticks, tickText, zeroAxis } from "./geometry";
-import { activeLast, Figure, Ghost, ghostOf, nameOf, numberOf, Path, Tag, traceOf } from "./parts";
+import { activeLast, Figure, Ghost, ghostOf, nameOf, numberOf, Path, Tag, traceOf, Waiting } from "./parts";
 
 interface Measure {
   title: string;
@@ -32,9 +32,11 @@ const MEASURES: Measure[] = [
 
 /** Speed, spin and height against time. Click or drag to move the time. */
 export function Charts() {
+  const list = shownRuns.value;
+  if (!list) return <Waiting title="Speed, spin and height" />;
   // the time axis grows in steps too, so a longer flight is a longer line
   const end = Math.max(8, Math.ceil(duration.value / 2) * 2);
-  const shared = { list: visibleRuns.value, active: activeRun.value, u: units.value, end };
+  const shared = { list, active: activeRun.value, u: units.value, end };
   return (
     <div class="charts">
       <div class="charts-row">

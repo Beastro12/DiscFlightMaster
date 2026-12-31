@@ -270,13 +270,15 @@ void main() {
   // the foot fades into the grass it stands in
   float foot = (at.y - 0.012) * high;
   alpha = clamp(alpha, 0.0, 1.0) * smoothstep(0.0, 0.32, foot);
+  float far = length(toTree);
+  // a tree the camera is about to touch gives way
+  alpha *= smoothstep(1.5, 5.0, far);
   if (alpha < 0.05) discard;
   // the pictures hold the square root of the light
   vec3 light = gain * c * c * mix(vec3(0.86, 0.92, 0.9), vec3(1.24, 1.13, 0.95), tint);
   light *= mix(vec3(0.5, 0.62, 0.4), vec3(1.0), smoothstep(0.0, 0.7, foot));
   // frost on what faces the light
   light = mix(light, vec3(0.5, 0.55, 0.62), (cover.z + 0.5 * cover.w) * smoothstep(0.02, 0.2, light.g) * (0.25 + 0.4 * at.y));
-  float far = length(toTree);
   gl_FragColor = vec4(develop(light, toTree / far, far), alpha);
   #include <colorspace_fragment>
 }`;
@@ -412,7 +414,6 @@ export class Trees {
   private readonly shadeScene = new Scene();
   private readonly above: OrthographicCamera;
   private standing: Spot[] = [];
-  private fairwayShown = true;
   private thinned = false;
   private winter = false;
   private stale = true;
@@ -457,13 +458,6 @@ export class Trees {
   /** Fewer trees in the wood. The ones along the fairway stay: they show the speed. */
   thin(): void {
     this.thinned = true;
-    this.fill();
-  }
-
-  /** The trees along the fairway can be left out, for a look from above or from the side that they would block. */
-  showFairway(on: boolean): void {
-    if (on === this.fairwayShown) return;
-    this.fairwayShown = on;
     this.fill();
   }
 
@@ -513,7 +507,7 @@ export class Trees {
 
   private fill(): void {
     const wood = this.thinned ? this.open.filter((s) => s.shade < 0.5) : this.open;
-    const all = this.fairwayShown ? [...this.standing, ...wood] : [...wood];
+    const all = [...this.standing, ...wood];
     // nearest first as seen from the tee, so that hidden trees cost little
     all.sort((a, b) => a.x - b.x);
     const leafless = this.winter

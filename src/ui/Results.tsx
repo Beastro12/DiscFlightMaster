@@ -1,8 +1,9 @@
 import { DISCS, shortName } from "../data/discs";
 import { difference } from "../state/difference";
 import { AIR_FIELDS, DEFAULT_AIR, type Field, GROUND_FIELDS, THROW_FIELDS } from "../state/fields";
-import { activeRun, type Run, runs, units } from "../state/store";
-import { quantity, show, signed, type Units } from "../state/units";
+import { whyWide } from "../state/range";
+import { activeRun, isOpen, playing, type Run, rangeOfRun, runs, time, units } from "../state/store";
+import { quantity, show, signed, span, spanInWords, type Units } from "../state/units";
 
 /** One line of a table: name, unit, and the text for each throw. */
 interface Row {
@@ -72,9 +73,15 @@ function resultRows(list: readonly Run[], u: Units): Row[] {
   const d = quantity("distance", u);
   const whole = (si: number) => String(Math.round(d.toShown(si)) + 0);
   const h = quantity("height", u);
-  return [
+  const between = (r: Run, key: "carry" | "ground") => {
+    const range = rangeOfRun(r);
+    return range ? span("distance", u, range[key]) : "\u2026";
+  };
+  const rows: Row[] = [
     { name: "Carry", unit: d.unit, read: (r) => whole(r.flight.summary.carryM) },
-    { name: "With skip", unit: d.unit, read: (r) => whole(r.flight.summary.totalM) },
+    { name: "Likely", unit: d.unit, read: (r) => between(r, "carry") },
+    // never one number: it varies too much, above all after a low drive (P)
+    { name: "On the ground", unit: d.unit, read: (r) => between(r, "ground") },
     { name: "Peak", unit: h.unit, read: (r) => h.toShown(r.flight.summary.apexM).toFixed(1) },
     { name: "Most right", unit: d.unit, read: (r) => whole(r.flight.summary.maxRightM) },
     { name: "Most left", unit: d.unit, read: (r) => whole(r.flight.summary.maxLeftM) },
@@ -98,6 +105,7 @@ function resultRows(list: readonly Run[], u: Units): Row[] {
       : []),
     { name: "In the air", unit: "s", read: (r) => r.flight.summary.airTimeS.toFixed(1) },
   ];
+  return rows.map((row) => ({ ...row, read: (r) => (isOpen(r) ? row.read(r) : "\u2013") }));
 }
 
 /** One column per throw, so five throws with every number fit on a phone. */
@@ -143,35 +151,85 @@ function Table({ title, rows, list, active }: { title: string; rows: Row[]; list
   );
 }
 
-/** Distance of the selected throw as a tee sign, then every number of every throw side by side. */
-export function Results() {
+/** What stands in place of a result that is still secret. */
+export const secret = () => (playing.value || time.value > 0 ? "In the air" : "Not thrown yet");
+
+/** How sure the distance is, and why when it is not. */
+export function Likely({ run }: { run: Run }) {
+  const range = rangeOfRun(run);
+  const { entry, flight } = run;
+  const u = units.value;
+  const { hand, throwType } = entry.throw;
+  const why = range && whyWide(range, flight, (hand === "right") === (throwType === "backhand"));
+  return (
+    <div class="likely">
+      <p>
+        {/* the room is kept, so nothing moves when the numbers arrive */}
+        {range ? `Likely ${spanInWords("distance", u, range.carry)}` : "\u00a0"}
+      </p>
+      {why && <p class="why">{why}.</p>}
+      <p>{range ? `Then ${spanInWords("distance", u, range.ground)} on the ground` : "\u00a0"}</p>
+    </div>
+  );
+}
+
+/** Distance of the selected throw as a tee sign. */
+export function Sign() {
   const active = activeRun.value;
   const { entry, flight, start, style } = active;
   const s = flight.summary;
   const u = units.value;
-  const list = runs.value;
+  const open = isOpen(active);
   return (
-    <section class="sign" aria-label="Results" style={{ "--run": style.color, "--on-run": style.ink }}>
-      <div class="big">
-        <p class="who">
-          <span class="badge">{entry.slot + 1}</span> {entry.name}
-        </p>
+    <div class="big" style={{ "--run": style.color, "--on-run": style.ink }}>
+      <p class="who">
+        <span class="badge">{entry.slot + 1}</span> {entry.name}
+      </p>
+      {open ? (
+        <>
+          <p class="distance">
+            {show("distance", u, s.carryM)}
+            <small>carry to first ground contact</small>
+          </p>
+          <Likely run={active} />
+          {start && <p class="versus">{difference(start.summary, s, u)}</p>}
+          {!flight.landed && (
+            <p class="warn">Still in the air after 30 seconds, so these numbers stop there.</p>
+          )}
+        </>
+      ) : (
         <p class="distance">
-          {show("distance", u, s.carryM)}
-          <small>carry to first ground contact</small>
+          {"\u2013"}
+          <small>{secret()}. The result shows when the disc has landed.</small>
         </p>
-        {start && <p class="versus">{difference(start.summary, s, u)}</p>}
-        {!flight.landed && (
-          <p class="warn">Still in the air after 30 seconds, so these numbers stop there.</p>
-        )}
-        {DISCS[entry.discId]!.kind === "estimated" && (
-          <p class="est">Set on filmed flights of a {shortName(DISCS[entry.discId]!)}. Yours may fly a little differently.</p>
-        )}
-      </div>
-      <div class="tables" style={{ "--throws": list.length }}>
-        <Table title="Release" rows={releaseRows(list, u)} list={list} active={active} />
-        <Table title="Result" rows={resultRows(list, u)} list={list} active={active} />
-      </div>
+      )}
+      {DISCS[entry.discId]!.kind === "estimated" && (
+        <p class="est">
+          Set on filmed flights of a {shortName(DISCS[entry.discId]!)}. Yours may fly a little differently.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Every number of every throw side by side. */
+export function Tables() {
+  const list = runs.value;
+  const active = activeRun.value;
+  const u = units.value;
+  return (
+    <div class="tables" style={{ "--throws": list.length }}>
+      <Table title="Release" rows={releaseRows(list, u)} list={list} active={active} />
+      <Table title="Result" rows={resultRows(list, u)} list={list} active={active} />
+    </div>
+  );
+}
+
+export function Results() {
+  return (
+    <section class="sign" aria-label="Results">
+      <Sign />
+      <Tables />
     </section>
   );
 }

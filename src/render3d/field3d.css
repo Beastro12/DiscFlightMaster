@@ -8,19 +8,21 @@
   display: block;
   width: 100%;
   height: 100%;
+  cursor: grab;
+  /* every finger on the picture belongs to the camera */
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.field3d canvas:active {
+  cursor: grabbing;
+}
+.field3d canvas:focus-visible {
+  outline-offset: -4px;
 }
 .field3d canvas[hidden] {
   display: none;
-}
-.field3d-cameras {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  border-radius: 6px;
-  box-shadow: 0 1px 6px rgb(13 49 41 / 0.4);
-}
-.field3d-cameras .segmented button {
-  flex: 1 0 auto;
 }
 .field3d-note {
   display: grid;
@@ -33,16 +35,5 @@
 @media (max-width: 1000px) {
   .field3d {
     height: max(280px, 46svh);
-  }
-}
-@media (max-width: 1240px), (orientation: landscape) and (max-height: 500px) {
-  .field3d-cameras {
-    z-index: 4;
-    top: 8px;
-    right: 8px;
-  }
-  .field3d-cameras .segmented button {
-    min-height: 36px;
-    padding: 0 9px;
   }
 }

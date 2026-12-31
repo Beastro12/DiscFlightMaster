@@ -2,7 +2,7 @@ import { Fragment } from "preact";
 import { DISC_TYPES, DISCS, flightNumbers, shortName } from "../data/discs";
 import { difference } from "../state/difference";
 import {
-  type AirKey,
+  AIR_FIELDS,
   aimReading,
   COVERS,
   fieldOf,
@@ -20,6 +20,7 @@ import {
 } from "../state/fields";
 import {
   activeRun,
+  isOpen,
   isThrownForIt,
   replay,
   resetActive,
@@ -31,12 +32,15 @@ import {
   setThrow,
   setThrowType,
   setWobble,
+  rangeOfRun,
   throwForIt,
   units,
   wholeRelease,
 } from "../state/store";
+import { spanInWords } from "../state/units";
 import { DiscFace } from "./DiscFace";
 import { shortcuts } from "./keys";
+import { phone } from "./layout";
 import { NumberField } from "./NumberField";
 import { PlaceIcon } from "./PlaceIcon";
 import { Segmented } from "./Segmented";
@@ -56,11 +60,158 @@ export function windReading(speed: number, from: number): string {
   return names[Math.round((((from % 360) + 360) % 360) / 45) % 8]!;
 }
 
-export function Controls() {
-  const { entry, start, flight, style } = activeRun.value;
-  const { throw: t, air, ground } = entry;
-  const place = placeOf(air, ground);
+/** What the changes did, and the way back. On a phone the words stand on the picture, always in sight. */
+export function Change() {
+  const run = activeRun.value;
+  const { start, flight } = run;
+  const says = () => {
+    if (!start) return "Nothing changed yet";
+    return isOpen(run) ? difference(start.summary, flight.summary, units.value) : "Shows when the disc has landed";
+  };
+  return (
+    <div class="change">
+      {!phone.value && <p aria-live="polite">{says()}</p>}
+      <button
+        type="button"
+        disabled={!start}
+        onClick={() => {
+          resetActive();
+          replay();
+        }}
+      >
+        Reset
+      </button>
+      <button
+        type="button"
+        title="A typical drive of an experienced player"
+        onClick={() => {
+          setStandardThrow();
+          replay();
+        }}
+      >
+        Standard throw
+      </button>
+    </div>
+  );
+}
+
+export function DiscPick() {
+  const { entry, style } = activeRun.value;
   const disc = DISCS[entry.discId]!;
+  return (
+    <label class="pick-disc">
+      <DiscFace color={style.color} ink={style.ink} size={44} disc={disc} />
+      <span>
+        Disc
+        {entry.discId !== entry.start.discId && <small>was {shortName(DISCS[entry.start.discId]!)}</small>}
+      </span>
+      <select
+        value={entry.discId}
+        onChange={(e) => {
+          setDisc(e.currentTarget.value);
+          replay();
+        }}
+      >
+        {DISC_TYPES.filter(([type]) => Object.values(DISCS).some((d) => d.type === type)).map(([type, title]) => (
+          <optgroup key={type} label={title}>
+            {Object.values(DISCS)
+              .filter((d) => d.type === type)
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {`${shortName(d)}  ${flightNumbers(d)}`}
+                </option>
+              ))}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function PlacePick() {
+  const { air, ground } = activeRun.value.entry;
+  const place = placeOf(air, ground);
+  return (
+    <label class="pick-disc">
+      <PlaceIcon ground={ground} />
+      <span>Place</span>
+      <select
+        value={place?.name ?? ""}
+        onChange={(e) => {
+          const chosen = PLACES.find((p) => p.name === e.currentTarget.value);
+          if (!chosen) return;
+          setPlace(chosen);
+          replay();
+        }}
+      >
+        {!place && (
+          <option value="" disabled>
+            Own settings
+          </option>
+        )}
+        {PLACES.map((p) => (
+          <option key={p.name} value={p.name}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function ForIt() {
+  return (
+    <div class="for-it">
+      <button
+        type="button"
+        disabled={isThrownForIt.value}
+        onClick={() => {
+          throwForIt();
+          replay();
+        }}
+      >
+        {isThrownForIt.value ? "Thrown for this place" : "Throw it for this place"}
+      </button>
+      <p class="hint">Sets launch and hyzer to fly farthest with this slope and wind</p>
+    </div>
+  );
+}
+
+export function Styles() {
+  const { throw: t } = activeRun.value.entry;
+  return (
+    <div class="styles">
+      <Segmented
+        label="Throw type"
+        value={t.throwType}
+        options={[
+          ["backhand", "Backhand"],
+          ["forehand", "Forehand"],
+        ]}
+        onChange={(throwType) => {
+          setThrowType(throwType);
+          replay();
+        }}
+      />
+      <Segmented
+        label="Throwing hand"
+        value={t.hand}
+        options={[
+          ["right", "Right hand"],
+          ["left", "Left hand"],
+        ]}
+        onChange={(hand) => {
+          setThrow({ hand });
+          replay();
+        }}
+      />
+    </div>
+  );
+}
+
+export function Release() {
+  const { entry } = activeRun.value;
+  const { throw: t } = entry;
   // Say it where it is felt: these two hardly change the distance, see "What each input does" in docs/CALCULATIONS.md.
   const weak = (key: ThrowKey, reading: string) =>
     t[key] === entry.start.throw[key] ? reading : `${reading}. Moves the curve, hardly the distance`;
@@ -75,210 +226,153 @@ export function Controls() {
         ? `${wobbleReading(t.wobbleDeg)}. Real throws lose more: the rest of the release is off as well`
         : weak("wobbleDeg", wobbleReading(t.wobbleDeg)),
   };
-  const throwField = (key: ThrowKey) => (
-    <NumberField
-      key={key}
-      field={fieldOf(key)}
-      value={t[key]}
-      start={entry.start.throw[key]}
-      reading={readings[key]}
-      onChange={(v) => (key === "wobbleDeg" ? setWobble(v) : setThrow({ [key]: v }))}
-    />
+  return (
+    <fieldset>
+      <legend>Release</legend>
+      {THROW_FIELDS.map(({ key }) => (
+        <Fragment key={key}>
+          <NumberField
+            field={fieldOf(key)}
+            value={t[key]}
+            start={entry.start.throw[key]}
+            reading={readings[key]}
+            onChange={(v) => (key === "wobbleDeg" ? setWobble(v) : setThrow({ [key]: v }))}
+          />
+          {key === "wobbleDeg" && (
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={wholeRelease.value}
+                onChange={(e) => (wholeRelease.value = e.currentTarget.checked)}
+              />
+              <span>
+                With the rest of a bad release
+                <small class="hint">More wobble also brings the nose up, adds hyzer and costs speed</small>
+              </span>
+            </label>
+          )}
+        </Fragment>
+      ))}
+    </fieldset>
   );
-  const airNumber = (key: AirKey, reading?: string) => (
-    <NumberField
-      key={key}
-      field={fieldOf(key)}
-      value={air[key]}
-      start={entry.start.air[key]}
-      reading={reading}
-      onChange={(v) => setAir({ [key]: v })}
-    />
-  );
-  const groundReadings: Record<GroundKey, string | undefined> = {
+}
+
+/** What this throw does on this ground: a range, because the metres after the landing vary a lot. */
+function slides(): string {
+  const run = activeRun.value;
+  const range = rangeOfRun(run);
+  const far =
+    range && isOpen(run) ? `. This throw: ${spanInWords("distance", units.value, range.ground)} on the ground` : "";
+  return run.entry.ground.cover === "grass" ? far : `. Estimated, not measured${far}`;
+}
+
+export function Ground() {
+  const { ground, start } = activeRun.value.entry;
+  const readings: Record<GroundKey, string | undefined> = {
     uphillPct: uphillReading(ground.uphillPct),
     sidePct: sideReading(ground.sidePct),
     teeM: undefined,
   };
   return (
-    <form class="panel" onSubmit={(e) => e.preventDefault()} aria-label={`Settings for ${entry.name}`}>
-      <div class="change">
-        <p aria-live="polite">
-          {start ? difference(start.summary, flight.summary, units.value) : "Nothing changed yet"}
-        </p>
-        <button
-          type="button"
-          disabled={!start}
-          onClick={() => {
-            resetActive();
-            replay();
-          }}
-        >
-          Reset
-        </button>
-        <button
-          type="button"
-          title="A typical drive of an experienced player"
-          onClick={() => {
-            setStandardThrow();
-            replay();
-          }}
-        >
-          Standard throw
-        </button>
-      </div>
-      <label class="pick-disc">
-        <DiscFace color={style.color} ink={style.ink} size={44} disc={disc} />
+    <fieldset>
+      <legend>Ground</legend>
+      <label class="pick-cover">
         <span>
-          Disc
-          {entry.discId !== entry.start.discId && <small>was {shortName(DISCS[entry.start.discId]!)}</small>}
+          Lands on
+          <small class="hint">
+            {COVERS.find(([c]) => c === ground.cover)![3]}
+            {slides()}
+          </small>
         </span>
         <select
-          value={entry.discId}
+          value={ground.cover}
           onChange={(e) => {
-            setDisc(e.currentTarget.value);
+            setGround({ cover: COVERS.find(([c]) => c === e.currentTarget.value)![0] });
             replay();
           }}
         >
-          {DISC_TYPES.map(([type, title]) => (
-            <optgroup key={type} label={title}>
-              {Object.values(DISCS)
-                .filter((d) => d.type === type)
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {`${shortName(d)}  ${flightNumbers(d)}`}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-      <label class="pick-disc">
-        <PlaceIcon ground={ground} />
-        <span>Place</span>
-        <select
-          value={place?.name ?? ""}
-          onChange={(e) => {
-            const chosen = PLACES.find((p) => p.name === e.currentTarget.value);
-            if (!chosen) return;
-            setPlace(chosen);
-            replay();
-          }}
-        >
-          {!place && (
-            <option value="" disabled>
-              Own settings
-            </option>
-          )}
-          {PLACES.map((p) => (
-            <option key={p.name} value={p.name}>
-              {p.name}
+          {COVERS.map(([cover, , name]) => (
+            <option key={cover} value={cover}>
+              {name}
             </option>
           ))}
         </select>
       </label>
-      <div class="for-it">
-        <button
-          type="button"
-          disabled={isThrownForIt.value}
-          onClick={() => {
-            throwForIt();
-            replay();
-          }}
-        >
-          {isThrownForIt.value ? "Thrown for this place" : "Throw it for this place"}
-        </button>
-        <p class="hint">Sets launch and hyzer to fly farthest with this slope and wind</p>
-      </div>
-      <div class="styles">
-        <Segmented
-          label="Throw type"
-          value={t.throwType}
-          options={[
-            ["backhand", "Backhand"],
-            ["forehand", "Forehand"],
-          ]}
-          onChange={(throwType) => {
-            setThrowType(throwType);
-            replay();
-          }}
+      {GROUND_FIELDS.map((f) => (
+        <NumberField
+          key={f.key}
+          field={f}
+          value={ground[f.key]}
+          start={start.ground[f.key]}
+          reading={readings[f.key]}
+          onChange={(v) => setGround({ [f.key]: v })}
         />
-        <Segmented
-          label="Throwing hand"
-          value={t.hand}
-          options={[
-            ["right", "Right hand"],
-            ["left", "Left hand"],
-          ]}
-          onChange={(hand) => {
-            setThrow({ hand });
-            replay();
-          }}
+      ))}
+    </fieldset>
+  );
+}
+
+export function Air() {
+  const { air, start } = activeRun.value.entry;
+  return (
+    <fieldset>
+      <legend>Wind and air</legend>
+      {AIR_FIELDS.map((f) => (
+        <NumberField
+          key={f.key}
+          field={f}
+          value={air[f.key]}
+          start={start.air[f.key]}
+          reading={f.key === "windFromDeg" ? windReading(air.windMs || 1, air.windFromDeg) : undefined}
+          onChange={(v) => setAir({ [f.key]: v })}
         />
+      ))}
+    </fieldset>
+  );
+}
+
+export function AboutDisc({ open = false }: { open?: boolean }) {
+  const { entry, style } = activeRun.value;
+  const disc = DISCS[entry.discId]!;
+  return (
+    <details class="disc" open={open}>
+      <summary>
+        About the {shortName(disc)}, {Math.round(disc.massKg * 1000)} g
+      </summary>
+      <DiscFace color={style.color} ink={style.ink} size={220} disc={disc} stamped />
+      <p>{disc.note}</p>
+    </details>
+  );
+}
+
+/** Said openly: players look for one. */
+export function NoPutter() {
+  return (
+    <p class="hint">
+      No putter yet: the wind tunnel data of the Aviar do not match its filmed flights.
+    </p>
+  );
+}
+
+/** Everything one below the other, where there is room for it. A phone has it in parts, see Sheet.tsx. */
+export function Controls() {
+  return (
+    <form
+      class="panel"
+      onSubmit={(e) => e.preventDefault()}
+      aria-label={`Settings for ${activeRun.value.entry.name}`}
+    >
+      <Change />
+      <div class="pick-all">
+        <DiscPick />
+        <NoPutter />
+        <PlacePick />
       </div>
-      <fieldset>
-        <legend>Release</legend>
-        {THROW_FIELDS.map((f) => (
-          <Fragment key={f.key}>
-            {throwField(f.key)}
-            {f.key === "wobbleDeg" && (
-              <label class="check">
-                <input
-                  type="checkbox"
-                  checked={wholeRelease.value}
-                  onChange={(e) => (wholeRelease.value = e.currentTarget.checked)}
-                />
-                <span>
-                  With the rest of a bad release
-                  <small class="hint">More wobble also brings the nose up, adds hyzer and costs speed</small>
-                </span>
-              </label>
-            )}
-          </Fragment>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>Ground</legend>
-        <label class="pick-cover">
-          <span>
-            Lands on
-            <small class="hint">
-              {COVERS.find(([c]) => c === ground.cover)![3]}.{" "}
-              {ground.cover === "grass" ? "5 to 10 m after a full drive" : "Estimated, not measured"}
-            </small>
-          </span>
-          <select
-            value={ground.cover}
-            onChange={(e) => {
-              setGround({ cover: COVERS.find(([c]) => c === e.currentTarget.value)![0] });
-              replay();
-            }}
-          >
-            {COVERS.map(([cover, , name]) => (
-              <option key={cover} value={cover}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {GROUND_FIELDS.map((f) => (
-          <NumberField
-            key={f.key}
-            field={f}
-            value={ground[f.key]}
-            start={entry.start.ground[f.key]}
-            reading={groundReadings[f.key]}
-            onChange={(v) => setGround({ [f.key]: v })}
-          />
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>Wind and air</legend>
-        {airNumber("windMs")}
-        {airNumber("windFromDeg", windReading(air.windMs || 1, air.windFromDeg))}
-        {airNumber("elevationM")}
-        {airNumber("temperatureC")}
-      </fieldset>
+      <ForIt />
+      <Styles />
+      <Release />
+      <Ground />
+      <Air />
       <label class="check">
         <input
           type="checkbox"
@@ -287,13 +381,7 @@ export function Controls() {
         />
         Letter and number shortcuts (C, 1-5)
       </label>
-      <details class="disc">
-        <summary>
-          About the {shortName(disc)}, {Math.round(disc.massKg * 1000)} g
-        </summary>
-        <DiscFace color={style.color} ink={style.ink} size={220} disc={disc} stamped />
-        <p>{disc.note}</p>
-      </details>
+      <AboutDisc />
     </form>
   );
 }
