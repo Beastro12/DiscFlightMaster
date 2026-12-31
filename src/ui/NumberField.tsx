@@ -1,4 +1,4 @@
-import { useId, useState } from "preact/hooks";
+import { useId, useRef, useState } from "preact/hooks";
 import { parseNumber } from "../data/validation/csv";
 import { clampTo, type Field } from "../state/fields";
 import { units } from "../state/store";
@@ -23,6 +23,20 @@ export function NumberField({ field, value, onChange, reading }: Props) {
   const max = Math.floor(q.toShown(field.max) / step) * step;
   const shown = Number(q.toShown(value).toFixed(field.digits)) + 0;
   const [note, setNote] = useState<string | null>(null);
+  // a drag can fire several times per picture; one flight per picture is enough
+  const waiting = useRef<{ frame: number; value: number } | null>(null);
+  const drag = (si: number) => {
+    if (waiting.current) {
+      waiting.current.value = si;
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      const last = waiting.current!.value;
+      waiting.current = null;
+      onChange(last);
+    });
+    waiting.current = { frame, value: si };
+  };
   const commit = (text: string) => {
     setDraft(null);
     if (Number(text) === shown) return; // nothing changed, so keep the exact value behind the rounded one
@@ -64,7 +78,10 @@ export function NumberField({ field, value, onChange, reading }: Props) {
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
               e.preventDefault();
               setDraft(null);
-              onChange(clampTo(field, q.toSi(shown + (e.key === "ArrowUp" ? step : -step))));
+              // step from what is typed, not from the value before it
+              const typed = draft === null ? null : parseNumber(draft, false);
+              const from = typed?.unit === "" ? typed.value : shown;
+              onChange(clampTo(field, q.toSi(from + (e.key === "ArrowUp" ? step : -step))));
             }
           }}
         />
@@ -78,7 +95,7 @@ export function NumberField({ field, value, onChange, reading }: Props) {
         max={max}
         step={step}
         value={shown}
-        onInput={(e) => onChange(clampTo(field, q.toSi(e.currentTarget.valueAsNumber)))}
+        onInput={(e) => drag(clampTo(field, q.toSi(e.currentTarget.valueAsNumber)))}
       />
     </div>
   );

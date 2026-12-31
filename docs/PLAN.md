@@ -192,3 +192,7 @@ npm run dev
 | Every number that affects a flight follows the rule in [CALCULATIONS.md](CALCULATIONS.md): measured, else calculated, else openly unknown | Decision of the project owner (P) |
 | Wobble damping calculated, landing as a rigid-body collision, standard wind profile | Replaces three guesses |
 | No line ahead of the disc, real disc shape and size, no blue | Feedback on the first preview (P) |
+
+## Order from here (P, 31 Dec 2026)
+1. Settle every flight variable first, see [CALCULATIONS.md](CALCULATIONS.md).
+2. Then redesign the animation once, from the final flight logic. Known complaints: the follow camera is too close to the disc, and from the tee it looks like a frisbee floating.

@@ -2,6 +2,10 @@ import { cleanName, MAX_FLIGHTS } from "../state/codec";
 import { activeId, addFlight, entries, removeFlight, rename, runs, setVisible, units } from "../state/store";
 import { show } from "../state/units";
 
+/** Keeps the keyboard in the list: without this the focus would fall back to the page. */
+const focusName = () =>
+  requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".flights li.active input")?.focus());
+
 /** The list of throws to compare. Selecting one makes it the throw being edited. */
 export function Flights() {
   const full = entries.value.length >= MAX_FLIGHTS;
@@ -32,7 +36,14 @@ export function Flights() {
                   }
                 />
               ) : (
-                <button type="button" class="name" onClick={() => (activeId.value = entry.id)}>
+                <button
+                  type="button"
+                  class="name"
+                  onClick={() => {
+                    activeId.value = entry.id;
+                    focusName();
+                  }}
+                >
                   {entry.name}
                 </button>
               )}
@@ -65,7 +76,10 @@ export function Flights() {
                 aria-label={`Remove ${entry.name}`}
                 title="Remove"
                 disabled={entries.value.length === 1}
-                onClick={() => removeFlight(entry.id)}
+                onClick={() => {
+                  removeFlight(entry.id);
+                  focusName();
+                }}
               >
                 <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
                   <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="2" />

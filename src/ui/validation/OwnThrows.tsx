@@ -9,7 +9,7 @@ import {
   toLaunch,
   windField,
 } from "../../data/validation/fieldThrows";
-import { MAX_FLIGHTS } from "../../state/codec";
+import { cleanName, MAX_FLIGHTS } from "../../state/codec";
 import { addFlight, rewind, units, view } from "../../state/store";
 import { show, showSide, type Units } from "../../state/units";
 import { NumInput, Pick } from "./bits";
@@ -259,7 +259,7 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
   const openInSimulator = () => {
     const launch = toLaunch(t);
     if (!launch) return;
-    if (!addFlight({ name: t.label.slice(0, 30), discId: DEFAULT_DISC_ID, ...launch })) {
+    if (!addFlight({ name: cleanName(t.label), discId: DEFAULT_DISC_ID, ...launch })) {
       setFull(true);
       return;
     }
