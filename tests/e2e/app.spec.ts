@@ -154,6 +154,8 @@ test("nothing is wider than the screen", async ({ page }) => {
       0,
     );
   }
+  // the errors of every disc at every speed are seen without scrolling sideways
+  expect(await page.locator(".off").evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth)).toBe(0);
 });
 
 test("imports throws, keeps bad values out and compares with typed distances", async ({ page }) => {

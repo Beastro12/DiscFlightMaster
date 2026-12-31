@@ -117,6 +117,23 @@
 .verdict .off thead th + th {
   text-align: right;
 }
+/* All columns fit an upright phone: the last one holds the biggest errors, so it must not hide behind the edge. */
+@media (max-width: 640px) {
+  .verdict .off th,
+  .verdict .off td {
+    padding-inline: 8px;
+  }
+  .verdict .off th:first-child {
+    padding-left: 14px;
+  }
+  .verdict .off tr > :last-child {
+    padding-right: 14px;
+  }
+  .verdict .off small {
+    display: block;
+    font-weight: 400;
+  }
+}
 
 /* drawings */
 .accuracy svg {

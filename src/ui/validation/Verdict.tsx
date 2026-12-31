@@ -75,7 +75,7 @@ export function Verdict() {
               <th scope="col">Disc</th>
               {SPEEDS.map((v) => (
                 <th key={v} scope="col">
-                  {show("speed", u, v)}
+                  {quantity("speed", u).toShown(v).toFixed(0)} <small>{quantity("speed", u).unit}</small>
                 </th>
               ))}
             </tr>
