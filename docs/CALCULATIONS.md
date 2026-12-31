@@ -61,6 +61,15 @@ A drive starts near 0.45 and ends near 0.8. So a Frisbee's nose is pushed **down
 
 The engine agrees with the published simulation within 0.08 m when the roll is left out. The film's height fits the measured roll (1 cm off, at 1.1 s as well), its distance fits no roll. One short throw: weak support for the sign, no proof.
 
+A longer known answer: forehands with a Frisbee, thrown for distance, group averages of Sasakawa and Sakurai 2008 (VER as printed in Leppilahti 2019, table 1). Launch 12.8 and 14.2°, side tilt 10.4 and 14.1°, taken as outer edge down (the direction is not stated there). Model results are INF:
+
+| | Speed, spin | Measured | With the roll table | Without | Other sign |
+|---|---|---|---|---|---|
+| Skilled | 21.7 m/s, 12.9 turns/s | 51.4 ± 6.6 m | 52.4 m | 44.1 m | 36.7 m |
+| Beginners | 20.7 m/s, 9.7 turns/s | 30.0 ± 7.6 m | 46.2 m | 39.9 m | 34.8 m |
+
+The skilled group agrees well with the measured roll. The beginners do not fit any version. Their wobble was not recorded; that may be the reason, not checked. With the edge tilted the other way the skilled group gives 44.8, 45.3 and 40.7 m, so the match depends on that reading. **For a Frisbee the wind tunnel sign holds. For a driver it does not, as follows.**
+
 **3. The same table on a driver.** It does not carry over:
 - Three measured Wraith throws, best lift and drag each time: chi² 10.1 without it, 16.1 with half of it, 25.9 with all of it. No stability shift from 0 to 0.032 rescues it.
 - Reality check: 9 to 10 mismatches instead of 5.
@@ -153,6 +162,8 @@ Those were the settings before 31 Dec 2026. With the present ones: 50 mph ends 5
 | Input | Found | Grade |
 |---|---|---|
 | Speed | Most players 45-70 mph; radar record 89.5 mph (2013); a 103 mph claim is unofficial | UNV |
+| Speed, competitive players | Backhand with run-up: men (PDGA rating 1000 ± 19) 119 ± 7 km/h, women (931 ± 31) 93 ± 6. Forehand 110 ± 8 and 83 ± 8. From the knees 82 % and 87 % of that (Kallio and Merelä 2025). Ten men who throw over 110 m by their own word: 98-129 km/h, mean 111 (Tervonen 2025) | VER |
+| Speed against spin | 24 backhands of five throwers: 20-28.5 m/s with 720-1,310 rpm, 1.2-1.7 m per turn. 20 forehands: 19-30 m/s with 580-960 rpm, 1.3-2.3 m per turn (Immonen 2016). The app's first throw has 1.27 m per turn | VER |
 | Spin | Novices about 750 rpm, advanced about 1,100 rpm (Koch 2024, news summary). An old forum figure of 2,300 rpm is a calculation, not a measurement. Experienced player: about 1,300 rpm backhand is very good, 1,400 a stretch goal, forehand 730-790 rpm | UNV, P |
 | Nose | Slightly down for distance; nose up stalls and fades early. A coach calls +1° to −6° a solid range; consistency matters more than extreme nose-down | UNV, P |
 | Launch, hyzer | No measured range found | Gap |
