@@ -3,7 +3,7 @@ import { Charts } from "../render2d/Charts";
 import { SideView } from "../render2d/SideView";
 import { TopView } from "../render2d/TopView";
 import { Field3D } from "../render3d/Field3D";
-import { notices, rewind, togglePlay, view } from "../state/store";
+import { backToMine, keepShared, mine, notices, rewind, togglePlay, view } from "../state/store";
 import { Controls } from "./Controls";
 import { Flights } from "./Flights";
 import { Header } from "./Header";
@@ -24,6 +24,7 @@ export function App() {
     <>
       <Header />
       <Notices />
+      <Shared />
       {view.value === "validation" ? (
         <main class="page">
           <ValidationPage />
@@ -48,7 +49,32 @@ export function App() {
           </div>
         </main>
       )}
+      <footer class="foot">
+        <p>
+          Free software under GPL-3.0, without warranty.{" "}
+          <a href="https://github.com/Beastro12/DiscFlightMaster">Source code</a>{" "}
+          <a href="licences.txt">Licences of the parts used</a>
+        </p>
+        <p>Not affiliated with any disc maker or measuring-device maker.</p>
+      </footer>
     </>
+  );
+}
+
+function Shared() {
+  if (!mine.value || view.value === "validation") return null;
+  return (
+    <div class="notices">
+      <p>These throws came from a link. Your own are kept.</p>
+      <div class="notice-actions">
+        <button type="button" onClick={backToMine}>
+          Back to my throws
+        </button>
+        <button type="button" onClick={keepShared}>
+          Keep these instead
+        </button>
+      </div>
+    </div>
   );
 }
 

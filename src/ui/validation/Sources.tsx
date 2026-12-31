@@ -1,6 +1,6 @@
 import { useMemo } from "preact/hooks";
-import { type Disc, simulate, type SourceTag } from "../../physics";
 import { destroyer } from "../../data/discs";
+import { type Disc, type SourceTag, simulate } from "../../physics";
 import { DEFAULT_AIR, DEFAULT_THROW } from "../../state/fields";
 import { units } from "../../state/store";
 import { quantity, show } from "../../state/units";
@@ -99,14 +99,18 @@ export function Sources() {
           says about {per(secondHand)}. That report is not confirmed.
         </li>
         <li>
-          <b>Skip.</b> We found no measurements of how discs bounce on grass. Every skip setting is an
-          assumption.
+          <b>Skip.</b> We found no measurements of how discs bounce on grass. The collision is calculated, but
+          bounce and friction of the grass are assumptions.
         </li>
         <li>
-          <b>Wobble.</b> How fast it settles is an estimate.
+          <b>Spin.</b> A spinning disc also gets a side force and a rolling push from the air. They are left
+          out for now and may move the landing by 20 m. They are being calculated.
         </li>
         <li>
-          <b>Wind</b> is the same at every height. Real wind is weaker near the ground.
+          <b>Wobble.</b> How fast it settles is calculated for a thin disc, not measured on a golf disc.
+        </li>
+        <li>
+          <b>Wind</b> follows the standard profile over short grass. The speed you enter is the wind at 2 m.
         </li>
         <li>
           <b>Left out:</b> rolling on the ground and humidity.

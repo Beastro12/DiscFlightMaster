@@ -13,8 +13,8 @@ import {
 } from "../../data/validation/csv";
 import {
   type FieldThrow,
-  type Mapping,
   MAX_THROWS,
+  type Mapping,
   problemsOf,
   readRow,
 } from "../../data/validation/fieldThrows";

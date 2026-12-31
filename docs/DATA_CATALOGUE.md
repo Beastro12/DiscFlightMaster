@@ -6,12 +6,12 @@ Grades: **A** measured, method documented · **B** measured, limited · **C** an
 ## Aerodynamics
 | Source | What it gives | Grade | Used for |
 |---|---|---|---|
-| Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5, CC BY 4.0, VER | CFD for Innova Wraith, Firebird, Roadrunner. Mean error against wind tunnel: CL 4e-4, CD 7e-3, CM 3e-3 | A | Base of the Destroyer model |
+| Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5, CC BY 4.0, VER | CFD for Innova Wraith, Firebird, Roadrunner. Against wind tunnel, −5 to 15°, read from its figure 5: mean absolute difference CL 0.026, CD 0.008, CM 0.004; largest 0.063, 0.013, 0.011. (The paper's text prints smaller values, which are signed means) | A | Base of the Destroyer model |
 | shotshaper, github.com/kegiljarhus/shotshaper, GPL-3.0, commit c99e7a5, VER | The tables behind that paper, −90 to 90°, inertia, 3 measured tracks | A | Tables, inertia, validation throws. No code copied |
 | Kamaruddin 2011, PhD, University of Manchester, VER | Wind tunnel, 7 golf discs without spin, −5 to 15° | A | Plausible range for the moment curve. No open licence: numbers cited only |
 | Kamaruddin et al. 2018, accepted manuscript, VER | Driver trims at 4°; side force and roll about 0 without spin | A | Side force set to 0 |
 | Hummel 2003, MSc, UC Davis, VER | Frisbee coefficients and rate damping from one 15 m throw | B/C | Structure of the damping terms only |
-| Potts and Crowther 2002, as printed in Hummel 2003, VER | Frisbee wind tunnel tables, roll moment against spin | B | Shows roll from spin is small; not used |
+| Potts and Crowther 2002, as printed in Hummel 2003, VER | Frisbee wind tunnel tables, roll moment against spin | B | Shows a rolling moment from spin that is small in size but large in effect; to be calculated for a driver |
 | Lee et al. 2018, Sensors 18:3564, CC BY 4.0, VER | Spin decay of a real driver disc, plot only | B | Not used yet; plot needs digitising |
 | Weizman, Tan, Fuss 2020, doi 10.3390/proceedings2020049066, VER | Wobble settles in about 1 s on a slow Frisbee; spin decays faster while wobbling | C | Sanity check |
 | Immonen 2022, Lorenz 2005/2007, Lissaman and Hubbard 2010 | Shape studies, instrumented Frisbee, range limits | C | Background |

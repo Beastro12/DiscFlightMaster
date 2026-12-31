@@ -1,9 +1,9 @@
-import type { ComponentChildren } from "preact";
 import { computed } from "@preact/signals";
+import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Sample } from "../physics";
 import { type Run, time } from "../state/store";
-import { type Line, makeLine, pathUntil, pointAt, type Pt, thin } from "./geometry";
+import { type Line, makeLine, type Pt, pathUntil, pointAt, thin } from "./geometry";
 import "./render2d.css";
 
 /** Heading, note and an SVG that is drawn at the real pixel width of its place on the page. */

@@ -8,15 +8,17 @@ import {
   type Material,
   Mesh,
   MeshBasicMaterial,
+  PMREMGenerator,
   Scene,
+  type Texture,
   Vector3,
   WebGLRenderer,
 } from "three";
 import type { CameraMode, Run } from "../state/store";
 import type { Units } from "../state/units";
 import { CameraRig } from "./CameraRig";
-import { DISC_DIAMETER, type DiscGeometry, discGeometry } from "./disc";
-import { addEnvironment, HAZE, makeCanvas } from "./environment";
+import { DISC_DIAMETER, type DiscGeometry, discGeometry, forgetStamps } from "./disc";
+import { addEnvironment, HAZE, makeCanvas, reflections } from "./environment";
 import { Grid } from "./Grid";
 import { RunVisual } from "./RunVisual";
 import type { ScreenSprite } from "./sprites";
@@ -28,6 +30,8 @@ export interface FieldState {
   mode: CameraMode;
   /** seconds since release */
   time: number;
+  /** flight time covered by one picture, for motion blur of the spin. 0 or absent for a sharp still. */
+  exposure?: number;
 }
 
 export interface FieldOptions {
@@ -53,6 +57,7 @@ export class FieldScene {
   private readonly visuals = new Map<number, RunVisual>();
   private shown: Pick<FieldState, "runs" | "active"> | null = null;
   private units: Units | null = null;
+  private readonly reflected: Texture;
   private width = 1;
   private height = 1;
   private readonly probe = new Vector3();
@@ -66,6 +71,9 @@ export class FieldScene {
     this.renderer.setClearColor(HAZE);
     this.scene.fog = new FogExp2(new Color(HAZE).getHex(), 0.0021);
     this.scene.add(this.root);
+    this.reflected = bakeReflections(this.renderer);
+    this.scene.environment = this.reflected;
+    this.scene.environmentIntensity = 0.42;
     const sun = new DirectionalLight("#fff4dc", 2.1);
     sun.position.set(-40, -60, 90);
     this.scene.add(sun, new HemisphereLight("#e3f1fb", "#7d9a5c", 1.9));
@@ -87,6 +95,7 @@ export class FieldScene {
   /** Draws the labels again, for when the web font arrives after the first picture. */
   redrawText(): void {
     this.grid.invalidate();
+    forgetStamps();
     for (const v of this.visuals.values()) v.dispose();
     this.visuals.clear();
     this.shown = null;
@@ -100,16 +109,15 @@ export class FieldScene {
     this.sky.position.copy(camera.position);
 
     const perPixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / this.height;
-    const near = Math.min(1.15, Math.max(0.75, this.height / 480));
     for (const v of this.visuals.values()) {
-      const big = v.run === state.active ? 1 : 0.8;
-      v.update(state.time, (at) => {
-        // A 21 cm disc is a single pixel at 100 m. It is drawn at least 44 px wide (up to 80 px close by), which
-        // is real size only within a few metres of the camera. Position and tilt stay true, only the size grows.
-        const depth = Math.max(0.5, at.distanceTo(camera.position));
-        const pixels = (44 + 36 * Math.exp(-depth / 14)) * near * big;
-        const pixel = perPixel * depth;
-        return { scale: Math.max(1, (pixels * pixel) / DISC_DIAMETER), pixel };
+      const big = v.run === state.active ? 1 : 0.85;
+      v.update(state.time, state.exposure ?? 0, perPixel, (at) => {
+        // Life size close to the camera. A real 21 cm disc is one or two pixels wide at 100 m, so far discs are
+        // enlarged, but they still get clearly smaller with distance. Position and tilt stay true.
+        const pixel = perPixel * Math.max(0.5, at.distanceTo(camera.position));
+        const real = DISC_DIAMETER / pixel;
+        const drawn = 14 * real ** 0.38 * big;
+        return { scale: Math.max(1, drawn / real), pixel };
       });
     }
     this.placeSprites(perPixel, state.mode);
@@ -122,8 +130,10 @@ export class FieldScene {
     for (const v of this.visuals.values()) v.dispose();
     this.grid.dispose();
     this.discs.body.dispose();
-    this.discs.mark.dispose();
+    this.discs.stamp.dispose();
     this.discs.shell.dispose();
+    this.reflected.dispose();
+    forgetStamps();
     this.blobMaterial.map?.dispose();
     this.blobMaterial.dispose();
     this.root.traverse((o) => {
@@ -243,6 +253,16 @@ export class FieldScene {
       }
     return out;
   }
+}
+
+/** What glossy plastic mirrors: the sky, the sun and the grass. */
+function bakeReflections(renderer: WebGLRenderer): Texture {
+  const source = reflections();
+  const baker = new PMREMGenerator(renderer);
+  const { texture } = baker.fromEquirectangular(source);
+  baker.dispose();
+  source.dispose();
+  return texture;
 }
 
 interface Box {

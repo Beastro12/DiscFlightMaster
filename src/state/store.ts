@@ -6,6 +6,8 @@ import { DEFAULT_AIR, DEFAULT_THROW } from "./fields";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
+/** the visitor's own throws while a shared link is open */
+const BACKUP_KEY = "discflightmaster.v1.mine";
 
 export interface Entry extends SharedFlight {
   id: number;
@@ -28,10 +30,10 @@ export interface Style {
   dash: string;
 }
 export const STYLES: readonly Style[] = [
-  { color: "#2a78d6", dash: "" },
-  { color: "#c2410c", dash: "10 5" },
-  { color: "#7b1fa2", dash: "3 4" },
-  { color: "#1b8f6a", dash: "14 4 3 4" },
+  { color: "#c8102e", dash: "" },
+  { color: "#c27400", dash: "10 5" },
+  { color: "#7b3fb5", dash: "3 4" },
+  { color: "#0b7a75", dash: "14 4 3 4" },
   { color: "#1f1f1f", dash: "6 3" },
 ];
 
@@ -43,6 +45,8 @@ export const entries = signal<Entry[]>([]);
 export const activeId = signal(0);
 export const camera = signal<CameraMode>("tee");
 export const view = signal<View>("simulator");
+/** The visitor's own throws while a shared link is open, so they can be brought back. */
+export const mine = signal<Decoded | null>(null);
 /** short messages for the user, shown until dismissed */
 export const notices = signal<string[]>([]);
 
@@ -98,7 +102,10 @@ function replaceAll(list: SharedFlight[]): void {
 }
 
 function change(id: number, patch: (e: Entry) => Entry): void {
-  entries.value = entries.value.map((e) => (e.id === id ? patch(e) : e));
+  batch(() => {
+    entries.value = entries.value.map((e) => (e.id === id ? patch(e) : e));
+    if (time.value > duration.value) time.value = duration.value;
+  });
 }
 
 export function setThrow(patch: Partial<ThrowInput>): void {
@@ -119,7 +126,7 @@ export function addFlight(from?: SharedFlight): boolean {
   if (entries.value.length >= MAX_FLIGHTS) return false;
   const base = from ?? activeRun.value.entry;
   const entry: Entry = {
-    name: from ? from.name : `Throw ${entries.value.length + 1}`,
+    name: from ? from.name : `Throw ${freeSlot(entries.value) + 1}`,
     discId: base.discId,
     throw: { ...base.throw },
     air: { ...base.air },
@@ -182,13 +189,54 @@ export function openHash(hash: string): boolean {
   const d = decode(hash);
   if (!d) return false;
   view.value = "simulator";
+  try {
+    // the link must not win again after a reload, when the visitor has changed something
+    history.replaceState(null, "", location.pathname + location.search);
+  } catch {
+    // some embedded frames refuse history changes
+  }
+  if (d.flights.length === 0) {
+    // nothing readable: keep what is there and only explain
+    if (entries.value.length === 0)
+      load(readStorage(BACKUP_KEY) ?? readStorage() ?? { flights: [], units: d.units, problems: [] });
+    notices.value = [...new Set(d.problems)];
+    return true;
+  }
+  const own = readStorage(BACKUP_KEY) ?? readStorage();
+  if (own) {
+    mine.value = own;
+    write(BACKUP_KEY, JSON.stringify({ units: own.units, flights: own.flights }));
+  }
   load(d);
   return true;
 }
 
-function readStorage(): Decoded | null {
+function write(key: string, text: string | null): void {
   try {
-    const text = localStorage.getItem(STORAGE_KEY);
+    if (text === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, text);
+  } catch {
+    // private mode or blocked storage: the app works, it just does not remember
+  }
+}
+
+/** Leaves the shared throws and brings the visitor's own back. */
+export function backToMine(): void {
+  const own = mine.value;
+  if (!own) return;
+  mine.value = null;
+  load({ ...own, problems: [] });
+  write(BACKUP_KEY, null);
+}
+/** Keeps the shared throws in place of the visitor's own. */
+export function keepShared(): void {
+  mine.value = null;
+  write(BACKUP_KEY, null);
+}
+
+function readStorage(key = STORAGE_KEY): Decoded | null {
+  try {
+    const text = localStorage.getItem(key);
     if (!text) return null;
     const raw = JSON.parse(text) as { units?: unknown; flights?: unknown };
     if (!Array.isArray(raw.flights) || raw.flights.length === 0) return null;
@@ -206,6 +254,7 @@ export function start(): void {
     const saved = readStorage();
     if (saved) load(saved);
     else replaceAll([]);
+    mine.value = readStorage(BACKUP_KEY);
   }
   addEventListener("hashchange", () => {
     if (location.hash === "" || location.hash === "#") view.value = "simulator";
@@ -213,11 +262,7 @@ export function start(): void {
   });
   effect(() => {
     const text = JSON.stringify(snapshot());
-    try {
-      localStorage.setItem(STORAGE_KEY, text);
-    } catch {
-      // private mode or blocked storage: the app works, it just does not remember
-    }
+    write(STORAGE_KEY, text);
   });
 }
 
@@ -227,7 +272,7 @@ if (typeof requestAnimationFrame !== "undefined") {
     if (!playing.value) return;
     let last = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
-      const t = time.peek() + ((now - last) / 1000) * rate.peek();
+      const t = time.peek() + Math.min(0.1, (now - last) / 1000) * rate.peek();
       last = now;
       if (t >= duration.peek()) {
         batch(() => {

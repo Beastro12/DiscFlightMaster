@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { simulate } from "../../src/physics";
 import { DISCS } from "../../src/data/discs";
+import { simulate } from "../../src/physics";
 import { decode, encode, type Shared } from "../../src/state/codec";
 import { AIR_FIELDS, DEFAULT_AIR, DEFAULT_THROW, THROW_FIELDS } from "../../src/state/fields";
 import { sampleAt } from "../../src/state/sampling";

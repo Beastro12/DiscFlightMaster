@@ -1,95 +1,263 @@
 import {
   BackSide,
+  BufferAttribute,
   type BufferGeometry,
+  CanvasTexture,
+  Color,
   DoubleSide,
   Group,
   LatheGeometry,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  MeshPhysicalMaterial,
+  SRGBColorSpace,
   Vector2,
 } from "three";
+import { makeCanvas } from "./environment";
 
 export const DISC_DIAMETER = 0.211;
 export const DISC_HEIGHT = 0.014;
 
 const R = DISC_DIAMETER / 2;
 const H = DISC_HEIGHT / 2;
+/** where the flight plate meets the 2.2 cm wide rim */
+const PLATE = R - 0.022;
+const NOSE = -0.0012;
 
-/** Half a cross-section of a distance driver: low dome, sharp nose, 2.2 cm wide rim, hollow below. */
-const PROFILE: readonly (readonly [number, number])[] = [
-  [0, H],
-  [0.045, H - 0.0002],
-  [0.075, H - 0.0009],
-  [0.0845, H - 0.0022],
-  [0.095, H - 0.0048],
-  [0.102, H - 0.0072],
-  [R, H - 0.0094],
-  [0.1042, H - 0.0109],
-  [0.099, H - 0.0127],
-  [0.093, -H],
-  [0.0852, -H],
-  [0.0836, -H + 0.0025],
-  [0.0834, H - 0.0035],
-  [0.0745, H - 0.0026],
-  [0, H - 0.0018],
-];
+type Ring = readonly [r: number, h: number, shade: number];
 
-/** The lathe turns around y. The disc normal has to be +z. */
-function lathe(points: readonly (readonly [number, number])[], segments: number, from: number, arc: number) {
-  return new LatheGeometry(
-    // bottom to top, so that the faces point outwards
-    points.map(([r, h]) => new Vector2(r, h)).reverse(),
-    segments,
-    from,
-    arc,
-  ).rotateX(Math.PI / 2);
+/** Top of the disc at radius r: an almost flat plate that rolls over into the sloping rim. */
+function top(r: number): number {
+  const shoulder = H - 0.0013;
+  if (r <= PLATE) return H - 0.0013 * (r / PLATE) ** 3;
+  const s = (r - PLATE) / (R - 0.0012 - PLATE);
+  return shoulder - (shoulder - NOSE - 0.0011) * (0.35 * s + 0.65 * s ** 2.2);
 }
 
-/** Slightly larger copy of part of the profile, so paint sits on top of the plastic. */
-const paint = (from: number, to: number) =>
-  PROFILE.slice(from, to).map(([r, h]) => [r * 1.004, h * 1.04 + 0.0001] as const);
+/** Half a cross-section, from the centre of the top round the nose to the centre underneath. */
+function profile(): Ring[] {
+  const out: Ring[] = [];
+  for (let i = 0; i <= 10; i++) out.push([(PLATE * i) / 10, top((PLATE * i) / 10), 1]);
+  for (let i = 1; i <= 12; i++) {
+    const r = PLATE + ((R - 0.0012 - PLATE) * i) / 12;
+    out.push([r, top(r), 0.84]);
+  }
+  // rounded nose, 1.2 mm radius
+  for (let i = 1; i <= 6; i++) {
+    const a = Math.PI / 2 - (i / 6) * Math.PI * 0.9;
+    out.push([R - 0.0012 + 0.0012 * Math.cos(a), NOSE + 0.0011 * Math.sin(a), 0.84]);
+  }
+  // hollow lower side of the rim, flat bottom, inner wall, underside of the plate
+  for (const [r, h] of [
+    [0.1012, -0.0036],
+    [0.0972, -0.0056],
+    [0.0935, -0.0067],
+    [0.0915, -H],
+    [0.0865, -H],
+    [0.0849, -0.0065],
+    [0.084, -0.0052],
+    [0.0836, 0.002],
+    [0.0826, 0.0034],
+    [0.08, 0.0038],
+    [0.05, 0.0046],
+    [0, 0.0049],
+  ] as const)
+    out.push([r, h, r > 0.0845 ? 0.8 : 0.62]);
+  return out;
+}
+
+/** The lathe turns around y. The disc normal has to be +z. */
+function lathe(rings: readonly Ring[], segments: number): LatheGeometry {
+  // bottom to top, so that the faces point outwards
+  const list = [...rings].reverse();
+  const g = new LatheGeometry(
+    list.map(([r, h]) => new Vector2(r, h)),
+    segments,
+  );
+  g.rotateX(Math.PI / 2);
+  const colors = new Float32Array(list.length * (segments + 1) * 3);
+  for (let s = 0; s <= segments; s++)
+    list.forEach(([, , shade], i) => {
+      colors.fill(shade, (s * list.length + i) * 3, (s * list.length + i) * 3 + 3);
+    });
+  g.setAttribute("color", new BufferAttribute(colors, 3));
+  return g;
+}
+
+/** The printed area: follows the top a hair above it, with the picture laid on flat from above. */
+function stampGeometry(): LatheGeometry {
+  const rings: Ring[] = [];
+  for (let i = 0; i <= 10; i++) rings.push([(STAMP_R * i) / 10, top((STAMP_R * i) / 10) + 0.00015, 1]);
+  const g = lathe(rings, 48);
+  const p = g.getAttribute("position");
+  const uv = g.getAttribute("uv");
+  for (let i = 0; i < p.count; i++)
+    uv.setXY(i, 0.5 + p.getX(i) / (2 * STAMP_R), 0.5 + p.getY(i) / (2 * STAMP_R));
+  return g;
+}
+const STAMP_R = 0.079;
 
 export interface DiscGeometry {
   body: BufferGeometry;
-  mark: BufferGeometry;
+  stamp: BufferGeometry;
   shell: BufferGeometry;
 }
 
 export function discGeometry(): DiscGeometry {
+  const rings = profile();
   return {
-    body: lathe(PROFILE, 56, 0, Math.PI * 2),
-    // one wide mark across the rim shows the spin
-    mark: lathe([[0.05, H + 0.0003], ...paint(2, 10)], 6, -0.3, 0.6),
-    shell: lathe([...PROFILE.slice(0, 10), [0, -H]], 40, 0, Math.PI * 2),
+    body: lathe(rings, 96),
+    stamp: stampGeometry(),
+    shell: lathe([...rings.slice(0, 32), [0, -H, 1]], 48),
   };
 }
 
-export interface DiscModel {
-  group: Group;
-  /** White shell just outside the disc. Only its far side is drawn, which leaves an outline around the disc. */
-  shell: Mesh;
+const STAMP_PX = 512;
+
+/** Hot stamp: the throw's number between two uneven wings, so every turn of the disc can be seen. */
+function stamp(text: string): HTMLCanvasElement {
+  const [canvas, ctx] = makeCanvas(STAMP_PX, STAMP_PX);
+  ctx.translate(STAMP_PX / 2, STAMP_PX / 2);
+  ctx.strokeStyle = "#fff";
+  ctx.fillStyle = "#fff";
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.arc(0, 0, 240, 0, 2 * Math.PI);
+  ctx.stroke();
+  for (const [from, to, outer, inner] of [
+    [-0.75, 1.05, 218, 150],
+    [2.55, 3.95, 204, 164],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(0, 0, outer, from, to);
+    ctx.arc(
+      14 * Math.cos((from + to) / 2),
+      14 * Math.sin((from + to) / 2),
+      inner,
+      to - 0.35,
+      from + 0.12,
+      true,
+    );
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.font = '700 210px "Barlow Condensed", "Arial Narrow", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 0, 10);
+  return canvas;
 }
 
-export function discModel(geometry: DiscGeometry, color: string): DiscModel {
+/** The stamp as an eye or a camera sees it while the disc turns through `angle` during one exposure. */
+function smear(source: HTMLCanvasElement, angle: number, copies: number): HTMLCanvasElement {
+  const [canvas, ctx] = makeCanvas(STAMP_PX, STAMP_PX);
+  const image = ctx.createImageData(STAMP_PX, STAMP_PX);
+  const sum = new Float32Array(STAMP_PX * STAMP_PX);
+  const [layer, draw] = makeCanvas(STAMP_PX, STAMP_PX);
+  for (let i = 0; i < copies; i++) {
+    draw.setTransform(1, 0, 0, 1, 0, 0);
+    draw.clearRect(0, 0, STAMP_PX, STAMP_PX);
+    draw.translate(STAMP_PX / 2, STAMP_PX / 2);
+    draw.rotate(((i + 0.5) / copies - 0.5) * angle);
+    draw.drawImage(source, -STAMP_PX / 2, -STAMP_PX / 2);
+    const { data } = draw.getImageData(0, 0, STAMP_PX, STAMP_PX);
+    for (let k = 0; k < sum.length; k++) sum[k]! += data[k * 4 + 3]!;
+  }
+  layer.width = 0;
+  sum.forEach((a, k) => {
+    image.data.fill(255, k * 4, k * 4 + 3);
+    image.data[k * 4 + 3] = a / copies;
+  });
+  ctx.putImageData(image, 0, 0);
+  return canvas;
+}
+
+const DEG = Math.PI / 180;
+const SOFT = 28 * DEG;
+/** sharp, softly smeared and fully smeared stamp, made once per number */
+const stamps = new Map<string, HTMLCanvasElement[]>();
+function stampSet(text: string): HTMLCanvasElement[] {
+  let set = stamps.get(text);
+  if (!set) {
+    const sharp = stamp(text);
+    set = [sharp, smear(sharp, SOFT, 14), smear(sharp, 2 * Math.PI, 72)];
+    stamps.set(text, set);
+  }
+  return set;
+}
+/** After the web font has arrived the stamps have to be drawn again. */
+export const forgetStamps = (): void => stamps.clear();
+
+export interface DiscModel {
+  group: Group;
+  /** Thin light edge that keeps a far, tiny disc visible. Not used close by. */
+  shell: Mesh<BufferGeometry, MeshBasicMaterial>;
+  /** Chooses the mix of stamps for the angle the disc turns through in one picture. */
+  setSmear(angle: number): void;
+  dispose(): void;
+}
+
+export function discModel(geometry: DiscGeometry, color: string, text: string): DiscModel {
   const group = new Group();
-  const body = new MeshLambertMaterial({
+  // premium plastic: coloured body under a glossy skin
+  const plastic = new MeshPhysicalMaterial({
     color,
-    emissive: color,
-    emissiveIntensity: 0.35,
+    vertexColors: true,
+    roughness: 0.42,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.16,
     side: DoubleSide,
     fog: false,
     transparent: true,
   });
-  const white = new MeshLambertMaterial({
-    color: "#ffffff",
-    emissive: "#8a8a8a",
-    side: DoubleSide,
-    fog: false,
-    transparent: true,
+  const body = new Mesh(geometry.body, plastic);
+  const edge = new MeshBasicMaterial({ color: "#ffffff", side: BackSide, fog: false, transparent: true });
+  const shell = new Mesh(geometry.shell, edge);
+  group.add(shell, body);
+
+  const foil = new Color("#f4f7f5");
+  const prints = stampSet(text).map((canvas) => {
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 8;
+    const print = new Mesh(
+      geometry.stamp,
+      new MeshPhysicalMaterial({
+        color: foil,
+        map,
+        roughness: 0.3,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.16,
+        fog: false,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    print.name = "print";
+    group.add(print);
+    return print;
   });
-  const outline = new MeshBasicMaterial({ color: "#ffffff", side: BackSide, fog: false, transparent: true });
-  const shell = new Mesh(geometry.shell, outline);
-  group.add(shell, new Mesh(geometry.body, body), new Mesh(geometry.mark, white));
-  return { group, shell };
+
+  return {
+    group,
+    shell,
+    setSmear(angle) {
+      const a = angle / DEG;
+      const soft = Math.min(1, a / 16);
+      const full = Math.min(1, Math.max(0, (a - 18) / 30));
+      [1 - soft, soft * (1 - full), full].forEach((w, i) => {
+        const print = prints[i]!;
+        print.visible = w > 0.01;
+        print.material.opacity = w * 0.95;
+      });
+    },
+    dispose() {
+      plastic.dispose();
+      edge.dispose();
+      for (const p of prints) {
+        p.material.map?.dispose();
+        p.material.dispose();
+      }
+    },
+  };
 }

@@ -106,7 +106,8 @@ test("works from the keyboard", async ({ page }) => {
   await page.keyboard.press("ArrowUp");
   await expect(number(page, "Hyzer")).toHaveValue("1");
   // typing digits in a box must not switch throws or play
-  await number(page, "Spin").fill("1200");
+  await number(page, "Spin").focus();
+  await page.keyboard.type("1200");
   await expect(clock(page)).toHaveAttribute("aria-valuetext", /0\.1 seconds/);
 });
 
@@ -145,4 +146,34 @@ test("wobble changes the flight", async ({ page }) => {
   const before = await carry(page).innerText();
   await set(page, "Wobble", "10");
   await expect(carry(page)).not.toHaveText(before);
+});
+
+test("opening a link keeps the visitor's own throws", async ({ page }) => {
+  await set(page, "Hyzer", "33");
+  const own = await page.locator(".sign tbody").innerText();
+  await page.goto("about:blank");
+  await page.goto("./#v=1&u=m&f=Friend~destroyer~BR~26~1100~9~0~0~0~1~0~0~0~15");
+  await expect(page.getByRole("textbox", { name: "Name of this throw" })).toHaveValue("Friend");
+  // a change made after opening a link survives a reload
+  await set(page, "Hyzer", "12");
+  await page.reload();
+  await expect(number(page, "Hyzer")).toHaveValue("12");
+  await page.getByRole("button", { name: "Back to my throws" }).click();
+  expect(await page.locator(".sign tbody").innerText()).toBe(own);
+});
+
+test("an unreadable link leaves the throws alone", async ({ page }) => {
+  await set(page, "Hyzer", "33");
+  await page.goto("about:blank");
+  await page.goto("./#v=2&f=x");
+  await expect(page.getByRole("status")).toContainText("different version");
+  await expect(number(page, "Hyzer")).toHaveValue("33");
+});
+
+test("numbers with a thousands separator are read, others are refused in words", async ({ page }) => {
+  await set(page, "Spin", "1,200");
+  await expect(number(page, "Spin")).toHaveValue("1200");
+  await set(page, "Spin", "fast");
+  await expect(page.getByText("That is not a number")).toBeVisible();
+  await expect(number(page, "Spin")).toHaveValue("1200");
 });

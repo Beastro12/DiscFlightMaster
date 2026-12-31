@@ -1,7 +1,7 @@
 import { useMemo } from "preact/hooks";
-import { type Disc, simulate } from "../../physics";
 import { destroyer, wraith } from "../../data/discs";
 import { flyPublishedThrow, PUBLISHED } from "../../data/validation";
+import { type Disc, simulate } from "../../physics";
 import { DEFAULT_AIR, DEFAULT_THROW } from "../../state/fields";
 import { units } from "../../state/store";
 import { show } from "../../state/units";
@@ -63,10 +63,10 @@ export function Verdict() {
         <div>
           <dt>The Destroyer’s stability shift</dt>
           <dd>
-            <strong>{backed ? "Fits the throws" : "Not supported"}</strong>
+            <strong>{backed ? "Fits the throws" : "Not tested yet"}</strong>
             {backed
               ? "With the Destroyer settings the model follows the same throws more closely than without."
-              : `With the Destroyer settings the same throws land ${rangeText(r.shifted.percent)}. So the measured throws do not back the shift that makes the Destroyer more stable. It comes from the target alone.`}
+              : `With the Destroyer settings the same throws land ${rangeText(r.shifted.percent)}. So the shift would be wrong for a Wraith, and Wraith throws cannot prove it for a Destroyer. It comes from the target alone.`}
           </dd>
         </div>
       </dl>

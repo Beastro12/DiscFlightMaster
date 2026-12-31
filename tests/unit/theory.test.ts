@@ -10,7 +10,9 @@ describe("engine against theory", () => {
     const h = 1;
     const vz = v * Math.sin(a);
     const T = (vz + Math.sqrt(vz * vz + 2 * 9.81 * h)) / 9.81;
-    const f = fly(noAero(destroyer), { speedMs: v, launchDeg: 15, heightM: h });
+    // a point, so that the edge does not touch early
+    const point = { ...noAero(destroyer), diameterM: 1e-9, heightM: 0 };
+    const f = fly(point, { speedMs: v, launchDeg: 15, heightM: h });
     expect(f.summary.airTimeS).toBeCloseTo(T, 4);
     expect(f.summary.carryM).toBeCloseTo(v * Math.cos(a) * T, 3);
   });

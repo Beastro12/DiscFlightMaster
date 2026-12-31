@@ -17,7 +17,7 @@
     "cdScale": 1,
     "clScale": 1
   },
-  "pitchDamping": -0.35,
+  "pitchDamping": -0.21,
   "spinDecay": -1.9e-05,
   "spinRoll": 0,
   "sources": {
@@ -51,15 +51,15 @@
     },
     "pitchDamping": {
       "tag": "INF",
-      "text": "Own strip-theory estimate: pitch damping about -CLalpha/8 = -0.31 per (w d / 2V). -0.35 used."
+      "text": "Calculated with an unsteady vortex lattice for a thin circular wing at the wobble frequency (scripts/wobble_damping.py). Not measured on a golf disc."
     },
     "spinDecay": {
       "tag": "INF",
       "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad."
     },
     "spinRoll": {
-      "tag": "INF",
-      "text": "Set to 0. Kamaruddin measured about 0 without spin; no driver data found with spin."
+      "tag": "UNV",
+      "text": "Not known yet, set to 0. Being calculated, see docs/CALCULATIONS.md"
     }
   }
 }

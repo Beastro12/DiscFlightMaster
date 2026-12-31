@@ -1,5 +1,5 @@
-import { activeRun, duration, playing, rate, seek, time, togglePlay, units } from "../state/store";
 import { sampleAt } from "../state/sampling";
+import { activeRun, duration, playing, rate, seek, time, togglePlay, units } from "../state/store";
 import { show } from "../state/units";
 import { Segmented } from "./Segmented";
 

@@ -9,7 +9,7 @@ const DEG = Math.PI / 180;
 const EYE = new Vector3(-24, 0, 7.5);
 /** seconds for a camera move to cover about two thirds of the way */
 const EASE_S = 0.28;
-const MIN_HEIGHT = 0.6;
+const MIN_HEIGHT = 0.5;
 /** room for the camera buttons above the highest flight, css pixels */
 const HEADROOM_PX = 68;
 
@@ -18,8 +18,10 @@ interface Pose {
   target: Vector3;
   /** vertical, degrees */
   fov: number;
+  /** lean to the side, radians */
+  roll: number;
 }
-const pose = (): Pose => ({ position: new Vector3(), target: new Vector3(), fov: 45 });
+const pose = (): Pose => ({ position: new Vector3(), target: new Vector3(), fov: 45, roll: 0 });
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
@@ -48,7 +50,7 @@ export class CameraRig {
     this.orbitCamera.up.set(0, 0, 1); // read once by OrbitControls, so it has to be set first
     this.orbit = new OrbitControls(this.orbitCamera, canvas);
     this.orbit.screenSpacePanning = false;
-    this.orbit.minDistance = 2;
+    this.orbit.minDistance = 0.6;
     this.orbit.maxDistance = 320;
     this.orbit.maxPolarAngle = 88 * DEG;
     this.orbit.disconnect();
@@ -81,6 +83,7 @@ export class CameraRig {
     this.offset.position.copy(this.now.position);
     this.offset.target.copy(this.now.target);
     this.offset.fov = this.now.fov;
+    this.offset.roll = this.now.roll;
     this.reanchor = true;
   }
   private reanchor = false;
@@ -119,6 +122,7 @@ export class CameraRig {
 
   /** Sets the camera for this moment. Returns true while a move is still running. */
   update(active: Run, time: number, dt: number, smooth: boolean): boolean {
+    this.want.roll = 0;
     if (this.mode === "tee") this.teePose(active.flight, time);
     else if (this.mode === "follow") this.followPose(active.flight, time);
     else {
@@ -131,6 +135,7 @@ export class CameraRig {
       this.offset.position.sub(this.want.position);
       this.offset.target.sub(this.want.target);
       this.offset.fov -= this.want.fov;
+      this.offset.roll -= this.want.roll;
       this.reanchor = false;
     }
     if (!smooth || !this.started) this.easing = false;
@@ -139,6 +144,7 @@ export class CameraRig {
       this.offset.position.multiplyScalar(keep);
       this.offset.target.multiplyScalar(keep);
       this.offset.fov *= keep;
+      this.offset.roll *= keep;
       this.easing =
         this.offset.position.length() + this.offset.target.length() > 0.02 ||
         Math.abs(this.offset.fov) > 0.02;
@@ -149,16 +155,19 @@ export class CameraRig {
     now.position.copy(want.position);
     now.target.copy(want.target);
     now.fov = want.fov;
+    now.roll = want.roll;
     if (this.easing) {
       now.position.add(offset.position);
       now.target.add(offset.target);
       now.fov += offset.fov;
+      now.roll += offset.roll;
     }
     now.position.z = Math.max(MIN_HEIGHT, now.position.z);
 
     this.camera.position.copy(now.position);
     this.camera.fov = now.fov;
     this.camera.lookAt(now.target);
+    this.camera.rotateZ(now.roll);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     return this.easing;
@@ -182,12 +191,44 @@ export class CameraRig {
     this.want.fov = fov;
   }
 
+  /**
+   * Chase camera. It follows an evened-out path, not the disc itself, so the disc moves a little in the picture
+   * the way it does when a person films it. Further back and wider at speed, closer as the disc slows.
+   */
   private followPose(flight: Flight, time: number): void {
     const s = sampleAt(flight, time);
     const [hx, hy] = heading(flight, time);
-    this.want.position.set(s.x - hx * 6.5, s.y - hy * 6.5, s.z + 1.9);
-    this.want.target.set(s.x + hx * 5, s.y + hy * 5, s.z + 0.1);
-    this.want.fov = 46;
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    let speed = 0;
+    let bank = 0;
+    let weight = 0;
+    for (let i = -6; i <= 6; i++) {
+      const w = Math.cos((i / 7) * (Math.PI / 2)) ** 2;
+      const q = sampleAt(flight, time + i * 0.055);
+      // where the disc would be now if it had moved evenly
+      x += w * q.x;
+      y += w * q.y;
+      z += w * q.z;
+      speed += w * q.speed;
+      bank += w * (q.nx * -hy + q.ny * hx);
+      weight += w;
+    }
+    x /= weight;
+    y /= weight;
+    z /= weight;
+    speed /= weight;
+    bank /= weight;
+    // along the track the window would shorten near the ends of the flight, so keep the true distance there
+    const along = (s.x - x) * hx + (s.y - y) * hy;
+    x += along * hx;
+    y += along * hy;
+    const back = 1.6 + speed * 0.036;
+    this.want.position.set(x - hx * back, y - hy * back, z + 0.85 + speed * 0.012);
+    this.want.target.set(x + hx * 5, y + hy * 5, z - 0.55);
+    this.want.fov = 44 + speed * 0.45;
+    this.want.roll = bank * 0.1;
   }
 
   private startOrbit(flight: Flight): void {
@@ -211,8 +252,9 @@ export class CameraRig {
 function heading(flight: Flight, time: number): [number, number] {
   const { samples } = flight;
   const last = samples[samples.length - 1]!;
-  const t = clamp(time, 0, last.t);
-  const b = sampleAt(flight, Math.min(last.t, t + 0.4));
+  // a disc rolling out in a curl would swing the camera round, so the direction stays as it was at landing
+  const t = clamp(time, 0, samples[flight.landIndex]!.t);
+  const b = sampleAt(flight, Math.min(last.t, t + 0.45));
   for (const back of [0.6, 2, last.t]) {
     const a = sampleAt(flight, Math.max(0, t - back));
     const dx = b.x - a.x;

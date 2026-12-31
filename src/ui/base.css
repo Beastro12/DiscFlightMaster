@@ -187,6 +187,14 @@ button.primary:hover {
   padding: 8px 20px;
   background: var(--disc);
 }
+.notices p {
+  margin: 0;
+}
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .notices ul {
   margin: 0;
   padding-left: 18px;
@@ -353,6 +361,9 @@ legend {
 .number input[type="range"] {
   grid-column: 1 / -1;
 }
+.popover :focus-visible {
+  outline-color: var(--focus) !important;
+}
 .hint {
   display: block;
   color: var(--muted);
@@ -503,6 +514,9 @@ input[type="range"] {
     grid-template-areas: "stage" "controls" "results";
     grid-template-rows: none;
   }
+  html {
+    scroll-padding-top: calc(max(220px, 38vh) + 120px);
+  }
   .stage {
     position: sticky;
     top: 0;
@@ -560,4 +574,19 @@ input[type="range"] {
     transition: none !important;
     animation: none !important;
   }
+}
+
+.foot {
+  padding: 16px 20px 28px;
+  background: var(--sign-deep);
+  color: #fff;
+  font-size: 15px;
+}
+.foot p {
+  margin: 0 0 4px;
+}
+.foot a {
+  display: inline-block;
+  padding: 6px 10px;
+  color: #fff;
 }

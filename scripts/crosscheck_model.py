@@ -54,8 +54,9 @@ def fly(disc, aero, c, dt=5e-4):
         k1 = rhs(s); k2 = rhs(s + dt / 2 * k1); k3 = rhs(s + dt / 2 * k2); k4 = rhs(s + dt * k3)
         nxt = s + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
         nxt[6:9] = unit(nxt[6:9])
-        if nxt[2] <= 0:
-            f = s[2] / (s[2] - nxt[2])
+        gap = lambda q: q[2] - dia / 2 * np.sqrt(max(0, 1 - q[8] ** 2)) - disc["heightM"] / 2 * abs(q[8])
+        if gap(nxt) <= 0:
+            f = gap(s) / (gap(s) - gap(nxt))
             end = s + f * (nxt - s)
             return dict(x=end[0], y=end[1], airTimeS=t + f * dt, apexM=apex, maxRightM=max(0, -lo), spin=end[12])
         s, t = nxt, t + dt

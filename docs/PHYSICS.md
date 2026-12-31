@@ -40,7 +40,7 @@ RK4 with a fixed 1 ms step. The table lookups are linear.
 | Moment shift | +0.012 | INF, see calibration |
 | Mass, diameter, height | 175 g, 21.1 cm, 1.4 cm | VER, PDGA listing |
 | Iz/m, It/m | 7.465e-3, 3.755e-3 m² | VER for the Wraith; own Destroyer estimate brackets it (INF) |
-| Cmq | −0.35 | INF, strip theory gives about −CLα/8 = −0.31 |
+| Cmq | −0.21 | INF, calculated: unsteady vortex lattice for a thin circular wing at the wobble frequency, `scripts/wobble_damping.py`. Its steady lift slope is 1.85 against the exact 1.79 |
 | Cnr | −1.9e-5 s/rad | INF, skin friction gives −1.1 to −2.8e-5 |
 | Side force, roll from spin | 0 | About 0 without spin (VER, Kamaruddin). No driver data with spin |
 
@@ -77,7 +77,7 @@ Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precessi
 ## Known weak spots
 1. **High speed.** Thrown flat at 65 mph or more the disc turns over and does not come back. Real drivers do turn more with speed, but where it happens here is not verified.
 2. **Speed to distance.** The model gains about 10-15 ft per mph between 55 and 70 mph. A second-hand report of a radar study says about 7 (UNV).
-3. **Skip.** Every constant in `src/physics/ground.ts` is an assumption. No published data was found. The final slide also includes air drag. Fast, low throws still slide a long way (tens of metres), which is unverified.
-4. **Wobble.** The damping rate is an estimate. In the model wobble mainly costs speed early and reduces fade; it hardly changes distance.
-5. **Wind** is the same at every height.
-6. **No roll** on the ground, and no humidity.
+3. **Ground.** Tipping, skipping, rolling and spin loss follow from a rigid-body collision at the edge. The bounce, friction and rolling resistance of grass in `src/physics/ground.ts` are assumptions; no data was found.
+4. **Wobble.** Damping is calculated for a thin disc, not measured on a golf disc. The start direction of the wobble is fixed and shifts the landing by a few metres.
+5. **Spin.** Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. This is the largest known gap and is being calculated, see [CALCULATIONS.md](CALCULATIONS.md).
+6. **Humidity** is ignored (about 1 ft).

@@ -1,7 +1,7 @@
 import { effect } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Run } from "../state/store";
-import { activeRun, type CameraMode, camera, time, units, visibleRuns } from "../state/store";
+import { activeRun, type CameraMode, camera, playing, rate, time, units, visibleRuns } from "../state/store";
 import { show, showSide, type Units } from "../state/units";
 import { Segmented } from "../ui/Segmented";
 import { FieldScene } from "./FieldScene";
@@ -69,6 +69,20 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   let last = 0;
   let lost = false;
 
+  // When the device cannot keep up, draw fewer pixels: smooth motion matters more than a sharp still.
+  const full = Math.min(devicePixelRatio, small ? 1.5 : 2);
+  let ratio = full;
+  let slow = 0;
+  const watchSpeed = (gap: number) => {
+    if (!playing.peek() || gap > 250) return;
+    slow = gap > 24 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow < 12 || ratio <= 0.8) return;
+    slow = 0;
+    ratio = Math.max(0.8, ratio * 0.75);
+    scene.resize(canvas.clientWidth, canvas.clientHeight, ratio);
+  };
+  let drawn = 0;
+
   const request = () => {
     if (!frame && !lost) frame = requestAnimationFrame(draw);
   };
@@ -76,6 +90,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
 
   function draw(now: number): void {
     frame = 0;
+    watchSpeed(now - drawn);
+    drawn = now;
     // after a pause the first step must not jump, so a missing or old timestamp counts as one normal frame
     const dt = last && now - last < 250 ? (now - last) / 1000 : 1 / 60;
     const moving = scene.render(
@@ -85,6 +101,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
         units: units.peek(),
         mode: camera.peek(),
         time: time.peek(),
+        // a film camera keeps the shutter open for about half of each picture
+        exposure: playing.peek() ? rate.peek() * 0.01 : 0,
       },
       dt,
       !calm.matches,
@@ -96,7 +114,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   const size = new ResizeObserver(() => {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    scene.resize(clientWidth, clientHeight, Math.min(devicePixelRatio, small ? 1.5 : 2));
+    scene.resize(clientWidth, clientHeight, ratio);
     // resizing clears the canvas, so draw in the same frame to avoid a flash
     cancelAnimationFrame(frame);
     draw(performance.now());
@@ -104,7 +122,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   size.observe(canvas);
 
   const stop = effect(() => {
-    void [visibleRuns.value, activeRun.value, units.value, camera.value, time.value];
+    void [visibleRuns.value, activeRun.value, units.value, camera.value, time.value, playing.value];
     request();
   });
 

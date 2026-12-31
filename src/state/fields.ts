@@ -91,7 +91,7 @@ export const AIR_FIELDS = [
   {
     key: "windMs",
     label: "Wind speed",
-    hint: "Same at every height",
+    hint: "At 2 m. Weaker near the ground, stronger above",
     kind: "speed",
     min: 0,
     max: 20,

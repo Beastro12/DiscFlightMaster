@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { destroyer, wraith } from "../../src/data/discs";
+import { collide } from "../../src/physics/ground";
 import { CALM, FT, fly, MPH, REF } from "./helpers";
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -78,8 +79,10 @@ describe("trends", () => {
     const clean = fly(destroyer);
     const at = (t: number, x: typeof f) => x.samples.find((s) => s.t >= t)!;
     expect(f.samples[0]!.wobbleDeg).toBeCloseTo(10, 6);
-    expect(at(0.2, f).wobbleDeg).toBeLessThan(5);
-    expect(at(1, f).wobbleDeg).toBeLessThan(1);
+    expect(at(0.15, f).wobbleDeg).toBeGreaterThan(3);
+    expect(at(1.5, f).wobbleDeg).toBeLessThan(1.5);
+    expect(f.summary.maxRightM).toBeGreaterThan(1.8 * clean.summary.maxRightM);
+    expect(fly(destroyer, { wobbleDeg: 20 }).summary.carryM).toBeLessThan(0.97 * clean.summary.carryM);
     expect(at(1, f).speed).toBeLessThan(at(1, clean).speed);
   });
 
@@ -113,36 +116,76 @@ describe("Destroyer calibration (design target, not a measurement)", () => {
   });
 });
 
-describe("skip", () => {
-  it("adds ground distance after the carry and comes to rest", () => {
-    const f = fly(destroyer, {}, CALM, { skip: true });
-    const air = fly(destroyer);
-    expect(f.summary.carryM).toBe(air.summary.carryM);
-    expect(f.summary.totalM).toBeGreaterThan(f.summary.carryM);
-    expect(f.summary.totalM - f.summary.carryM).toBeLessThan(25);
-    expect(f.contacts).toBeLessThanOrEqual(3);
-    const rest = f.samples[f.samples.length - 1]!;
-    expect(rest.speed).toBe(0);
-    expect(rest.z).toBe(0);
-    for (let i = 1; i < f.samples.length; i++)
-      expect(f.samples[i]!.t).toBeGreaterThanOrEqual(f.samples[i - 1]!.t);
-  });
-});
+describe("ground", () => {
+  const energy = (d: typeof destroyer, q: { speed: number; z: number; spin: number }) =>
+    d.massKg * (q.speed ** 2 / 2 + 9.81 * q.z) + (d.massKg * d.inertiaPerMass.axial * q.spin ** 2) / 2;
 
-describe("slide", () => {
-  it("slows down steadily and covers the distance its speed says", () => {
-    const f = fly(destroyer, { speedMs: 38, launchDeg: 1, noseDeg: -4, hyzerDeg: 25 }, CALM, { skip: true });
-    const s = f.samples;
-    let i = s.length - 1;
-    while (s[i - 1]!.z === 0 && s[i - 1]!.vz === 0) i--;
-    let path = 0;
-    for (let k = i + 1; k < s.length; k++) {
-      expect(s[k]!.speed).toBeLessThan(s[k - 1]!.speed);
-      path += ((s[k]!.speed + s[k - 1]!.speed) / 2) * (s[k]!.t - s[k - 1]!.t);
+  it("does not change the carry, adds ground distance and comes to rest", () => {
+    const f = fly(destroyer, {}, CALM, { skip: true });
+    expect(f.summary.carryM).toBeCloseTo(fly(destroyer).summary.carryM, 9);
+    expect(f.summary.totalM).toBeGreaterThan(f.summary.carryM);
+    expect(f.samples.at(-1)!.speed).toBe(0);
+    expect(f.samples.at(-1)!.nz).toBeCloseTo(1, 9);
+  });
+
+  it("an upside-down landing stays upside down", () => {
+    const f = fly(destroyer, { speedMs: 35.8, noseDeg: -5, hyzerDeg: -40 }, CALM, { skip: true });
+    expect(f.samples[f.landIndex]!.nz).toBeLessThan(0);
+    expect(f.samples.at(-1)!.nz).toBeCloseTo(-1, 9);
+  });
+
+  it("a contact never adds energy and pushes the disc up", () => {
+    const { massKg: m, inertiaPerMass: i, diameterM, heightM } = destroyer;
+    const body = { m, It: m * i.transverse, Iz: m * i.axial, radius: diameterM / 2, height: heightM };
+    const total = (s: Float64Array) =>
+      (m * (s[3]! ** 2 + s[4]! ** 2 + s[5]! ** 2) +
+        body.It * (s[9]! ** 2 + s[10]! ** 2 + s[11]! ** 2) +
+        body.Iz * s[12]! ** 2) /
+      2;
+    for (let k = 0; k < 400; k++) {
+      const r = (j: number) => Math.sin(k * 12.9898 + j * 78.233);
+      const tilt = Math.abs(r(1)) * 1.5;
+      const az = r(2) * 3;
+      const n = [Math.sin(tilt) * Math.cos(az), Math.sin(tilt) * Math.sin(az), Math.cos(tilt)];
+      const side = [-Math.sin(az), Math.cos(az), 0].map((v) => v * r(3) * 20);
+      const s = Float64Array.from([
+        0,
+        0,
+        0.1,
+        r(4) * 25,
+        r(5) * 25,
+        -Math.abs(r(6)) * 10,
+        ...n,
+        ...side,
+        r(7) * 150,
+        0,
+      ]);
+      const before = total(s);
+      const push = collide(s, body);
+      expect(push).toBeGreaterThanOrEqual(0);
+      expect(total(s)).toBeLessThanOrEqual(before + 1e-9);
     }
-    const drawn = Math.hypot(s[s.length - 1]!.x - s[i]!.x, s[s.length - 1]!.y - s[i]!.y);
-    expect(drawn).toBeGreaterThan(5);
-    expect(path / drawn).toBeCloseTo(1, 3);
+  });
+
+  it("every ordinary throw comes to rest", () => {
+    for (let k = 0; k < 60; k++) {
+      const r = (j: number) => Math.abs(Math.sin(k * 7.13 + j * 3.77));
+      const f = fly(
+        destroyer,
+        {
+          speedMs: 15 + 18 * r(1),
+          hyzerDeg: 60 * r(2) - 25,
+          launchDeg: 18 * r(3),
+          noseDeg: 8 * r(4) - 4,
+          spinRpm: 600 + 900 * r(5),
+        },
+        CALM,
+        { skip: true },
+      );
+      const end = f.samples.at(-1)!;
+      expect(end.speed).toBe(0);
+      expect(energy(destroyer, end)).toBeLessThan(energy(destroyer, f.samples[0]!));
+    }
   });
 });
 

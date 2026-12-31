@@ -5,7 +5,7 @@ export function installKeys(): void {
   addEventListener("keydown", (e) => {
     if (view.value !== "simulator" || e.ctrlKey || e.metaKey || e.altKey) return;
     const el = e.target instanceof HTMLElement ? e.target : null;
-    if (el?.closest("input, select, textarea, [contenteditable]")) return;
+    if (el?.closest("input, select, textarea, [contenteditable], [tabindex]")) return;
     const onButton = el?.closest("button, a, summary, canvas") != null;
     const move = (dt: number) => {
       playing.value = false;

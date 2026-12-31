@@ -1,9 +1,15 @@
 import { airDensity } from "./atmosphere";
-import { GROUND } from "./ground";
+import { clearance, collide } from "./ground";
 import type { AirInput, Disc, Flight, Sample, SimOptions, ThrowInput } from "./types";
 
 const DEG = Math.PI / 180;
 const RPM = (2 * Math.PI) / 60;
+
+/**
+ * Standard logarithmic wind over short grass (roughness 3 cm). The entered speed is the wind at 2 m, about where a
+ * hand-held meter is held.
+ */
+const OPEN_GRASS = { kind: "log", referenceHeightM: 2, roughnessM: 0.03 } as const;
 
 /** State vector layout: position 0-2, velocity 3-5, disc normal 6-8, transverse rate 9-11, spin 12, rim phase 13. */
 const N = 14;
@@ -22,12 +28,12 @@ export function throwSide(t: Pick<ThrowInput, "throwType" | "hand">): 1 | -1 {
  * See docs/PHYSICS.md for the equations and their sources.
  */
 export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: SimOptions = {}): Flight {
-  const dt = options.dt ?? 1e-3;
-  const every = options.sampleEvery ?? 4;
+  const dt = options.dt ?? (input.spinRpm > 1400 ? 5e-4 : 1e-3); // a fast wobble needs finer steps
+  const every = options.sampleEvery ?? Math.round(4e-3 / dt);
   const maxSteps = Math.round((options.maxTimeS ?? 30) / dt);
   const g = options.gravity ?? 9.81;
   const skip = options.skip ?? true;
-  const profile = options.windProfile ?? { kind: "uniform" };
+  const profile = options.windProfile ?? OPEN_GRASS;
 
   const side = throwSide(input);
   const m = disc.massKg;
@@ -181,45 +187,52 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     };
   }
 
+  const radius = d / 2;
+  const body = { m, It, Iz, radius, height: disc.heightM };
+  const gap = (q: State) => clearance(q[2]!, q[8]!, radius, disc.heightM);
+
   let state = release(input, side, Iz / It);
   let t = 0;
   const samples: Sample[] = [sampleOf(state, 0)];
   let landIndex = -1;
   let contacts = 0;
+  let lastTouch = Number.NEGATIVE_INFINITY;
 
-  // --- flight, with up to maxContacts skips ---
-  let sliding = false;
   for (let i = 1; i <= maxSteps; i++) {
-    const next = step(state);
-    if (next[2]! <= 0) {
-      const drop = state[2]! - next[2]!;
-      const part = drop > 0 ? state[2]! / drop : 0;
+    let next = step(state);
+    if (landIndex < 0 && gap(next) <= 0) {
+      // first touch: find the moment inside this step
+      const before = gap(state);
+      const part = before > 0 ? before / (before - gap(next)) : 0;
       const hit = step(state, part * dt); // a real partial step: a straight blend would distort the wobble
-      hit[2] = 0;
-      const tHit = t + part * dt;
-      contacts++;
-      samples.push(sampleOf(hit, tHit));
-      if (landIndex < 0) landIndex = samples.length - 1;
+      samples.push(sampleOf(hit, t + part * dt));
+      landIndex = samples.length - 1;
+      contacts = 1;
       if (!skip) break;
-      const rebound = bounce(hit);
-      state = hit;
-      t = tHit;
-      if (contacts >= GROUND.maxContacts || rebound < GROUND.minRebound) {
-        sliding = true;
-        break;
-      }
+      lastTouch = t;
+      next = hit;
+      collide(next, body);
+      normalise(next);
+      state = next;
+      t += part * dt;
       continue;
+    }
+    const low = gap(next);
+    if (landIndex >= 0 && low <= 0) {
+      if (collide(next, body) > 0) {
+        if (t - lastTouch > 0.05) contacts++;
+        lastTouch = t;
+      }
+      next[2] = next[2]! - low;
+      normalise(next);
     }
     state = next;
     t += dt;
     if (i % every === 0) samples.push(sampleOf(state, t));
-  }
-
-  if (sliding) {
-    const i = segment(tableA, 0);
-    const f = (0 - tableA[i]!) / (tableA[i + 1]! - tableA[i]!);
-    const cd0 = (tableD[i]! + f * (tableD[i + 1]! - tableD[i]!)) * cdScale;
-    slide(state, t, g, (rho * area * cd0) / (2 * m), dt * every, samples);
+    if (landIndex >= 0 && settled(state)) {
+      rest(state, t, disc.heightM / 2, dt * every, samples);
+      break;
+    }
   }
 
   const landed = landIndex >= 0;
@@ -286,67 +299,38 @@ function segment(table: number[], a: number): number {
   return lo;
 }
 
-/** Ground contact: changes the state in place and returns the upward speed after it. */
-function bounce(s: State): number {
-  const down = Math.max(0, -s[5]!);
-  const up = GROUND.restitution * down;
-  const flat = Math.hypot(s[3]!, s[4]!);
-  const keep = flat > 0 ? Math.max(0, 1 - (GROUND.bounceFriction * (down + up)) / flat) : 0;
-  s[3] = s[3]! * keep;
-  s[4] = s[4]! * keep;
-  s[5] = up;
-  s[6] = s[6]! * (1 - GROUND.flatten);
-  s[7] = s[7]! * (1 - GROUND.flatten);
-  s[8] = s[8]! * (1 - GROUND.flatten) + GROUND.flatten;
-  s[9] = 0;
-  s[10] = 0;
-  s[11] = 0;
-  s[12] = s[12]! * GROUND.spinKept;
-  normalise(s);
-  return up;
+/** Slow, low and almost flat: what is left is chatter that no one would see. */
+function settled(s: State): boolean {
+  const flat = Math.abs(s[8]!) > 0.985;
+  return flat && s[2]! < 0.05 && Math.hypot(s[3]!, s[4]!, s[5]!) < 0.25;
 }
 
-/**
- * Straight slide to rest: constant ground friction a plus air drag k v^2, solved exactly.
- * Without the drag a fast, low throw would slide far too long. Wind is ignored on the ground.
- */
-function slide(s: State, t0: number, g: number, k: number, dtSample: number, samples: Sample[]): void {
-  const v0 = Math.hypot(s[3]!, s[4]!);
-  if (v0 < 1e-6) return;
-  const a = GROUND.slideFriction * g;
-  const drag = k > 1e-9;
-  const w = Math.sqrt(a * k);
-  const angle0 = drag ? Math.atan(v0 * Math.sqrt(k / a)) : 0;
-  const T = drag ? angle0 / w : v0 / a;
-  const speedAt = (t: number) => (drag ? Math.sqrt(a / k) * Math.tan(angle0 - w * t) : v0 - a * t);
-  const distanceAt = (t: number) =>
-    drag ? Math.log(Math.cos(angle0 - w * t) / Math.cos(angle0)) / k : v0 * t - (a * t * t) / 2;
-  const dx = s[3]! / v0;
-  const dy = s[4]! / v0;
-  const count = Math.max(1, Math.ceil(T / dtSample));
+/** Lets the disc come to lie flat over a short moment. */
+function rest(s: State, t0: number, z: number, dtSample: number, samples: Sample[]): void {
+  const T = 0.25;
+  const count = Math.ceil(T / dtSample);
+  const up = s[8]! < 0 ? -1 : 1;
   for (let i = 1; i <= count; i++) {
-    const t = (T * i) / count;
-    const v = i === count ? 0 : speedAt(t);
-    const dist = distanceAt(t);
     const f = i / count;
-    const nx = s[6]! * (1 - f);
-    const ny = s[7]! * (1 - f);
-    const nz = s[8]! * (1 - f) + f;
-    const len = Math.hypot(nx, ny, nz);
+    const left = 1 - f;
+    const nz = s[8]! * left + up * f;
+    const len = Math.hypot(s[6]! * left, s[7]! * left, nz);
+    const gone = T * (f - (f * f) / 2);
+    const [vx, vy] = [s[3]! * left, s[4]! * left];
     samples.push({
-      t: t0 + t,
-      x: s[0]! + dx * dist,
-      y: s[1]! + dy * dist,
-      z: 0,
-      vx: dx * v,
-      vy: dy * v,
+      t: t0 + T * f,
+      x: s[0]! + s[3]! * gone,
+      y: s[1]! + s[4]! * gone,
+      z: s[2]! * left + z * f,
+      vx,
+      vy,
       vz: 0,
-      nx: nx / len,
-      ny: ny / len,
+      nx: (s[6]! * left) / len,
+      ny: (s[7]! * left) / len,
       nz: nz / len,
-      spin: s[12]! * (1 - f),
-      phase: s[13]! + s[12]! * (t - (t * t) / (2 * T)),
-      speed: v,
+      spin: s[12]! * left,
+      phase: s[13]! + s[12]! * gone,
+      speed: Math.hypot(vx, vy),
       alphaDeg: 0,
       wobbleDeg: 0,
     });

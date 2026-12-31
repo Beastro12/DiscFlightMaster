@@ -73,7 +73,7 @@ export interface SimOptions {
   maxTimeS?: number;
   /** false ends the flight at first ground contact */
   skip?: boolean;
-  /** "log" lowers the wind near the ground. Only used for the published validation throws. */
+  /** default: logarithmic profile over short grass, entered speed at 2 m */
   windProfile?: { kind: "uniform" } | { kind: "log"; referenceHeightM: number; roughnessM: number };
   gravity?: number;
 }

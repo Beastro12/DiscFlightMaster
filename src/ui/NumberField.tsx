@@ -1,6 +1,7 @@
 import { useId, useState } from "preact/hooks";
-import { units } from "../state/store";
+import { parseNumber } from "../data/validation/csv";
 import { clampTo, type Field } from "../state/fields";
+import { units } from "../state/store";
 import { quantity } from "../state/units";
 
 interface Props {
@@ -21,17 +22,26 @@ export function NumberField({ field, value, onChange, reading }: Props) {
   const min = Math.ceil(q.toShown(field.min) / step) * step;
   const max = Math.floor(q.toShown(field.max) / step) * step;
   const shown = Number(q.toShown(value).toFixed(field.digits)) + 0;
+  const [note, setNote] = useState<string | null>(null);
   const commit = (text: string) => {
     setDraft(null);
-    const n = Number(text.replace(",", "."));
-    if (text.trim() !== "" && Number.isFinite(n)) onChange(clampTo(field, q.toSi(n)));
+    if (Number(text) === shown) return; // nothing changed, so keep the exact value behind the rounded one
+    const n = parseNumber(text, false);
+    if (n?.unit !== "") {
+      setNote("That is not a number, so nothing changed");
+      return;
+    }
+    const si = clampTo(field, q.toSi(n.value));
+    const limited = Math.abs(q.toShown(si) - n.value) > 1e-6;
+    setNote(limited ? `Limited to ${Number(q.toShown(si).toFixed(field.digits))} ${q.unit}` : null);
+    onChange(si);
   };
   return (
     <div class="number">
       <span class="what">
         <label for={id}>{field.label}</label>
         <span id={`${id}-hint`} class="hint">
-          {reading ?? field.hint}
+          {note ?? reading ?? field.hint}
         </span>
       </span>
       <span class="box">
@@ -43,7 +53,10 @@ export function NumberField({ field, value, onChange, reading }: Props) {
           value={draft ?? String(shown)}
           aria-describedby={`${id}-hint`}
           onFocus={(e) => e.currentTarget.select()}
-          onInput={(e) => setDraft(e.currentTarget.value)}
+          onInput={(e) => {
+            setNote(null);
+            setDraft(e.currentTarget.value);
+          }}
           onBlur={(e) => draft !== null && commit(e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") commit(e.currentTarget.value);

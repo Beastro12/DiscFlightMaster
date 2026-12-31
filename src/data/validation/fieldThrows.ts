@@ -99,7 +99,8 @@ export function readRow(table: CsvTable, index: number, map: Mapping, id: number
       wobbleDeg: null,
     },
     throwType: c.throwType === null ? map.throwType : readType(cell(c.throwType)),
-    hand: c.hand === null ? map.hand : readHand(cell(c.hand)),
+    // "LHBH" in the type column says the hand too
+    hand: c.hand === null ? (readHand(cell(c.throwType)) ?? map.hand) : readHand(cell(c.hand)),
     unread: {},
     windMs: 0,
     windFromDeg: 0,

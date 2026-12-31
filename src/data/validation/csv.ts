@@ -141,7 +141,7 @@ export function parseCsv(input: string): CsvTable | { error: string } {
     }
   });
   const hasHeader = known > 0 || lines[0]!.every((c) => parseNumber(c, true) === null);
-  const width = Math.max(...lines.map((r) => r.length));
+  const width = lines.reduce((m, r) => Math.max(m, r.length), 0);
   const names = hasHeader ? lines[headerAt]! : [];
   const headers = Array.from({ length: width }, (_, i) => names[i] || `Column ${i + 1}`);
   let body = hasHeader ? lines.slice(headerAt + 1) : lines;
@@ -230,7 +230,9 @@ export const distanceHeaders = (headers: string[]): string[] =>
   headers.filter((h) => /distance|carry|\btotal\b/.test(plain(h)));
 
 /** True when the column counts anhyzer as positive, going by its name. */
-export const countsAnhyzer = (header: string): boolean => /\ban(ti)? ?hyzer/.test(plain(header));
+export const countsAnhyzer = (header: string): boolean =>
+  /\ban(ti)? ?hyzer/.test(plain(header)) &&
+  !/(^| )hyzer/.test(plain(header).replace(/\ban(ti)? ?hyzer/g, ""));
 
 export interface Parsed {
   value: number;

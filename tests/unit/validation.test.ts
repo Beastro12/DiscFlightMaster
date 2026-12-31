@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DISCS, wraith } from "../../src/data/discs";
+import { flyPublishedThrow, PUBLISHED } from "../../src/data/validation";
 import type { AirInput, ThrowInput } from "../../src/physics";
 import { simulate } from "../../src/physics";
-import { flyPublishedThrow, PUBLISHED } from "../../src/data/validation";
 import cross from "../fixtures/crosscheck.json";
 
 describe("three published Wraith throws", () => {
@@ -18,7 +18,10 @@ describe("agreement with the separate Python model", () => {
   cross.forEach((c, i) => {
     it(`case ${i} (${c.disc})`, () => {
       const k = c.case as unknown as ThrowInput & AirInput;
-      const f = simulate(k, { ...DISCS[c.disc]!, adjust: c.adjust }, k, { skip: false });
+      const f = simulate(k, { ...DISCS[c.disc]!, adjust: c.adjust }, k, {
+        skip: false,
+        windProfile: { kind: "uniform" },
+      });
       const end = f.samples[f.landIndex]!;
       const range = Math.hypot(c.expect.x, c.expect.y);
       const miss = Math.hypot(end.x - c.expect.x, end.y - c.expect.y);

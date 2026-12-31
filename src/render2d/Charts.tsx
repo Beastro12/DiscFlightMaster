@@ -4,7 +4,7 @@ import type { Sample } from "../physics";
 import { sampleAt } from "../state/sampling";
 import { activeRun, duration, playing, type Run, seek, time, units, visibleRuns } from "../state/store";
 import { quantity, show, type Units } from "../state/units";
-import { type Box, niceStep, placeOnLines, type Pt, ticks, tickText, zeroAxis } from "./geometry";
+import { type Box, niceStep, type Pt, placeOnLines, ticks, tickText, zeroAxis } from "./geometry";
 import { activeLast, Figure, nameOf, numberOf, Path, Tag, traceOf } from "./parts";
 
 interface Measure {

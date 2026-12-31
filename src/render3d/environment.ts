@@ -4,6 +4,7 @@ import {
   BufferAttribute,
   CanvasTexture,
   Color,
+  EquirectangularReflectionMapping,
   type Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -112,6 +113,36 @@ function addSky(root: Group, small: boolean): Mesh {
   sky.frustumCulled = false;
   root.add(sky);
   return sky;
+}
+
+/** Small panorama for reflections. Built per direction, because here +z is up and three.js panoramas use +y. */
+export function reflections(): CanvasTexture {
+  const [canvas, ctx] = makeCanvas(256, 128);
+  const image = ctx.createImageData(256, 128);
+  const c = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  const [high, haze, grass] = [c(SKY_TOP), c("#eef6f8"), c("#5f8040")] as [number[], number[], number[]];
+  const sun = new Vector3(-40, -60, 90).normalize();
+  const d = new Vector3();
+  for (let y = 0; y < 128; y++)
+    for (let x = 0; x < 256; x++) {
+      // same mapping as three.js: direction (dx, dy, dz) of this pixel
+      const lon = (x / 256 - 0.5) * 2 * Math.PI;
+      const lat = (0.5 - (y + 0.5) / 128) * Math.PI;
+      d.set(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+      const up = d.z;
+      const k = Math.min(1, Math.max(0, up) ** 0.55 * 1.15);
+      const glow = Math.max(0, d.dot(sun)) ** 60;
+      const i = (y * 256 + x) * 4;
+      for (let j = 0; j < 3; j++) {
+        const base = up > 0 ? haze[j]! + (high[j]! - haze[j]!) * k : grass[j]! * (1 + 0.5 * up);
+        image.data[i + j] = Math.min(255, base + 255 * glow);
+      }
+      image.data[i + 3] = 255;
+    }
+  ctx.putImageData(image, 0, 0);
+  const t = texture(canvas);
+  t.mapping = EquirectangularReflectionMapping;
+  return t;
 }
 
 /** One 32 m tile: four mowing bands along the flight direction, with grass noise on top. */
