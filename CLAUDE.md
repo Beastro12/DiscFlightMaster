@@ -2,6 +2,15 @@
 
 Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data in `src/data`, views in `src/render2d`, `src/render3d`, `src/ui`. Read `docs/CALCULATIONS.md` before touching anything that affects a flight.
 
+## The goal (P)
+Show realistic and accurate shots, so that a player sees: "I throw like this. If I work on one thing, which one, and what will it do to my shots?" Everything is judged by that.
+- Work already done is no reason to keep something. Ask of each part: would we build it this way today?
+- Stop refining when the next step no longer changes what the player sees or decides.
+
+## Reporting to the owner (P)
+- Few messages. One per topic, when the topic is finished. In between only when a decision is needed or something is blocked.
+- Per topic or question: a heading, the answer first, why, what it changes. Several topics go together in one message.
+
 ## Before starting on any subject
 1. **Research it.** What do players, makers and studies already know? What values are normal, good, bad, impossible?
 2. **Write down what the result should look like** before calculating: sign, size, and what happens at the extremes.
@@ -52,5 +61,7 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 | The same new input broke the fit script, which then printed only NaN. `scripts/` was not in the type check. It is now | Every folder with code belongs in the checks. After a new input, run every script once |
 | Discs judged on perfectly flat throws, which hardly anyone makes, and each on its own | Judge at measured releases, and put the discs next to each other |
 | "Nose 2° lower brings 5 m", with launch and hyzer held still. Re-tuned it brings 0 to 2 m | Say what a change brings when the player adjusts the rest, and as a range over the discs the data allows |
+| One table (Wraith) used as the truth for every driver, and one shared correction for all discs. Next to filmed flights each disc needs its own numbers | The standard is a filmed or measured flight of that disc, not a table of another one |
+| "A flat Destroyer at 70 mph fades back" used as a check, from review texts. The filmed discs of The Disc Lab turn over there too | Ask who measured a yardstick before calling the model wrong |
 | A limit taken from another disc (Flick), checked at one angle only | A limit has to hold over the whole range that is flown |
 | "Roll from spin is not the cause", written after one of four calculations, at the angle where it is smallest | Wait for the whole range before writing a verdict |
