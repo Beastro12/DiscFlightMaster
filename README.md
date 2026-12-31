@@ -13,6 +13,8 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Speed, spin, launch, aim, nose, hyzer, wobble and release height; backhand or forehand, right or left hand
 - Eleven places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
 - Wind, elevation and temperature
+- "Throw it for this place": launch and hyzer that fly farthest with this slope and wind
+- A bad wobble brings the rest of a bad release along, as in real throws, or comes alone
 - 3D fairway with photographed trees, grass and sky. Four views: behind the throw, from the tee, close to the disc, and free. Slow motion and scrubbing
 - Aim with four arrows on the picture. Auto mode throws again after every change; switch it off to set up a throw first
 - Top view, side view, and speed, spin and height over time

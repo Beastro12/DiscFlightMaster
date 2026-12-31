@@ -62,7 +62,7 @@ What is not published there is assumed: 20 rpm for each mph of release speed. So
 The Firebird fades hardest for its distance and the Roadrunner goes farthest right, as every player says.
 
 ## Open
-- **Tail wind.** The Wraith set on its own flights lands 15 to 20 % short of the three throws a drone filmed in a tail wind of 4.8 m/s. With 0.5 to 2 m/s it would fit. Which of the two is wrong is not known.
+- **Tail wind.** The Wraith set on its own flights lands 15 to 20 % short of the three throws a drone filmed in a tail wind of 4.8 m/s. With 2 to 3 m/s it would fit. Setting the disc on both sources was tried and not adopted, see "Tail wind" in [CALCULATIONS.md](CALCULATIONS.md).
 - **Your own disc.** Plastic, weight, wear and run change a disc. The filmed discs are a few of each mold.
 - **Above 70 mph** there is no flight to compare with, except a distance record, see [CALCULATIONS.md](CALCULATIONS.md).
 

@@ -20,7 +20,7 @@ The rule for every number that affects a flight:
 | **Rolling moment from spin** | 0 | **Unknown for a driver, large effect.** A Frisbee's value is known and does not fit driver throws, see "Roll from spin" | Measured throws, or a driver spinning in a wind tunnel |
 | **Side force from spin** | 0 | **Unknown, large effect** | Same |
 | Wobble damping | −0.21 | Calculated, solver checked, rhythm agrees with a filmed drive. **How fast it dies out was never measured on a golf disc**, see below | A film of the first second of flight |
-| Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 10°, up to 12° can be typed. Open question: 10° should hurt more than it does now, see below |
+| Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 10°, up to 12° can be typed. What it costs: see "What a bad wobble costs" |
 | Spin loss | −1.9e-5 s/rad | Calculated by hand, **checked on another golf driver**, see "Spin loss" | Done, small effect |
 | Wind with height | Standard profile over short grass | Calculated | Done |
 | Landing, skip, roll | Rigid-body collision | Calculated | Done |
@@ -87,7 +87,7 @@ Where the model leaned on something else:
 |---|---|---|
 | Lift, drag and moment do not change with spin | Giljarhus 2022 calculated its drivers without spin, because of tests and a calculation on Frisbee-like discs (VER, pages 1 and 3) | **Still in the model: nothing better exists.** Named in the data files and in the app. Lift ×1.13 comes from three thrown, spinning drivers, so it may hide part of the error (INF) |
 | Wobble dies out within a second | A Frisbee with sensors | Damping is calculated, not taken from it. **Check withdrawn**: it flew a Frisbee's body with a driver's airflow, so it showed nothing about either |
-| "A real wobble does not last longer than in the model" | The same Frisbee | **Withdrawn, open again**, see "Open question" |
+| "A real wobble does not last longer than in the model" | The same Frisbee | **Withdrawn, open again**, see "What a bad wobble costs" |
 | Default spin 1,100 rpm | A midrange (Koch 2024), called "advanced players" here | Now backed by measured golf disc backhands (Immonen 2016) and the owner's drives |
 | Rolling on grass | Footballs | Kept as a named stand-in: no golf disc data found, and it does not touch the flight |
 | Spin lost to wobble | The same Frisbee | Only used to estimate a size, then left out |
@@ -197,14 +197,26 @@ The film is too short (0.05 s) to measure the decay: anything from none to 12 pe
 - **Effect:** over 60 mixed throws the time below 2 m/s falls from 1.9 to about 0.9 s (middle value). The distance on the ground changes by less than 1 m. Carry does not change.
 - **Still open:** steep hyzer landings skip up to 2 m high in the model. Bounce hardly changes that, more friction lowers it a little. Not checked against any film.
 
-## Open question: why a bad wobble hardly shortens the flight
-By the owner's scale 10° is really bad (P). The model says 10° takes away most of the fade but hardly any distance (INF). The reason is known: in the model a wobble dies out within a few tenths of a second, so its extra drag acts only briefly. Possible explanations, none confirmed:
-- **the real wobble lasts longer.** Open again: it had been called unlikely partly because of a Frisbee. Distance lost by 10° against 2.5° in the model (INF), 60 mph flat and the first throw of the app: damping as calculated 0 m, a quarter of it 2-4 m, a tenth 4-8 m, almost none 11-15 m. A film of the first two seconds of a badly wobbling drive would settle it;
-- a bad wobble comes with a bad release, so the lost speed and spin do most of the damage;
-- the wobble eats spin: at most 0.8 m if a driver behaves like a Frisbee, which is not known;
-- ~~the measured number is defined differently from ours~~: ruled out. A forum post describes the measured wobble as the half-angle of the cone, the same as here (UNV, search summary). The same thread rates 3 or less great, 4-5 good, 10 or more poor, which agrees with the owner.
+## What a bad wobble costs (31 Dec 2026)
+**The question.** By the owner's scale 10° is really bad, and it costs more than 25 m (P). In the model the wobble alone costs nothing: it dies out within a few tenths of a second, so its extra drag acts only briefly.
 
-The number is not adjusted to fit until one of these is shown. Until then the app says next to the wobble slider that real throws lose more than shown.
+**Not the damping.** Distance lost by 10° against 2.5° (INF): damping as calculated 0 m, a quarter of it 3 m, a tenth 6 m, none at all 8 m. Even a wobble that never settles does not explain 25 m.
+
+**What comes with it does.** In 129 backhand drives of one experienced player, within a session, one degree more wobble goes with (INF):
+
+| | Per degree of wobble | From 2.5 to 10° costs |
+|---|---|---|
+| Speed | −0.36 km/h | 7 m |
+| Nose | +0.47° | 12 m |
+| Hyzer | +0.87° | 6 m |
+| Launch | −0.26° | gives 4 m back |
+| Spin | none | 0 m |
+| **Together** | | **20 m, 14 to 26** (middle 80 % of 300 redraws of the throws) |
+
+- **Weak:** the links are loose (correlation 0.16 to 0.30), it is one player, and only 6 of the drives wobble more than 8°. 10° lies beyond the data.
+- **5 m short of what the owner sees.** A wobble that lasts longer than calculated could be the rest.
+- **What would prove it wrong:** drives with a big wobble that keep their speed and nose, and still land short.
+- **In the app** the wobble slider brings the rest of the release along. It can be switched off to see the wobble alone.
 
 ## Slopes (31 Dec 2026)
 **Known.** Course designers count a hole three times its climb longer, and more above 10 % (UNV, PDGA course design pages, read as summaries): [player skill levels](https://www.pdga.com/node/269511), [course design](https://www.pdga.com/node/269561). Players say: downhill a disc has more time to turn and to fade, so it lands farther to both sides.
@@ -221,16 +233,31 @@ The number is not adjusted to fit until one of these is shown. Until then the ap
 The same throw without a new launch angle, Destroyer 97 km/h: level 122 m, 21 m left; 10 % down 134 m, 44 left; 10 % up 63 m, it flies into the slope; from a tee 25 m up 141 m, 63 left.
 
 ## The five grounds (31 Dec 2026)
-Metres from the first touch to rest, middle of 45 mixed throws: loose snow 1.1, long grass 4.2, short grass 16.5, hard ground 19.5, ice 28 (INF from estimated numbers). Only the order is known: discs stay where they land in snow, and overstable drivers skip farthest on hard ground.
+The owner sees 5 to 10 m on short, dry grass after a full drive (P). The model: 9 m for that throw. Metres from the first touch to rest, middle of 45 mixed throws, many of them faster and flatter: loose snow 1.1, long grass 4.2, short grass 16.5, hard ground 19.5, ice 28 (INF from estimated numbers). Only the order is known: discs stay where they land in snow, and overstable drivers skip farthest on hard ground.
 
 Two faults found on the way. A disc that rolled to a stop exactly on its edge stood there for ever: now it topples. Loose snow without its own drag let a disc slide 9 m: now it has to push the snow aside.
 
 ## Tail wind (31 Dec 2026)
-**My first yardstick was wrong.** "Thrown for it, a tail wind is longer" was not from a source. The model says: an ordinary drive gains nothing, 129 m calm and 125 m with 4 m/s behind. A tail wind carries the disc along, and takes away as much through less lift. Players describe the same: in a tail wind a disc flies as if thrown slower, and drops sooner ([Ultiworld](https://discgolf.ultiworld.com/2022/05/18/tuesday-tips-managing-wind-in-disc-golf/), UNV, read as a summary).
+**Known.** With 4 to 5 m/s behind, an own full-power Destroyer goes farther and flies more stable (P). In a tail wind a disc flies as if thrown slower, and drops sooner ([Ultiworld](https://discgolf.ultiworld.com/2022/05/18/tuesday-tips-managing-wind-in-disc-golf/), UNV, read as a summary).
+
+**It depends on the height of the drive** (INF, Destroyer, 97 km/h, 4.5 m/s behind, hyzer chosen anew):
+
+| Drive | Calm | Tail wind | Hyzer |
+|---|---|---|---|
+| Launch 4°, nose 0°, 4 m high | 125 m | 115 m | 8° less |
+| Launch 8°, nose 0°, 8 m high | 125 m | 125 m | 6° less |
+| Launch 12°, nose 0°, 11 m high | 113 m | 123 m | 6° less |
+| Exactly the standard throw, nothing adjusted | 122 m | 105 m | the same |
+
+At launch 10° every version of the disc gains, 2 to 13 m. So the owner's "farther and more stable" is what the model does for a drive of normal height. My first check looked only at the longest throw, which stays low, and that one gains nothing. Hence the button "Throw it for this place".
+
+**Three measured Wraith throws** (24 m/s, 4.8 m/s behind) still went 14 to 19 % farther than the model. One round was spent on them:
+- With the disc as set, they fit with 1.5 to 3 m/s of wind and releases within about two standard errors of those published. With 4.8 m/s they do not.
+- Set on both sources at once (lift 1.29, drag 1.00, level 0.0174), they still ask for 2.6 m/s, and the plain comparison is −11, −15 and −9 %.
+- Kept out one at a time, that combined disc is closer on the three throws (−12, −16, −5 %) and worse on the calm flights (1.1, 1.6, 2.1 and 4.7 m instead of 0.3, 0.7, 0.9 and 1.7).
+- **Not adopted.** It is within the limits, but it would lift only the Wraith. No other disc has such throws, so the gap to the Destroyer would come from the source and not from the disc. The likeliest cause is a wind weaker than reported (INF). Settled only by new throws in a measured tail wind.
 
 **What is known at the far end.** The record of 2012 was 255 m with 6.5 m/s behind (UNV, [Simon Lizotte, Wikipedia](https://en.wikipedia.org/wiki/Simon_Lizotte)). The release was not published. For 40 m/s, about what the fastest arms reach, the best throw of the model carries about 246 m in that wind and 219 without. Nothing was set on it (INF).
-
-**Still open:** three measured Wraith throws at 24 m/s with 4.8 m/s behind went 15 to 20 % farther than the model.
 
 ## Realistic ranges
 | Input | Found | Grade |
@@ -244,9 +271,7 @@ Two faults found on the way. A disc that rolled to a stop exactly on its edge st
 | Wobble | Under 3° great, 5° bad, 10° really bad | P, agrees with a forum post |
 
 ## Reality check
-`node scripts/run.mjs scripts/reality.ts` compares the model with known disc behaviour. After the tuning of 31 Dec 2026, six mismatches remain, two causes (75 mph with hyzer was added later, the other five are unchanged):
-- 70 and 75 mph flat, 75 mph with 5° of hyzer, distance falling above 70 mph, and a 10 mph headwind (ends 60 ft right, on the limit): too little stability at high airspeed. Smaller than before, not gone. A player's higher spin at higher speed was tested and changes little. Roll from spin was tested and rejected, see above. 70 mph with 5° of hyzer fits: 24 ft right, ends 37 ft left. Hardly anyone throws flat: the owner's drives have 3 to 13.5° of hyzer (P).
-- 10° wobble costs no distance: cause still open.
+`node scripts/run.mjs scripts/reality.ts` compares the model with known disc behaviour: the owner's own throws, filmed flights, the slope rule of course designers, a distance record, and what every player agrees on. No mismatch on 31 Dec 2026. Close to the limit: a bad wobble costs 20 m where the owner sees more than 25. Not in the check, because the cause is not known: the three measured throws in a tail wind.
 
 ## First measured distances (P, corrected 31 Dec 2026)
 An earlier version of this section used 125-130 m as range-finder data. That was wrong: those figures were eyeballed or best throws. The measured data is:

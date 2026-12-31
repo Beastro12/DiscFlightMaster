@@ -455,8 +455,14 @@ input[type="range"] {
 .pick-cover .hint {
   font-weight: 400;
 }
-.along {
-  justify-self: start;
+/* belongs to the place above it */
+.for-it {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 14px;
+}
+.for-it .hint {
+  margin: 0;
 }
 .pick-cover select,
 .pick-disc select {
@@ -1277,7 +1283,11 @@ input[type="range"] {
   gap: 10px;
   min-height: 44px;
 }
+.check small {
+  display: block;
+}
 .check input {
+  flex: none;
   width: 20px;
   height: 20px;
   accent-color: var(--sign);

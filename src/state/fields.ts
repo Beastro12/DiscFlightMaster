@@ -292,6 +292,13 @@ export function sideReading(pct: number): string | undefined {
   return pct === 0 ? undefined : `Falls to the ${pct > 0 ? "right" : "left"}, ${slopeDeg(Math.abs(pct)).toFixed(1)}°`;
 }
 
+/**
+ * What comes along with one degree more wobble in real throws: averages within a session, from 129 backhand drives of
+ * one experienced player (P), wobble 2 to 9 degrees. Speed falls, the nose comes up, more hyzer, lower launch. Spin does
+ * not change. A weak link, and one player: see "What a bad wobble costs" in docs/CALCULATIONS.md.
+ */
+export const WITH_WOBBLE = { speedMs: -0.36 / 3.6, noseDeg: 0.47, hyzerDeg: 0.87, launchDeg: -0.26 } as const;
+
 /** What a wobble angle means to a player. Scale given by the project owner (P). */
 export function wobbleReading(deg: number): string {
   if (deg < 2) return "Elite";

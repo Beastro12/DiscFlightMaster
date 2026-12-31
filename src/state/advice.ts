@@ -98,7 +98,7 @@ interface Angles {
   launchDeg: number;
   hyzerDeg: number;
 }
-const LIMIT = { launchDeg: [-15, 30], hyzerDeg: [-25, 45] } as const;
+const LIMIT = { launchDeg: [-10, 30], hyzerDeg: [-25, 45] } as const;
 
 /**
  * Farthest carry over launch and hyzer. A throw that ends on the turn side does not count as better: one that turns over
@@ -139,6 +139,22 @@ export function farthest(
     else at = next;
   }
   return { ...at, carry: score(at).carry };
+}
+
+/**
+ * The same throw, thrown for this place: launch and hyzer that carry farthest here. A throw can have more than one good
+ * pair, a low one and a high one, so the search starts from several and the farthest one counts.
+ */
+export function thrownFor(disc: Disc, t: ThrowInput, air: AirInput, ground: GroundInput): Angles & { carry: number } {
+  const half = (v: number) => Math.round(2 * v) / 2;
+  const slope = half((Math.atan(ground.uphillPct / 100) * 180) / Math.PI);
+  const starts: Angles[] = [
+    { launchDeg: half(t.launchDeg), hyzerDeg: half(t.hyzerDeg) },
+    { launchDeg: slope + 5, hyzerDeg: 6 },
+    { launchDeg: slope + 12, hyzerDeg: 0 },
+  ];
+  // what ends on the turn side was pushed back by the search already, so the carry alone decides here
+  return starts.map((from) => farthest(disc, t, { air, ground }, from)).reduce((a, b) => (b.carry > a.carry ? b : a));
 }
 
 const changed = (t: ThrowInput, key: WorkKey, by: number): Partial<ThrowInput> => ({

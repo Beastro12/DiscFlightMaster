@@ -88,8 +88,9 @@ export function Sources() {
           distance record of 2012, which fits within a tenth.
         </li>
         <li>
-          <b>Tail wind.</b> It carries the disc along, but takes lift away. An ordinary drive gains hardly
-          anything here. Three measured throws went farther than the model says.
+          <b>Tail wind.</b> It carries the disc along, but takes lift away. Here a drive of normal height goes a
+          little farther and wants less hyzer, as players say. One that stays low drops early. Three measured
+          throws went farther than the model says.
         </li>
         <li>
           <b>Ground.</b> We found no measurement of a golf disc on any ground. The collision is calculated, but
@@ -97,8 +98,9 @@ export function Sources() {
         </li>
         <li>
           <b>Wobble.</b> Its rhythm fits a filmed drive. How fast it settles is calculated and was never
-          measured on a golf disc. In the model a bad wobble costs fade but hardly any distance. Players see
-          it as really bad, and we have not found out why, so do not trust the distance here.
+          measured on a golf disc. Alone it costs next to nothing. In real throws it comes with less speed, the
+          nose up and more hyzer, and those cost the metres: about 20 m from a clean throw to a really bad one.
+          That link comes from 129 drives of one player, few of them really bad.
         </li>
         <li>
           <b>Spin.</b> A side force and a rolling push from spin are left out: no golf driver was measured. The

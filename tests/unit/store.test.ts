@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DISCS } from "../../src/data/discs";
+import { simulate } from "../../src/physics";
 import { difference } from "../../src/state/difference";
 import { DEFAULT_AIR, STARTER_THROW } from "../../src/state/fields";
 import * as store from "../../src/state/store";
@@ -115,5 +117,69 @@ describe("the difference in words", () => {
   });
   it("says so when a change does next to nothing", () => {
     expect(difference(from, to(100.3, 9.8, 6.02), "metric")).toBe("Lands within 1\u00a0m of the start");
+  });
+});
+
+describe("wobble as it really comes", () => {
+  it("brings the rest of a bad release along, and takes it back again", () => {
+    const before = structuredClone(throwNow());
+    const far = store.activeRun.value.flight.summary.carryM;
+    store.wholeRelease.value = true;
+    for (const deg of [3, 7.5, 10]) store.setWobble(deg);
+    const bad = throwNow();
+    expect(bad.speedMs).toBeLessThan(before.speedMs - 0.9);
+    expect(bad.noseDeg).toBeGreaterThan(before.noseDeg + 4);
+    expect(bad.hyzerDeg).toBeGreaterThan(before.hyzerDeg + 8);
+    expect(bad.spinRpm).toBe(before.spinRpm);
+    expect(store.activeRun.value.flight.summary.carryM).toBeLessThan(far - 10);
+    store.setWobble(0);
+    expect(throwNow()).toEqual(before);
+    expect(store.activeRun.value.start).toBeNull();
+  });
+
+  it("changes nothing else when the player asks for the wobble alone", () => {
+    const before = structuredClone(throwNow());
+    store.wholeRelease.value = false;
+    store.setWobble(8);
+    expect(throwNow()).toEqual({ ...before, wobbleDeg: 8 });
+    store.wholeRelease.value = true;
+  });
+});
+
+describe("thrown for this place", () => {
+  it("finds launch and hyzer that fly within 1.5 m of the best there is, and does not end on the turn side", () => {
+    for (const [air, ground] of [
+      [{}, {}],
+      [{ windMs: 5, windFromDeg: 0 }, {}],
+      [{ windMs: 5, windFromDeg: 180 }, {}],
+      [{}, { uphillPct: 10 }],
+      [{}, { uphillPct: -10 }],
+    ] as const) {
+      store.openHash(LINK);
+      store.setAir(air);
+      store.setGround(ground);
+      const same = store.activeRun.value.flight.summary.carryM;
+      store.throwForIt();
+      expect(store.isThrownForIt.value).toBe(true);
+      const { entry, flight } = store.activeRun.value;
+      const got = flight.summary;
+      expect(got.landingY).toBeGreaterThan(-3);
+      let best = 0;
+      for (let launchDeg = -10; launchDeg <= 24; launchDeg += 2)
+        for (let hyzerDeg = -16; hyzerDeg <= 24; hyzerDeg += 4) {
+          const o = { dt: 4e-3, skip: false, sampleEvery: 1000, ground: entry.ground };
+          const s = simulate({ ...entry.throw, launchDeg, hyzerDeg }, DISCS[entry.discId]!, entry.air, o).summary;
+          if (s.landingY >= 0) best = Math.max(best, s.carryM);
+        }
+      expect(got.carryM).toBeGreaterThan(best - 1.5);
+      if (same < best) expect(got.carryM).toBeGreaterThan(same - 1);
+    }
+  });
+
+  it("knows when the throw or the place has changed since", () => {
+    store.throwForIt();
+    expect(store.isThrownForIt.value).toBe(true);
+    store.setAir({ windMs: 3 });
+    expect(store.isThrownForIt.value).toBe(false);
   });
 });

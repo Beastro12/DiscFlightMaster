@@ -52,16 +52,16 @@ export function Verdict() {
             <strong>
               {short[0]} to {short[1]} % too short
             </strong>
-            These are throws of a Wraith, filmed by a drone. With less wind than was reported they would fit. We
-            do not know which of the two is wrong.
+            These are throws of a Wraith, filmed by a drone, with 4.8 m/s of wind reported. With 2 to 3 m/s they
+            would fit. We do not know which of the two is wrong.
           </dd>
         </div>
         <div>
           <dt>Not measured by anyone</dt>
           <dd>
             <strong>The metres on the ground</strong>
-            How far a disc skips on grass, snow or ice is an estimate. Trust the order, not the metres. What a
-            wobble costs is too small here: players see it as worse.
+            How far a disc skips is an estimate. On short grass it agrees with an experienced player, 5 to 10 m
+            for a full drive. For the rest trust the order, not the metres.
           </dd>
         </div>
       </dl>

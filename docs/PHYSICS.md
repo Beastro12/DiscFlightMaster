@@ -77,7 +77,7 @@ Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precessi
 1. **High speed.** Above 70 mph there are no flights to compare with, except one distance record.
 2. **Tail wind.** Three measured throws went farther than the model says.
 3. **Ground.** The order of the covers is safe, the metres are not. See "The ground".
-4. **Wobble.** Damping is calculated for a thin disc. Its rhythm agrees with a filmed drive. How fast it dies out was never measured on a golf disc. The start direction of the wobble is fixed; it moves the landing by about 1 ft at 5° and 5 ft at 10°. 10° costs the model no distance, against experience.
+4. **Wobble.** Damping is calculated for a thin disc. Its rhythm agrees with a filmed drive. How fast it dies out was never measured on a golf disc. The start direction of the wobble is fixed; it moves the landing by about 1 ft at 5° and 5 ft at 10°. Alone it costs hardly any distance. What comes with it in real throws does, see [CALCULATIONS.md](CALCULATIONS.md).
 5. **Spin.** The driver tables are for a disc that does not spin. That spin leaves lift, drag and moment alone was only shown on Frisbees. Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. The three numbers per disc take up most of it for flat throws. Our own airflow calculation failed its check, and the roll measured on a Frisbee does not carry over to a driver, see [CALCULATIONS.md](CALCULATIONS.md).
 6. **Humidity** is ignored (about 1 ft).
 7. **Terrain** is one even slope. No bumps, no shelter behind trees or hills, no faster wind over a hilltop.

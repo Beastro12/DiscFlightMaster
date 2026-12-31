@@ -1,12 +1,23 @@
 import { batch, computed, effect, signal } from "@preact/signals";
 import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
 import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
+import { thrownFor } from "./advice";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
-import { DEFAULT_AIR, DEFAULT_GROUND, type Place, STARTER_THROW, TYPICAL_SPIN } from "./fields";
+import {
+  clampTo,
+  DEFAULT_AIR,
+  DEFAULT_GROUND,
+  fieldOf,
+  type Place,
+  STARTER_THROW,
+  TYPICAL_SPIN,
+  WITH_WOBBLE,
+} from "./fields";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
 const AUTO_KEY = "discflightmaster.auto";
+const WOBBLE_KEY = "discflightmaster.wobble";
 /** the visitor's own throws while a shared link is open */
 const BACKUP_KEY = "discflightmaster.v1.mine";
 
@@ -209,6 +220,32 @@ function change(id: number, patch: (e: Entry) => Entry): void {
 export function setThrow(patch: Partial<ThrowInput>): void {
   change(activeId.value, (e) => ({ ...e, throw: { ...e.throw, ...patch } }));
 }
+/** A bad wobble brings a bad release along: less speed, nose up, more hyzer. Off: only the wobble changes. */
+export const wholeRelease = signal(true);
+export function setWobble(wobbleDeg: number): void {
+  const { throw: t, start } = ownRun.value.entry;
+  const patch: Partial<ThrowInput> = { wobbleDeg };
+  if (wholeRelease.value)
+    for (const key of Object.keys(WITH_WOBBLE) as (keyof typeof WITH_WOBBLE)[]) {
+      const v = clampTo(fieldOf(key), t[key] + WITH_WOBBLE[key] * (wobbleDeg - t.wobbleDeg));
+      // moving back gives the value of before again, without the last rounding error
+      patch[key] = Math.abs(v - start.throw[key]) < 1e-6 ? start.throw[key] : v;
+    }
+  setThrow(patch);
+}
+
+/** The throw and the place it was last thrown for, to know whether anything has changed since. */
+const thrown = signal("");
+const situation = ({ throw: t, air, ground, discId }: Entry) => JSON.stringify([t, air, ground, discId]);
+export const isThrownForIt = computed(() => thrown.value === situation(ownRun.value.entry));
+/** Launch and hyzer that fly farthest in this place, as a player would throw it. */
+export function throwForIt(): void {
+  const { throw: t, air, ground, discId } = ownRun.value.entry;
+  const { launchDeg, hyzerDeg } = thrownFor(DISCS[discId]!, t, air, ground);
+  setThrow({ launchDeg, hyzerDeg });
+  thrown.value = situation(ownRun.value.entry);
+}
+
 /** Changes the throw type. Spin follows, unless the player has set it to something of their own. */
 export function setThrowType(throwType: ThrowInput["throwType"]): void {
   const { throw: t } = ownRun.value.entry;
@@ -441,10 +478,12 @@ export function start(): void {
   }
   try {
     auto.value = localStorage.getItem(AUTO_KEY) !== "off";
+    wholeRelease.value = localStorage.getItem(WOBBLE_KEY) !== "alone";
   } catch {
-    // blocked storage: auto mode stays on
+    // blocked storage: both stay on
   }
   effect(() => write(AUTO_KEY, auto.value ? "on" : "off"));
+  effect(() => write(WOBBLE_KEY, wholeRelease.value ? "whole" : "alone"));
   addEventListener("hashchange", () => {
     if (location.hash === "" || location.hash === "#") view.value = "simulator";
     else openHash(location.hash);

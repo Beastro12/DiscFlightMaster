@@ -70,3 +70,5 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | "Roll from spin is not the cause", written after one of four calculations, at the angle where it is smallest | Wait for the whole range before writing a verdict |
 | A disc that rolled to a stop on its edge stood there for ever. Found by a test over many throws, not by the drive I looked at | Fly a wide mix of throws after every change to the ground |
 | "Thrown for it, a tail wind is longer" written down as a yardstick without a source. The model disagreed, and it was the yardstick that was wrong | A yardstick needs a source as much as a number does |
+| Tail wind judged only by the longest throw, which stays low. It hid that a drive of normal height does gain, as the owner says | Compare as a player would throw it, at several heights, not only at the optimum |
+| The cost of a bad wobble searched for in the wobble. It was in the owner's own drives: a bad wobble comes with less speed and the nose up | Ask what else changes with an input in real throws |

@@ -235,10 +235,28 @@ test("another place changes the flight, the ground and the numbers, and is share
   await expect.poll(() => carry(page).innerText()).toBe(before);
 });
 
-test("wobble changes the flight", async ({ page }) => {
-  const before = await carry(page).innerText();
+test("a throw can be thrown for the place", async ({ page }) => {
+  await page.getByRole("combobox", { name: "Place" }).selectOption("Uphill");
+  await set(page, "Launch", "3"); // too low for a slope of 4.6 degrees
+  const same = Number.parseInt(await carry(page).innerText());
+  await page.getByRole("button", { name: "Throw it for this place" }).click();
+  await expect(page.getByRole("button", { name: "Thrown for this place" })).toBeDisabled();
+  expect(Number.parseInt(await carry(page).innerText())).toBeGreaterThan(same + 5);
+  await set(page, "Wind speed", "20");
+  await expect(page.getByRole("button", { name: "Throw it for this place" })).toBeEnabled();
+});
+
+test("a bad wobble brings a bad release along, or comes alone", async ({ page }) => {
+  const before = Number.parseInt(await carry(page).innerText());
+  const nose = await number(page, "Nose").inputValue();
   await set(page, "Wobble", "10");
-  await expect(carry(page)).not.toHaveText(before);
+  await expect(number(page, "Nose")).not.toHaveValue(nose);
+  expect(Number.parseInt(await carry(page).innerText())).toBeLessThan(before - 8);
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(number(page, "Nose")).toHaveValue(nose);
+  await page.getByRole("checkbox", { name: /rest of a bad release/ }).uncheck();
+  await set(page, "Wobble", "10");
+  await expect(number(page, "Nose")).toHaveValue(nose);
 });
 
 test("opening a link keeps the visitor's own throws", async ({ page }) => {

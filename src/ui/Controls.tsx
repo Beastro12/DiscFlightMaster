@@ -1,3 +1,4 @@
+import { Fragment } from "preact";
 import { DISC_TYPES, DISCS, flightNumbers, shortName } from "../data/discs";
 import { difference } from "../state/difference";
 import {
@@ -11,7 +12,6 @@ import {
   PLACES,
   placeOf,
   sideReading,
-  slopeDeg,
   spinReading,
   THROW_FIELDS,
   type ThrowKey,
@@ -20,6 +20,7 @@ import {
 } from "../state/fields";
 import {
   activeRun,
+  isThrownForIt,
   replay,
   resetActive,
   setAir,
@@ -29,9 +30,11 @@ import {
   setStandardThrow,
   setThrow,
   setThrowType,
+  setWobble,
+  throwForIt,
   units,
+  wholeRelease,
 } from "../state/store";
-import { signed } from "../state/units";
 import { DiscFace } from "./DiscFace";
 import { shortcuts } from "./keys";
 import { NumberField } from "./NumberField";
@@ -65,10 +68,11 @@ export function Controls() {
     spinRpm: weak("spinRpm", spinReading(t.spinRpm, t.throwType)),
     aimDeg: aimReading(t.aimDeg),
     noseDeg: noseReading(t.noseDeg),
-    // The model cannot show what a bad wobble costs, players can. See "why a bad wobble hardly shortens the flight" there.
-    wobbleDeg:
-      t.wobbleDeg >= 5
-        ? `${wobbleReading(t.wobbleDeg)}. Real throws lose more distance than shown here`
+    // Alone it costs next to nothing, the release that comes with it does. See "What a bad wobble costs" there.
+    wobbleDeg: wholeRelease.value
+      ? wobbleReading(t.wobbleDeg)
+      : t.wobbleDeg >= 5
+        ? `${wobbleReading(t.wobbleDeg)}. Real throws lose more: the rest of the release is off as well`
         : weak("wobbleDeg", wobbleReading(t.wobbleDeg)),
   };
   const throwField = (key: ThrowKey) => (
@@ -78,7 +82,7 @@ export function Controls() {
       value={t[key]}
       start={entry.start.throw[key]}
       reading={readings[key]}
-      onChange={(v) => setThrow({ [key]: v })}
+      onChange={(v) => (key === "wobbleDeg" ? setWobble(v) : setThrow({ [key]: v }))}
     />
   );
   const airNumber = (key: AirKey, reading?: string) => (
@@ -96,10 +100,6 @@ export function Controls() {
     sidePct: sideReading(ground.sidePct),
     teeM: undefined,
   };
-  // What a player does on a slope: the same throw, aimed as much higher or lower as the ground rises or falls.
-  const tilt = slopeDeg(ground.uphillPct) - slopeDeg(entry.start.ground.uphillPct);
-  const along = Math.round((entry.start.throw.launchDeg + tilt) * 2) / 2;
-  const offerAlong = Math.abs(tilt) >= 0.5 && Math.abs(t.launchDeg - along) >= 0.5;
   return (
     <form class="panel" onSubmit={(e) => e.preventDefault()} aria-label={`Settings for ${entry.name}`}>
       <div class="change">
@@ -177,6 +177,19 @@ export function Controls() {
           ))}
         </select>
       </label>
+      <div class="for-it">
+        <button
+          type="button"
+          disabled={isThrownForIt.value}
+          onClick={() => {
+            throwForIt();
+            replay();
+          }}
+        >
+          {isThrownForIt.value ? "Thrown for this place" : "Throw it for this place"}
+        </button>
+        <p class="hint">Sets launch and hyzer to fly farthest with this slope and wind</p>
+      </div>
       <div class="styles">
         <Segmented
           label="Throw type"
@@ -205,14 +218,34 @@ export function Controls() {
       </div>
       <fieldset>
         <legend>Release</legend>
-        {THROW_FIELDS.map((f) => throwField(f.key))}
+        {THROW_FIELDS.map((f) => (
+          <Fragment key={f.key}>
+            {throwField(f.key)}
+            {f.key === "wobbleDeg" && (
+              <label class="check">
+                <input
+                  type="checkbox"
+                  checked={wholeRelease.value}
+                  onChange={(e) => (wholeRelease.value = e.currentTarget.checked)}
+                />
+                <span>
+                  With the rest of a bad release
+                  <small class="hint">More wobble also brings the nose up, adds hyzer and costs speed</small>
+                </span>
+              </label>
+            )}
+          </Fragment>
+        ))}
       </fieldset>
       <fieldset>
         <legend>Ground</legend>
         <label class="pick-cover">
           <span>
             Lands on
-            <small class="hint">{COVERS.find(([c]) => c === ground.cover)![3]}. Estimated, not measured</small>
+            <small class="hint">
+              {COVERS.find(([c]) => c === ground.cover)![3]}.{" "}
+              {ground.cover === "grass" ? "5 to 10 m after a full drive" : "Estimated, not measured"}
+            </small>
           </span>
           <select
             value={ground.cover}
@@ -238,18 +271,6 @@ export function Controls() {
             onChange={(v) => setGround({ [f.key]: v })}
           />
         ))}
-        {offerAlong && (
-          <button
-            type="button"
-            class="along"
-            onClick={() => {
-              setThrow({ launchDeg: along });
-              replay();
-            }}
-          >
-            Aim along the slope: launch {signed(along, 1)}°
-          </button>
-        )}
       </fieldset>
       <fieldset>
         <legend>Wind and air</legend>

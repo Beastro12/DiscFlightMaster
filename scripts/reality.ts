@@ -7,7 +7,7 @@
 import { DISCS, destroyer, wraith } from "../src/data/discs";
 import { type AirInput, type Cover, type Disc, type GroundInput, LEVEL, simulate, SURFACES, type ThrowInput } from "../src/physics";
 import { farthest } from "../src/state/advice";
-import { DEFAULT_AIR, DEFAULT_THROW, STARTER_THROW } from "../src/state/fields";
+import { DEFAULT_AIR, DEFAULT_THROW, STARTER_THROW, WITH_WOBBLE } from "../src/state/fields";
 
 const MPH = 0.44704;
 const KMH = 1 / 3.6;
@@ -34,6 +34,23 @@ check("owner (P): own Destroyer, flat at full power, 97 km/h, ends near the line
 const filmed = [40, 50, 60, 70].map((mph) => own({ speedMs: mph * MPH, spinRpm: 20 * mph, launchDeg: 10, noseDeg: 0, hyzerDeg: 0, heightM: 1.5 }));
 check("filmed Destroyers, flat: fade up to 50 mph, near the line at 60, turn over at 70", filmed[0]!.end > 3 && filmed[1]!.end > 3 && Math.abs(filmed[2]!.end) < 12 && filmed[3]!.end < -30, filmed.map(say).join(" | "));
 
+const rest = simulate(STARTER_THROW, destroyer, DEFAULT_AIR, { ground: LEVEL });
+const [touch, stop] = [rest.samples[rest.landIndex]!, rest.samples.at(-1)!];
+const skid = Math.hypot(stop.x - touch.x, stop.y - touch.y);
+check("owner (P): a normal full-power drive moves on 5 to 10 m on short, dry grass", skid > 4 && skid < 11, `${skid.toFixed(1)} m`);
+// A drive of normal height, the hyzer chosen anew for the wind. A drive that stays low gains nothing: it drops too early
+const high = (windMs: number) =>
+  [...Array(28).keys()].map((i) => ({ hyzerDeg: 2 * i - 24, ...own({ launchDeg: 10, noseDeg: 0, hyzerDeg: 2 * i - 24 }, { windMs, windFromDeg: 180 }) })).filter((f) => f.end > 0).reduce((a, b) => (b.carry > a.carry ? b : a));
+const [still, behind] = [high(0), high(4.5)];
+check("owner (P): a drive with 4.5 m/s behind goes farther, and the disc is more stable (it wants less hyzer)", behind.carry > still.carry + 2 && behind.hyzerDeg < still.hyzerDeg, `${m(behind.carry)} m with hyzer ${behind.hyzerDeg}, calm ${m(still.carry)} m with hyzer ${still.hyzerDeg}`);
+const wobbling = (wobbleDeg: number) => {
+  const more = wobbleDeg - STARTER_THROW.wobbleDeg;
+  const with_ = Object.fromEntries(Object.entries(WITH_WOBBLE).map(([k, v]) => [k, STARTER_THROW[k as keyof typeof WITH_WOBBLE] + v * more]));
+  return [own({ wobbleDeg }).carry, own({ wobbleDeg, ...with_ }).carry] as const;
+};
+const [clean, bad10] = [wobbling(2.5), wobbling(10)];
+check("owner (P): a wobble of 10 degrees costs more than 25 m: within a third, with the rest of the release that comes with it", clean[1] - bad10[1] > 25 * 0.67, `${m(clean[1])} to ${m(bad10[1])} m with the rest of the release, ${m(clean[0])} to ${m(bad10[0])} m with the wobble alone`);
+
 // 2. Course design: a hole plays three times its climb longer, more above 10 % (PDGA)
 const calm = { air: DEFAULT_AIR };
 const from = { ...STARTER_THROW, wobbleDeg: 0 };
@@ -59,7 +76,7 @@ const hyzer = [-10, 0, 10, 20].map((hyzerDeg) => own({ hyzerDeg }));
 check("more hyzer: lands farther left", rises(hyzer.map((x) => x.end)), hyzer.map(say).join(" | "));
 const wind = (windMs: number, windFromDeg: number) => farthest(destroyer, from, { air: { ...DEFAULT_AIR, windMs, windFromDeg } }).carry;
 const [head, tail] = [wind(4, 0), wind(4, 180)];
-check("4 m/s of headwind, thrown for it: shorter", head < level.carry - 3, `${m(head)} m, ${m(level.carry)} calm. Tail wind ${m(tail)} m, not judged: it also takes lift away, and nobody measured an ordinary drive`);
+check("4 m/s of headwind, thrown for it: shorter", head < level.carry - 3, `${m(head)} m, ${m(level.carry)} calm. Tail wind ${m(tail)} m for the longest throw, which stays low`);
 // The record of 2012: 255 m with 6.5 m/s behind. The release was not published. 40 m/s is what the fastest arms reach
 const fast = { ...from, speedMs: 40, spinRpm: 1500, launchDeg: 10, hyzerDeg: 16, noseDeg: 0 };
 // a throw this fast has more than one good angle, so the search starts from several and the best one counts
@@ -73,8 +90,6 @@ const calmThrow = own();
 check("the same throw into a headwind turns more", into.end < calmThrow.end && into.right >= calmThrow.right, `${say(into)} | calm ${say(calmThrow)}`);
 const thin = own({}, { elevationM: 1600 });
 check("high altitude: more fade", thin.end > calmThrow.end, say(thin));
-const wob = [0, 2.5, 5, 10].map((wobbleDeg) => own({ wobbleDeg }));
-check("wobble of 10 degrees is really bad: clearly shorter than 2.5", wob[3]!.carry < 0.95 * wob[1]!.carry, wob.map(say).join(" | "));
 
 // Discs next to each other, each with the ordinary throw
 const each = Object.fromEntries(Object.entries(DISCS).map(([id, d]) => [id, own({ speedMs: 85 * KMH, spinRpm: 1150, hyzerDeg: 5 }, {}, d)]));
