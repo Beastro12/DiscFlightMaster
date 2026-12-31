@@ -92,18 +92,31 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     const [a, b] = [card.getBoundingClientRect(), canvas.getBoundingClientRect()];
     return a.top < b.bottom && a.width < b.width / 2 ? a.right - b.left : 0;
   };
+  let wasPlaying = false;
+  const sharpness = (to: number) => {
+    ratio = to;
+    scene.resize(canvas.clientWidth, canvas.clientHeight, ratio, covered());
+  };
   const watchSpeed = (gap: number) => {
-    if (!playing.peek() || gap > 1000) return;
-    slow = gap > 24 ? slow + 1 : Math.max(0, slow - 0.5);
+    const counts = playing.peek() && wasPlaying;
+    wasPlaying = playing.peek();
+    if (!counts) return;
+    // slower pictures weigh more, but a single hiccup, or coming back to the page, changes nothing
+    slow = gap > 24 ? slow + Math.min(4, gap / 33) : Math.max(0, slow - 0.5);
     if (slow < 12) return;
     slow = 0;
-    if (ratio <= 0.8) {
-      if (!plain) scene.simplify();
-      plain = true;
-      return;
+    // under ten pictures a second there is no time to go step by step
+    const crawling = gap > 100;
+    if (ratio > 0.8) {
+      sharpness(crawling ? 0.8 : Math.max(0.8, ratio * 0.75));
+      if (!crawling) return;
     }
-    ratio = Math.max(0.8, ratio * 0.75);
-    scene.resize(canvas.clientWidth, canvas.clientHeight, ratio, covered());
+    if (!plain) {
+      plain = true;
+      scene.simplify();
+      if (!crawling) return;
+    }
+    if (crawling && ratio > 0.5) sharpness(0.5);
   };
   let drawn = 0;
 

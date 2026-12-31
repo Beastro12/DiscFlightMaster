@@ -61,8 +61,9 @@ export function Verdict() {
           <dd>
             <strong>Too short</strong>
             An experienced player threw four Destroyers {show("distance", u, 122)} to{" "}
-            {show("distance", u, 125)} into a headwind, measured by laser. For such throws the model gives about{" "}
-            {show("distance", u, 110)} without wind, and less with a headwind. The releases were not recorded.
+            {show("distance", u, 125)} into a headwind, measured by laser. For such throws the model gives
+            about {show("distance", u, 110)} without wind, and less with a headwind. The releases were not
+            recorded.
           </dd>
         </div>
         <div>

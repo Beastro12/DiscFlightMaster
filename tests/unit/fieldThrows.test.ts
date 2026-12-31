@@ -131,7 +131,10 @@ describe("fitting the model", () => {
   });
 
   it("recovers a known moment shift and drag scale", () => {
-    const r = fitNow(madeUp({ cmShift: 0.0053, cdScale: 0.913, clScale: destroyer.adjust.clScale }), destroyer);
+    const r = fitNow(
+      madeUp({ cmShift: 0.0053, cdScale: 0.913, clScale: destroyer.adjust.clScale }),
+      destroyer,
+    );
     expect(r.adjust.cmShift).toBeCloseTo(0.0053, 3);
     expect(Math.abs(r.adjust.cdScale - 0.913)).toBeLessThan(0.01);
     expect(r.adjust.clScale).toBe(destroyer.adjust.clScale);

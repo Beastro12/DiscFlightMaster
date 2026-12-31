@@ -350,18 +350,25 @@ export function start(): void {
 
 // --- the clock ---
 /**
- * Seconds of flight for this many milliseconds between two pictures. Real time also when the device is slow: fewer
- * pictures, never slow motion. A gap of more than a second means the page was hidden, then the flight waits.
+ * Seconds of flight for this many milliseconds between two pictures. Real time however slow the device is: fewer
+ * pictures, never slow motion. Only while the page was hidden does the flight wait. The browser says so itself. The
+ * length of the gap does not tell: a machine that needs over a second per picture looked hidden and stood still.
  */
-export const clockStep = (gapMs: number): number => (gapMs > 1000 ? 0 : gapMs / 1000);
+export const clockStep = (gapMs: number, hidden: boolean): number => (hidden ? 0 : Math.max(0, gapMs) / 1000);
 
 if (typeof requestAnimationFrame !== "undefined") {
   effect(() => {
     if (!playing.value) return;
     let last = performance.now();
+    let hidden = document.hidden;
+    const onVisibility = () => {
+      hidden ||= document.hidden;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     let frame = requestAnimationFrame(function tick(now) {
-      const t = time.peek() + clockStep(now - last) * rate.peek();
+      const t = time.peek() + clockStep(now - last, hidden) * rate.peek();
       last = now;
+      hidden = document.hidden;
       if (t >= duration.peek()) {
         batch(() => {
           time.value = duration.peek();
@@ -372,6 +379,9 @@ if (typeof requestAnimationFrame !== "undefined") {
       time.value = Math.max(0, t);
       frame = requestAnimationFrame(tick);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   });
 }

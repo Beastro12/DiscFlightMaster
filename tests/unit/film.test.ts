@@ -106,10 +106,10 @@ describe("the flight looks as fast as it is", () => {
     }
   });
 
-  it("the clock keeps real time on a slow device", () => {
-    expect(clockStep(16)).toBeCloseTo(0.016, 9);
-    expect(clockStep(400)).toBeCloseTo(0.4, 9);
-    expect(clockStep(60_000)).toBe(0);
+  it("the clock keeps real time however slow the device is, and waits only while the page is hidden", () => {
+    expect(clockStep(16, false)).toBeCloseTo(0.016, 9);
+    expect(clockStep(1700, false)).toBeCloseTo(1.7, 9);
+    expect(clockStep(60_000, true)).toBe(0);
   });
 
   it("no disc flies through a tree", () => {

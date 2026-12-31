@@ -83,6 +83,27 @@ test("plays, scrubs and rewinds", async ({ page }) => {
   await expect(clock(page)).toHaveAttribute("aria-valuetext", /at rest/);
 });
 
+test("a machine that needs over a second per picture still shows real time", async ({ page }) => {
+  await page.getByRole("button", { name: "Throw", exact: true }).waitFor();
+  const flown = await page.evaluate(async () => {
+    const button = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Throw")!;
+    const range = [...document.querySelectorAll<HTMLInputElement>("input[type=range]")].find((r) =>
+      /seconds/.test(r.getAttribute("aria-valuetext") ?? ""),
+    )!;
+    const real = window.requestAnimationFrame.bind(window);
+    const block = () =>
+      real(() => {
+        for (const end = performance.now() + 1200; performance.now() < end; );
+        block();
+      });
+    button.click();
+    block();
+    await new Promise((done) => setTimeout(done, 4500));
+    return Number(range.value);
+  });
+  expect(flown).toBeGreaterThan(2);
+});
+
 test("compares five throws, keeps them after a reload and in a share link", async ({ page, browser }) => {
   for (let i = 0; i < 4; i++) {
     await page.getByRole("button", { name: "Copy to a new throw" }).click();
