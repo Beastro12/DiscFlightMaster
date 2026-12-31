@@ -31,7 +31,7 @@ Tags: VER checked at the source, INF calculated or concluded, UNV second-hand, P
 3. Then each flight is kept out once and predicted from the other three. Passed: at most 3 m off up to 60 mph, 8 m at 70 mph.
 4. A disc that fails is not shown.
 
-What is not published there is assumed: 20 rpm for each mph of release speed. So every disc also gets nine versions, with 16, 20 and 24 rpm per mph, a roll from spin of −0.002, 0 and 0.002, and three strengths of damping. All nine follow the same flights. Where they disagree, the app has to show a range.
+What is not published there is assumed: 20 rpm for each mph of release speed. So every disc also gets nine versions, with 16, 20 and 24 rpm per mph, a roll from spin of −0.002, 0 and 0.002, and three strengths of damping. All nine follow the same flights. Where they disagree, the app shows a range: "Likely 115 to 130 m" is what eight of the ten versions say about this throw (`src/state/range.ts`). Of 260 mixed throws the shown number always lay inside its range. The range is wide, more than a quarter of the distance, for 30 of 82 throws that stay under 3.5 m and for 18 of 52 that turn over, and for 2 of the other 126. The metres on the ground are only shown as a range, because they vary too much for one number (P).
 
 ## Results
 `STANDARD=<folder with the flights> node scripts/run.mjs scripts/standard.ts`. All INF. Metres off on a flight that was kept out, middle of the whole path:

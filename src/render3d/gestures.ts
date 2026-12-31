@@ -54,9 +54,12 @@ export function listen(el: HTMLElement, hands: Hands, wheel: () => boolean): () 
 
   on("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 2) return;
-    // without this a mouse that drags would mark text beside the picture
-    if (e.pointerType === "mouse") e.preventDefault();
-    el.focus({ preventScroll: true });
+    if (e.pointerType === "mouse") {
+      // without this a mouse that drags would mark text beside the picture
+      e.preventDefault();
+      // so that the arrow keys go on from here. A finger has no keys, and would only see the frame
+      el.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    }
     if (down.size === 0) [moving, gone, many] = [false, 0, false];
     else many = true;
     down.set(e.pointerId, { x: e.clientX, y: e.clientY });

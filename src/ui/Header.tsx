@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { playing, shareHash, units, view } from "../state/store";
+import { panel, playing, shareHash, units, view } from "../state/store";
 import { DiscFace } from "./DiscFace";
 import { Segmented } from "./Segmented";
 
 export function go(to: "simulator" | "validation"): void {
   playing.value = false;
+  panel.value = false;
   view.value = to;
   try {
     history.replaceState(null, "", to === "validation" ? "#validation" : location.pathname + location.search);

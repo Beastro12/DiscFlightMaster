@@ -78,4 +78,9 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | A disc that rolled to a stop on its edge stood there for ever. Found by a test over many throws, not by the drive I looked at | Fly a wide mix of throws after every change to the ground |
 | "Thrown for it, a tail wind is longer" written down as a yardstick without a source. The model disagreed, and it was the yardstick that was wrong | A yardstick needs a source as much as a number does |
 | Tail wind judged only by the longest throw, which stays low. It hid that a drive of normal height does gain, as the owner says | Compare as a player would throw it, at several heights, not only at the optimum |
+| The cross-check script had not run since the settings moved, and nobody saw it, because no check started it | A script that proves something belongs in the checks |
+| The docs promised a range where the disc versions disagree. The app showed one number | Look a promise up on the screen, not in the file |
+| Sizes of the phone layout checked at the bare screen, never with a browser bar and the camera island. The field got 27 % of the owner's screen | Measure at the size that is left where it is used |
+| Two parts of the app shared one style name, and the accuracy page could not scroll any more | A name for one screen has to say which screen, and every page gets opened after a change of styles |
+| "Keep pushing" read as a git push, and unfinished work went up | A word with two meanings gets the reading that changes the least, or a question |
 | The cost of a bad wobble searched for in the wobble. It was in the owner's own drives: a bad wobble comes with less speed and the nose up | Ask what else changes with an input in real throws |

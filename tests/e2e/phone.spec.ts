@@ -1,0 +1,202 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const START = "./#v=1&u=m&f=Reference~destroyer~BR~26.8224~1100~9~0~0~0~1~0~0~0~15";
+const clock = (page: Page) => page.getByRole("slider", { name: "Time in the flight" });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const pad = (page: Page) => page.getByRole("button", { name: /^Aim: / });
+const card = (page: Page, name: string) =>
+  page
+    .locator(".card dl > div")
+    .filter({ has: page.locator("dt", { hasText: new RegExp(`^${name}(was|$)`) }) })
+    .locator("dd");
+
+/** Opens the page as a phone shows it, with the room kept free that the camera island and the corners take. */
+async function open(page: Page, width: number, height: number, at = START) {
+  await page.setViewportSize({ width, height });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(at);
+  const cut =
+    width < height
+      ? height > 900
+        ? "--cut-top:62px;--cut-below:34px"
+        : ""
+      : width > 800
+        ? "--cut-left:62px;--cut-right:62px;--cut-below:20px"
+        : "";
+  await page.addStyleTag({ content: `:root{${cut.replaceAll(";", "!important;")}!important}` });
+  await expect(page.locator(".card .numbers")).toBeVisible();
+}
+/** Share of the screen where nothing lies over the field, percent. */
+const free = (page: Page) =>
+  page.evaluate(() => {
+    const over = [".numbers", ".playback", ".drawer", ".aim", ".gear", ".bar > *", ".cameras > *", ".versus", ".notices"]
+      .flatMap((s) => [...document.querySelectorAll(s)])
+      .filter((e) => getComputedStyle(e).visibility !== "hidden")
+      .map((e) => e.getBoundingClientRect());
+    let [clear, all] = [0, 0];
+    for (let y = 1; y < innerHeight; y += 3)
+      for (let x = 1; x < innerWidth; x += 3) {
+        all++;
+        if (!over.some((r) => x >= r.left && x < r.right && y >= r.top && y < r.bottom)) clear++;
+      }
+    const field = document.querySelector(".field3d")!.getBoundingClientRect();
+    return { free: (100 * clear) / all, field: [field.width, field.height] };
+  });
+
+// An iPhone 17 Pro Max in Edge has 956 x 369 (measured). The others: taller bars, saved as an app, smaller phones.
+for (const [width, height, least] of [
+  [956, 369, 69],
+  [956, 300, 60],
+  [956, 440, 74],
+  [667, 375, 66],
+  [440, 740, 65],
+  [440, 640, 60],
+  [440, 956, 70],
+] as const)
+  test(`the flight has the screen at ${width} x ${height}, and every button is whole`, async ({ page }) => {
+    await open(page, width, height);
+    const got = await free(page);
+    expect(got.free).toBeGreaterThan(least);
+    expect(got.field).toEqual([width, height]);
+    const island = width > height && width > 800 ? 62 : 0;
+    const inside = async () => {
+      for (const b of await page.locator(".phone .stage button:not(.opener):visible").all()) {
+        const r = (await b.boundingBox())!;
+        const name = await b.innerText();
+        expect(r.x, name).toBeGreaterThanOrEqual(island);
+        expect(r.x + r.width, name).toBeLessThanOrEqual(width - island + 0.5);
+        expect(r.y, name).toBeGreaterThanOrEqual(0);
+        expect(r.y + r.height, name).toBeLessThanOrEqual(height);
+      }
+    };
+    await inside();
+    // every number of the throw in one look, none cut off
+    for (const name of ["Speed", "Spin", "Launch", "Aim", "Nose", "Hyzer", "Wobble", "Wind", "Carry", "Lands", "Peak"]) {
+      await expect(card(page, name)).toBeInViewport({ ratio: 1 });
+      expect(await card(page, name).evaluate((e) => e.scrollWidth - e.clientWidth), name).toBeLessThanOrEqual(1);
+    }
+    // the settings: every part, no list longer than two and a half screens, nothing to push sideways
+    await button(page, "Settings").click();
+    for (const part of ["Throw", "Disc", "Place", "Result"]) {
+      await page.locator(".drawer nav button", { hasText: part }).click();
+      const body = page.locator(".drawer-body");
+      expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth), part).toBeLessThanOrEqual(0);
+    }
+    await expect(page.locator(".phone .playback .play")).toBeInViewport({ ratio: 1 });
+    await button(page, "Close the settings").click();
+    await expect(page.locator(".drawer")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+test("settings change the throw, numbers open the settings they come from", async ({ page }) => {
+  await open(page, 956, 369);
+  await button(page, "Change the release").click();
+  const nose = page.getByRole("textbox", { name: "Nose", exact: true });
+  await nose.fill("3");
+  await nose.press("Enter");
+  await expect(card(page, "Carry")).not.toContainText("121");
+  await expect(page.locator(".versus")).toHaveText(/[+\u2212]\d+\sm/);
+  await page.locator(".drawer nav button", { hasText: "Place" }).click();
+  await page.getByRole("combobox", { name: "Place" }).selectOption("Uphill");
+  await button(page, "Close the settings").click();
+  // what is not normal stands in the picture
+  await expect(button(page, "Disc and place")).toContainText("Uphill");
+  await button(page, "All results").click();
+  await expect(page.locator(".drawer .distance")).toBeVisible();
+  // turned upright, the picture and the throw stay
+  await page.setViewportSize({ width: 440, height: 740 });
+  await expect(page.locator(".sim.upright")).toHaveCount(1);
+  await expect(card(page, "Carry")).toBeVisible();
+});
+
+test("the thumb pad aims to a tenth of a degree", async ({ page }) => {
+  await open(page, 956, 369);
+  const { x, y, width } = (await pad(page).boundingBox())!;
+  const [cx, cy] = [x + width / 2, y + width / 2];
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  // slowly: 15 pixels are about half a degree
+  for (let i = 1; i <= 15; i++) {
+    await page.mouse.move(cx + i, cy);
+    await page.waitForTimeout(25);
+  }
+  await expect(page.locator(".aiming b")).toHaveText(/^0\.\d° right$/);
+  await page.mouse.up();
+  await expect(card(page, "Aim")).toHaveText(/^0\.\d° right$/);
+  // double tap: straight ahead
+  await pad(page).dblclick();
+  await expect(card(page, "Aim")).toHaveText("Straight");
+});
+
+test("the thumb pad leaves the picture while the disc flies", async ({ page }) => {
+  await open(page, 667, 375);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  // it flies as soon as the field is there
+  await expect(page.locator(".play")).toHaveText("Pause", { timeout: 20_000 });
+  await expect(page.locator(".aim")).toBeHidden();
+  // pressed from inside: without a graphics card the page is too busy drawing to wait for a still button
+  await page.locator(".play", { hasText: "Pause" }).dispatchEvent("click");
+  await expect(page.locator(".aim")).toBeVisible();
+});
+
+test("fingers move the camera: one turns, two move, a double tap goes there", async ({ page }) => {
+  await open(page, 956, 369);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", at: number[][]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at.map(([x, y], id) => ({ x: x!, y: y!, id })) });
+  const view = page.locator('.cameras > .segmented [aria-pressed="true"]');
+  await expect(view).toHaveCount(0);
+  await touch("touchStart", [[400, 150]]);
+  for (const x of [385, 360, 330]) await touch("touchMove", [[x, 160]]);
+  await touch("touchEnd", []);
+  await expect(view).toHaveText("Stay");
+  await page.locator(".cameras > .segmented button", { hasText: "Follow" }).click();
+  await touch("touchStart", [
+    [380, 150],
+    [520, 150],
+  ]);
+  for (const d of [10, 25, 40])
+    await touch("touchMove", [
+      [380 - d, 150],
+      [520 + d, 150],
+    ]);
+  await touch("touchEnd", []);
+  await clock(page).fill("3");
+  await expect(view).toHaveText("Follow");
+  await page.touchscreen.tap(400, 220);
+  await page.touchscreen.tap(400, 220);
+  await expect(view).toHaveText("Stay");
+  // and one tap back to the ready ones
+  await button(page, "View").click();
+  await page.locator(".menu button", { hasText: "Flight" }).click();
+  await expect(view).toHaveCount(0);
+});
+
+test("path off hides the result on a phone too", async ({ page }) => {
+  await open(page, 956, 369);
+  await button(page, "Flight").click();
+  await button(page, "Path").click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".menu")).toHaveCount(0);
+  await pad(page).press("ArrowRight");
+  await expect(card(page, "Carry")).toHaveText("\u2013");
+  await clock(page).press("End");
+  await expect(card(page, "Carry")).toContainText(/\d\sm/);
+});
+
+test("the accuracy page fits a phone, upright and sideways", async ({ page }) => {
+  for (const [w, h] of [
+    [440, 740],
+    [956, 369],
+  ] as const) {
+    await open(page, w, h);
+    await button(page, "Settings").click();
+    await button(page, "More").click();
+    await button(page, "How accurate is it?").click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await page.locator(".off").evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth)).toBe(0);
+    await button(page, "Simulator").click();
+    await expect(page.locator(".phone .numbers")).toBeVisible();
+  }
+});

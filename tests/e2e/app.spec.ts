@@ -62,9 +62,9 @@ test("left hand mirrors right hand", async ({ page }) => {
   expect(left).toBe(right.replace("L", "R"));
 });
 
-test("a headwind adds turn, and carry and total differ", async ({ page }) => {
-  // in calm air: in this wind the skid goes sideways and the distance from the tee stays the same
-  expect(await cell(page, 0, "Carry")).not.toBe(await cell(page, 0, "With skip"));
+test("a headwind adds turn, and the ground is a range", async ({ page }) => {
+  // measured a moment after the flight
+  await expect.poll(() => cell(page, 0, "On the ground")).toMatch(/^\d+\u2013\d+$/);
   const calm = Number.parseFloat(await cell(page, 0, "Most right"));
   await set(page, "Wind speed", "15");
   expect(Number.parseFloat(await cell(page, 0, "Most right"))).toBeGreaterThan(calm);
@@ -113,7 +113,11 @@ test("compares five throws, keeps them after a reload and in a share link", asyn
   await expect(page.getByRole("button", { name: "Five throws is the limit" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "5 of 5" })).toBeDisabled();
   await page.getByRole("textbox", { name: "Name of this throw" }).fill("Big hyzer");
-  const numbers = (p: Page) => p.locator(".sign tbody").allInnerTexts();
+  const numbers = async (p: Page) => {
+    // the ranges are measured a moment after the flights
+    await expect(p.locator(".sign .tables")).not.toContainText("\u2026", { timeout: 15_000 });
+    return p.locator(".sign tbody").allInnerTexts();
+  };
   const table = await numbers(page);
   await page.reload();
   await expect(throwsShown(page)).toHaveCount(5);
@@ -121,7 +125,8 @@ test("compares five throws, keeps them after a reload and in a share link", asyn
 
   await page.getByRole("button", { name: "Share link" }).click();
   const link = await page.locator(".popover input").inputValue();
-  const other = await (await browser.newContext()).newPage();
+  // at rest: while the disc flies, drawing comes before measuring the ranges
+  const other = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await other.goto(link);
   await expect(throwsShown(other)).toHaveCount(5);
   expect(await numbers(other)).toEqual(table);
@@ -189,23 +194,23 @@ test("aim turns the flight against the target line", async ({ page }) => {
   expect(await cell(page, 0, "Carry")).toBe(far);
   await set(page, "Aim", "-20");
   await expect(card(page, "Lands")).toHaveText(/ left$/);
-  // and with the arrows on the picture
-  const arrow = (way: string) => page.getByRole("button", { name: `Aim ${way}`, exact: true });
-  await arrow("right").click();
-  await expect(number(page, "Aim")).toHaveValue("-19");
-  await arrow("up").click();
+  // and with the pad on the picture: sideways is aim, up is launch
+  const pad = page.getByRole("button", { name: /^Aim: / });
+  await pad.press("ArrowRight");
+  await expect(number(page, "Aim")).toHaveValue("-19.5");
+  await pad.press("ArrowUp");
   await expect(number(page, "Launch")).toHaveValue("9.5");
-  await arrow("down").press("Enter");
-  await expect(number(page, "Launch")).toHaveValue("9");
-  // held down it goes on, for as long as it is held
-  const aim = async () => Number(await number(page, "Aim").inputValue());
-  await arrow("left").hover();
+  await pad.press("Shift+ArrowDown");
+  await expect(number(page, "Launch")).toHaveValue("9.4");
+  const { x, y, width } = (await pad.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + width / 2);
   await page.mouse.down();
-  await expect.poll(aim, { timeout: 15_000 }).toBeLessThan(-22);
+  await page.mouse.move(x + width / 2 - 60, y + width / 2, { steps: 12 });
   await page.mouse.up();
-  const end = await aim();
-  await page.waitForTimeout(1000);
-  expect(await aim()).toBe(end);
+  expect(Number(await number(page, "Aim").inputValue())).toBeLessThan(-20);
+  await expect(number(page, "Launch")).toHaveValue("9.4");
+  await pad.press("Enter");
+  await expect(number(page, "Aim")).toHaveValue("0");
 });
 
 test("another place changes the flight, the ground and the numbers, and is shared", async ({ page, browser }) => {
@@ -298,7 +303,7 @@ test("a first visit shows a realistic throw, and forehand changes the spin", asy
   await expect(number(page, "Spin")).toHaveValue("1270");
   await page.getByRole("button", { name: "Forehand" }).click();
   await expect(number(page, "Spin")).toHaveValue("750");
-  await page.getByRole("button", { name: "Free" }).click();
+  await page.getByRole("button", { name: "Stay" }).click();
   await page.locator(".field3d canvas").focus();
   await page.keyboard.press("ArrowLeft");
   await expect(clock(page)).toHaveAttribute("aria-valuetext", /0\.0 seconds/);
@@ -394,33 +399,6 @@ async function numbersInPicture(page: Page) {
   expect(box!.width * box!.height).toBeLessThan(0.42 * picture!.width * picture!.height);
 }
 
-test.describe("a phone held sideways", () => {
-  test.use({ viewport: { width: 956, height: 440 } });
-  test("shows flight, numbers, buttons and settings at once, and the picture alone on request", async ({
-    page,
-  }) => {
-    await numbersInPicture(page);
-    const whole = async (name: string) =>
-      expect(page.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
-    for (const name of ["Throw", "New throw", "Auto", "Flight", "Free"]) await whole(name);
-    for (const name of ["Carry", "Nose", "Wind"]) await expect(card(page, name)).toBeInViewport({ ratio: 1 });
-    // the settings scroll beside the picture, which stays
-    await number(page, "Hyzer").scrollIntoViewIfNeeded();
-    await expect(number(page, "Hyzer")).toBeInViewport({ ratio: 1 });
-    await numbersInPicture(page);
-    await whole("Throw");
-    const wide = async () => (await page.locator(".field3d").boundingBox())!.width;
-    const beside = await wide();
-    expect(beside).toBeLessThan(700);
-    await page.getByRole("button", { name: "Settings beside the picture" }).click();
-    expect(await wide()).toBe(956);
-    await expect(number(page, "Hyzer")).toBeHidden();
-    await page.getByRole("button", { name: "Settings beside the picture" }).click();
-    expect(await wide()).toBe(beside);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(956);
-  });
-});
-
 test("auto mode throws a new throw at once, without it the Throw button does", async ({
   browser,
   baseURL,
@@ -451,15 +429,72 @@ test("auto mode throws a new throw at once, without it the Throw button does", a
   await page.context().close();
 });
 
-test("four cameras to choose from, the flight camera first", async ({ page }) => {
+test("ready cameras and one of your own, which stays where it is put", async ({ page }) => {
   await page.goto("./");
-  const buttons = page.getByRole("group", { name: "Camera" }).getByRole("button");
-  await expect(buttons).toHaveText(["Flight", "Tee", "Close", "Free"]);
-  await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
-  for (const name of ["Tee", "Close", "Free", "Flight"]) {
-    await buttons.filter({ hasText: name }).click();
-    await expect(buttons.filter({ hasText: name })).toHaveAttribute("aria-pressed", "true");
+  const all = page.locator(".cameras .segmented button");
+  await expect(all).toHaveText(["Flight", "Tee", "Close", "Stay", "Look", "Follow"]);
+  const on = page.locator('.cameras .segmented [aria-pressed="true"]');
+  await expect(on).toHaveText("Flight");
+  for (const name of ["Tee", "Close", "Look", "Follow", "Flight"]) {
+    await all.filter({ hasText: name }).click();
+    await expect(on).toHaveText(name);
   }
+  // dragging the picture makes the camera the visitor's own
+  const box = (await page.locator(".field3d canvas").boundingBox())!;
+  await page.mouse.move(box.x + 600, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 700, box.y + 230, { steps: 5 });
+  await page.mouse.up();
+  await expect(on).toHaveText("Stay");
+  await set(page, "Hyzer", "3");
+  await expect(on).toHaveText("Stay");
+});
+
+test("path off: nothing gives the result away until the disc has landed", async ({ page }) => {
+  const path = page.getByRole("button", { name: "Path", exact: true });
+  await path.click();
+  await expect(path).toHaveAttribute("aria-pressed", "false");
+  await set(page, "Hyzer", "3");
+  const far = /\d\s(m|ft)/;
+  const secret = async () => {
+    await expect(carry(page)).not.toContainText(far);
+    for (const name of ["Carry", "Lands", "Peak", "In the air"]) await expect(card(page, name)).toHaveText("\u2013");
+    expect(await cell(page, 0, "Likely")).toBe("\u2013");
+    await expect(page.locator(".flights .carry")).toHaveText("\u2013");
+    await expect(page.locator(".change p")).not.toContainText(far);
+    await expect(page.locator(".results svg .trace")).toHaveCount(0);
+    await expect(page.locator(".field3d canvas")).not.toHaveAttribute("aria-label", far);
+  };
+  await secret();
+  await clock(page).fill("2");
+  await secret();
+  // the release stays in sight, and after the landing everything does
+  await expect(card(page, "Hyzer")).toHaveText("3.0°");
+  await clock(page).press("End");
+  await expect(carry(page)).toContainText(far);
+  await clock(page).press("Home");
+  await expect(carry(page)).toContainText(far);
+  await page.reload();
+  await expect(path).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the distance comes with a range, the ground only as one", async ({ page }) => {
+  await expect(page.locator(".likely")).toContainText(/Likely \d+ to \d+\sm/);
+  await expect(page.locator(".likely")).toContainText(/Then \d+ to \d+\sm on the ground/);
+  const [low, high] = (await cell(page, 0, "Likely")).split("\u2013").map(Number);
+  const shown = Number(await cell(page, 0, "Carry"));
+  expect(low!).toBeLessThanOrEqual(shown);
+  expect(high!).toBeGreaterThanOrEqual(shown);
+});
+
+test("the share box follows the throws and closes with Escape", async ({ page }) => {
+  await page.getByRole("button", { name: "Share link" }).click();
+  const link = page.locator(".popover input");
+  const before = await link.inputValue();
+  await set(page, "Hyzer", "12");
+  await expect(link).not.toHaveValue(before);
+  await page.keyboard.press("Escape");
+  await expect(link).toHaveCount(0);
 });
 
 test("can be saved to a phone's home screen", async ({ page, request }) => {

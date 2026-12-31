@@ -93,7 +93,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
       return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
     });
     // it slides in, so its size counts and not where it is at this moment
-    const sheet = document.querySelector<HTMLElement>(".sheet");
+    const sheet = document.querySelector<HTMLElement>(".drawer");
     const right = sheet && phone.peek() === "sideways" ? sheet.offsetWidth : 0;
     const numbers = document.querySelector<HTMLElement>(".card .numbers");
     if (!numbers) return { left: 0, right, below: 0, buttons };

@@ -25,7 +25,7 @@ export default defineConfig({
     timeout: 60_000,
   },
   projects: [
-    { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
-    { name: "phone", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", testMatch: "app.spec.ts", use: { viewport: { width: 1440, height: 900 } } },
+    { name: "phone", testMatch: "phone.spec.ts", use: { ...devices["Pixel 7"] } },
   ],
 });

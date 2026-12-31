@@ -16,7 +16,10 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - "Throw it for this place": launch and hyzer that fly farthest with this slope and wind
 - A bad wobble brings the rest of a bad release along, as in real throws, or comes alone
 - 3D fairway with photographed trees, grass and sky. Four views: behind the throw, from the tee, close to the disc, and free. Slow motion and scrubbing
-- Aim with four arrows on the picture. Auto mode throws again after every change; switch it off to set up a throw first
+- Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then Stay, Look after the disc or Follow it
+- Every distance comes with a range: what the disc versions that fit the same filmed flights say about this throw
+- Hide the path and the result until the disc has landed, with the Path switch
+- Aim with a thumb pad on the picture: sideways turns the throw, up and down changes the launch, a double tap aims straight. Auto mode throws again after every change; switch it off to set up a throw first
 - Top view, side view, and speed, spin and height over time
 - Up to five throws side by side, saved in your browser, shared as a link
 - Metric or imperial
@@ -31,7 +34,7 @@ No account, no server, no tracking.
 | ← → | Move 0.1 s (with Shift: 1 s) |
 | C | Next camera |
 | 1-5 | Select a throw |
-| Arrows, + and − | Move the free camera, when the 3D view has focus |
+| Arrows, + and − | Turn and zoom your own camera, with Shift move it, when the 3D view has focus |
 
 C and 1-5 can be switched off below the settings.
 

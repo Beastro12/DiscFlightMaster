@@ -45,7 +45,7 @@ export function Sheet() {
   };
   return (
     <section
-      class="sheet"
+      class="drawer"
       aria-label="Settings"
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
@@ -81,7 +81,7 @@ export function Sheet() {
           </svg>
         </button>
       </nav>
-      <div class="sheet-body" ref={body}>
+      <div class="drawer-body" ref={body}>
         <form class="panel" onSubmit={(e) => e.preventDefault()}>
           <Part of={t} />
         </form>

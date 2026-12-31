@@ -241,7 +241,9 @@ The owner asked for viewing angles like the best games and simulators (P). Measu
 
 ## Screen (31 Dec 2026)
 Asked for by the owner (P):
-- **A phone held sideways comes first.** The picture with the numbers and buttons stands still at the left, the settings scroll beside it, and one button gives the whole screen to the picture. Upright still works.
+- **On a phone the picture has the whole screen.** Numbers and buttons are two lines at its lower edge, the settings slide over it in four parts: from the right when held sideways, from below when upright. Measured on the owner's phone the old layout left the field 27 % of the screen (956 × 369 inside Edge, 62 px kept clear for the camera island); now 70 % is free. `tests/e2e/phone.spec.ts` holds this at seven screen sizes.
+- **Your own camera** (`src/render3d/own.ts`, `gestures.ts`): any place above the ground. Stay keeps place and direction, Look turns after the disc and zooms like television, Follow keeps distance and angle. It keeps its place for the next throw.
+- **Path off** hides everything that tells the result before the landing: line, marker, numbers, table, maps, curves, and the frame of the picture, which would otherwise fit the flight.
 - **Numbers inside the picture**, so nobody scrolls to see them. A small strip leaves out the release height; it is in the settings and the table.
 - **Quiet lines.** 2.4 pixels, fading behind the disc, never drawn across any disc. The path a throw started as is hidden while the camera follows the disc.
 - **Five colours as far apart as possible**, checked for colour-blind eyes (difference of 10 or more on white, 8 or more on the field), each with a number and a dash pattern.
