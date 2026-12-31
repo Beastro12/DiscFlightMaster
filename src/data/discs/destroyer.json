@@ -59,7 +59,7 @@
     },
     "spinRoll": {
       "tag": "UNV",
-      "text": "Not known, set to 0. Our own airflow calculation failed its check, see docs/CALCULATIONS.md"
+      "text": "Not known for a driver, set to 0. A Frisbee in a wind tunnel has it (Potts and Crowther, printed in Hummel 2003), but that value does not fit three measured driver throws, see docs/CALCULATIONS.md"
     }
   }
 }

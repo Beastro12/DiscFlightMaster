@@ -10,8 +10,8 @@ Grades: **A** measured, method documented · **B** measured, limited · **C** an
 | shotshaper, github.com/kegiljarhus/shotshaper, GPL-3.0, commit c99e7a5, VER | The tables behind that paper, −90 to 90°, inertia, 3 measured tracks | A | Tables, inertia, validation throws. No code copied |
 | Kamaruddin 2011, PhD, University of Manchester, VER | Wind tunnel, 7 golf discs without spin, −5 to 15° | A | Plausible range for the moment curve. No open licence: numbers cited only |
 | Kamaruddin et al. 2018, accepted manuscript, VER | Driver trims at 4°; side force and roll about 0 without spin | A | Side force set to 0 |
-| Hummel 2003, MSc, UC Davis, VER | Frisbee coefficients and rate damping from one 15 m throw | B/C | Structure of the damping terms only |
-| Potts and Crowther 2002, as printed in Hummel 2003, VER | Frisbee wind tunnel tables, roll moment against spin | B | Shows a rolling moment from spin that is small in size but large in effect; to be calculated for a driver |
+| Hummel 2003, MSc, UC Davis, VER | Frisbee coefficients and rate damping from one 15 m throw | B/C | Structure of the damping terms; its filmed throw is a known answer for the engine, its simulation is met within 8 cm |
+| Potts and Crowther 2002, as printed in Hummel 2003, VER | Frisbee wind tunnel tables, roll moment against spin | B | Roll from spin pushes a Frisbee's nose down. Tried on a driver and rejected: does not fit three measured throws |
 | Lee et al. 2018, Sensors 18:3564, CC BY 4.0, VER | Spin decay of a real driver disc, plot only | B | Not used yet; plot needs digitising |
 | Weizman, Tan, Fuss 2020, doi 10.3390/proceedings2020049066, VER | Wobble 17-26° at release settles in about 1 s on a slow Frisbee, 0.5-4° left; spin decays faster while wobbling | C | Check of the wobble damping |
 | Immonen 2022, Lorenz 2005/2007, Lissaman and Hubbard 2010 | Shape studies, instrumented Frisbee, range limits | C | Background |

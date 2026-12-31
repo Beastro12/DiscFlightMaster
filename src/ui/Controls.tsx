@@ -49,7 +49,11 @@ export function Controls() {
   const readings: Partial<Record<ThrowKey, string>> = {
     spinRpm: weak("spinRpm", spinReading(t.spinRpm, t.throwType)),
     noseDeg: noseReading(t.noseDeg),
-    wobbleDeg: weak("wobbleDeg", wobbleReading(t.wobbleDeg)),
+    // The model cannot show what a bad wobble costs, players can. See "why a bad wobble hardly shortens the flight" there.
+    wobbleDeg:
+      t.wobbleDeg >= 5
+        ? `${wobbleReading(t.wobbleDeg)}. Real throws lose more distance than shown here`
+        : weak("wobbleDeg", wobbleReading(t.wobbleDeg)),
   };
   const throwField = (key: ThrowKey) => (
     <NumberField

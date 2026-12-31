@@ -16,7 +16,7 @@ The rule for every number that affects a flight:
 | Inertia | Wraith shape, computed from its 3D scan | Calculated for a Wraith | Recompute for Destroyer dimensions |
 | Lift, drag, pitch moment without spin | Published Wraith CFD, lift ×1.13 | Calculated, checked in a wind tunnel; lift **fitted to 3 measured throws** | More measured throws |
 | Lift, drag, moment **with spin** | Assumed equal to no spin | **Unknown** | Own CFD failed its check. Needs a wind tunnel, a much larger calculation or measured throws |
-| **Rolling moment from spin** | 0 | **Unknown, large effect** | Same |
+| **Rolling moment from spin** | 0 | **Unknown for a driver, large effect.** A Frisbee's value is known and does not fit driver throws, see "Roll from spin" | Measured throws, or a driver spinning in a wind tunnel |
 | **Side force from spin** | 0 | **Unknown, large effect** | Same |
 | Wobble damping | −0.21 | Calculated, solver checked, **agrees with a Frisbee with sensors and a filmed drive**, see below | A film of the first second of flight |
 | Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 10°, up to 12° can be typed. Open question: 10° should hurt more than it does now, see below |
@@ -39,6 +39,43 @@ Before calculating a spinning disc, the method had to reproduce the published Wr
 | 10° | 1.75 million | 0.494 / 0.560 **fail** | 0.114 / 0.128 **fail** | 0.037 / 0.036 ok |
 
 A finer mesh did not close the gap. So nothing from this calculation is used, and the forces caused by spin stay unknown.
+
+## Roll from spin: measured on a Frisbee, does not fit a driver (31 Dec 2026)
+**The clue.** A small roll from spin of −0.0025 to −0.005 (nose pushed up) mends four of five mismatches in the reality check at once. Written down beforehand, what would prove it wrong: a measured force with the other sign, or the laser-measured throws ending up shorter than today.
+
+**1. What was measured.** Potts and Crowther spun a Frisbee in a wind tunnel, table printed in Hummel 2003, page 82-83 (VER). Hummel's text and code give the sign: negative pushes the front down.
+
+| Rim speed / flight speed | 0.17 | 0.35 | 0.45 | 0.69 | 1.04 |
+|---|---|---|---|---|---|
+| Roll coefficient, mean of 0-8° (INF from the table) | +0.0009 | +0.0003 | −0.0006 | −0.0040 | about −0.010 |
+
+A drive starts near 0.45 and ends near 0.8. So a Frisbee's nose is pushed **down**, more and more as it slows: about +0.001 to +0.009 in our units. **The opposite of the clue.** No such measurement of a golf driver was found.
+
+**2. The engine on a known answer.** Hummel's filmed throw f2302 (1.5 s, 15 m) flown with the published Frisbee tables. State after 1.45 s (INF; film measured in the pixels of figures 3-6 and 3-10, ±0.03 m):
+
+| | Film | Hummel's own simulation | Engine with the roll table | Without | Other sign |
+|---|---|---|---|---|---|
+| Distance | 14.83 m | 14.76 m | 14.94 m | 14.84 m | 14.75 m |
+| Height in the film's frame | 0.46 m | 0.69 m | 0.46 m | 0.63 m | 0.78 m |
+| Side | −1.35 m | −1.62 m | −1.64 m | −1.63 m | −1.63 m |
+
+The engine agrees with the published simulation within 0.08 m when the roll is left out. The film's height fits the measured roll (1 cm off, at 1.1 s as well), its distance fits no roll. One short throw: weak support for the sign, no proof.
+
+**3. The same table on a driver.** It does not carry over:
+- Three measured Wraith throws, best lift and drag each time: chi² 10.1 without it, 16.1 with half of it, 25.9 with all of it. No stability shift from 0 to 0.032 rescues it.
+- Reality check: 9 to 10 mismatches instead of 5.
+
+**4. What the driver throws allow** (`scripts/tune_wraith.ts`):
+
+| Roll from spin | −0.01 | −0.0075 | −0.005 | −0.0025 | 0 | +0.0025 | +0.005 | +0.0075 |
+|---|---|---|---|---|---|---|---|---|
+| chi² | 10.7 | 8.8 | 8.1 | 8.5 | 10.5 | 13.6 | 18.0 | 23.6 |
+
+They lean to the sign of the clue, but only by about 1.5 sigma: three throws, one day, one thrower.
+
+**5. The test that was kept out.** With −0.0025 to −0.0075 every setting that stops the disc from turning over at 70 to 75 mph brings the four laser-measured throws down to 104 m or less. Now 109-111 m, measured 122-125 m.
+
+**Verdict: the value stays 0.** The clue failed two of its own tests. It mended the picture at high speed by making everything shorter. What would settle it: about ten throws of one driver with release values and landing point of the same throw.
 
 ## What each input does
 `node scripts/run.mjs scripts/sensitivity.ts`, all model results (INF). Carry and side of the landing, one input changed at a time. Carry of the standard throw: 80 km/h 79 m, 100 km/h 114 m, 115 km/h 157 m.
@@ -79,6 +116,8 @@ A finer mesh did not close the gap. So nothing from this calculation is used, an
 | **Rhythm.** Film of a drive, 120 pictures per second, eight pictures in free flight. Tilt seen from the side: 8.5, −0.5, 3.8, 7.7, 0.0, 2.3, 7.8° | 38.6 wobbles per second (37.1-40.0), size 5.4° (4.7-6.1) | 38.1-44.4 at the 1,168-1,360 rpm this player throws. Spin of that throw not known; the film says about 1,160 |
 | **Decay.** Frisbee with sensors, 17-26° at release (Weizman 2020, VER, times read by an assistant) | Torques fall within about 1 s, 0.5-4° left at the end | A quarter left after 0.4-0.8 s, 0.2-5.1° left. Release speed not given, 8-14 m/s assumed |
 
+**Spin lost to wobble: left out, too small.** The same study shows spin falling faster while the disc wobbles: 0.31-1.12 turns/s² at first, 0.01-0.11 once settled (VER, search excerpt of the paper). Carried over to a driver with 10° wobble (INF): 7 rpm after one second, no change in distance. Worst case, all assumptions against us: 80 rpm, 0.8 m shorter, 3 m sideways.
+
 The film is too short (0.05 s) to measure the decay: anything from none to 12 per second fits, the model has about 4 per second.
 
 ## Rolling on grass (31 Dec 2026)
@@ -93,9 +132,10 @@ The film is too short (0.05 s) to measure the decay: anything from none to 12 pe
 By the owner's scale 10° is really bad (P). The model says 10° takes away most of the fade but hardly any distance (INF). The reason is known: in the model a wobble dies out within a few tenths of a second, so its extra drag acts only briefly. Possible explanations, none confirmed:
 - ~~the real wobble lasts longer~~: unlikely since the two measurements above. It may still drag more than steady tables show;
 - a bad wobble comes with a bad release, so the lost speed and spin do most of the damage;
+- ~~the wobble eats spin~~: calculated, at most 0.8 m;
 - ~~the measured number is defined differently from ours~~: ruled out. A forum post describes the measured wobble as the half-angle of the cone, the same as here (UNV, search summary). The same thread rates 3 or less great, 4-5 good, 10 or more poor, which agrees with the owner.
 
-The number is not adjusted to fit until one of these is shown.
+The number is not adjusted to fit until one of these is shown. Until then the app says next to the wobble slider that real throws lose more than shown.
 
 ## What a Destroyer must do (for the next tuning)
 Distance at one speed is not enough. Reviews describe the disc like this (UNV, search summaries, 31 Dec 2026):
@@ -119,8 +159,8 @@ Those were the settings before 31 Dec 2026. With the present ones: 50 mph ends 5
 | Wobble | Under 3° great, 5° bad, 10° really bad | P, agrees with a forum post |
 
 ## Reality check
-`node scripts/run.mjs scripts/reality.ts` compares the model with known disc behaviour. After the tuning of 31 Dec 2026, five mismatches remain, two causes:
-- 70 and 75 mph flat, distance falling above 70 mph, and a 10 mph headwind (ends 60 ft right, on the limit): too little stability at high airspeed. Smaller than before, not gone. A player's higher spin at higher speed was tested and changes little.
+`node scripts/run.mjs scripts/reality.ts` compares the model with known disc behaviour. After the tuning of 31 Dec 2026, six mismatches remain, two causes (75 mph with hyzer was added later, the other five are unchanged):
+- 70 and 75 mph flat, 75 mph with 5° of hyzer, distance falling above 70 mph, and a 10 mph headwind (ends 60 ft right, on the limit): too little stability at high airspeed. Smaller than before, not gone. A player's higher spin at higher speed was tested and changes little. Roll from spin was tested and rejected, see above. 70 mph with 5° of hyzer fits: 24 ft right, ends 37 ft left. Hardly anyone throws flat: the owner's drives have 3 to 13.5° of hyzer (P).
 - 10° wobble costs no distance: cause still open.
 
 ## First measured distances (P, corrected 31 Dec 2026)

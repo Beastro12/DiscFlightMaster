@@ -8,7 +8,11 @@ import { wraith } from "../src/data/discs";
 import { flyPublishedThrow, PUBLISHED, type PublishedThrow } from "../src/data/validation";
 import { type Disc, simulate } from "../src/physics";
 
-const set = (clScale: number, cdScale: number, cmShift = 0): Disc => ({ ...wraith, adjust: { clScale, cdScale, cmShift } });
+const set = (clScale: number, cdScale: number, cmShift = 0, spinRoll = 0): Disc => ({
+  ...wraith,
+  spinRoll,
+  adjust: { clScale, cdScale, cmShift },
+});
 
 let seed = 7;
 const uniform = () => {
@@ -113,3 +117,18 @@ for (const cm of [0]) {
 console.log("\n             distance, time, landing points apart");
 for (const [cl, cd] of [[1, 1], [1.1, 1], [1.15, 1], [1.2, 1], [1.1, 0.9], [1.13, 1], [1.15, 0.9], [1.2, 1.1], [1.25, 1.1], [1.3, 1.2]] as const)
   console.log(`lift ${cl} drag ${cd}: ${line(cl, cd)}`);
+
+// Which roll from spin do the three throws allow? Same covariance for every value, so that the chi2 values compare.
+// A Frisbee in a wind tunnel has about +0.002 to +0.01, see "Roll from spin" in docs/CALCULATIONS.md.
+console.log("\nroll from spin: chi2 with the best lift and drag, table trusted to 10 %");
+for (const roll of [-0.01, -0.0075, -0.005, -0.0025, 0, 0.0025, 0.005, 0.0075]) {
+  let best = { chi: Number.POSITIVE_INFINITY, cl: 0, cd: 0 };
+  for (const cl of [1, 1.05, 1.1, 1.15, 1.2])
+    for (const cd of [0.9, 1, 1.1]) {
+      const e = all(set(cl, cd, 0, roll), none).map((v, i) => v - measured[i]!);
+      const w = solve(C, e);
+      const chi = e.reduce((s, v, i) => s + v * w[i]!, 0) + ((cl - 1) / 0.1) ** 2 + ((cd - 1) / 0.1) ** 2;
+      if (chi < best.chi) best = { chi, cl, cd };
+    }
+  console.log(`  ${roll.toFixed(4).padStart(7)}: ${best.chi.toFixed(1).padStart(5)}  (lift x${best.cl}, drag x${best.cd})`);
+}

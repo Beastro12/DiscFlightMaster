@@ -49,12 +49,21 @@ const MPH = 0.44704;
 export function Sources() {
   const u = units.value;
   const weak = useMemo(() => {
-    const fly = (mph: number) =>
-      simulate({ ...DEFAULT_THROW, speedMs: mph * MPH }, destroyer, DEFAULT_AIR, { skip: false, dt: 2e-3 })
-        .summary;
-    let turns = 60;
-    while (turns < 90 && fly(turns).landingY > 0) turns++;
-    return { turns: turns * MPH, gain: (fly(70).carryM - fly(55).carryM) / (15 * MPH) };
+    const fly = (mph: number, hyzerDeg = 0) =>
+      simulate({ ...DEFAULT_THROW, speedMs: mph * MPH, hyzerDeg }, destroyer, DEFAULT_AIR, {
+        skip: false,
+        dt: 2e-3,
+      }).summary;
+    const turnsAt = (hyzerDeg: number) => {
+      let mph = 60;
+      while (mph < 90 && fly(mph, hyzerDeg).landingY > 0) mph++;
+      return mph * MPH;
+    };
+    return {
+      flat: turnsAt(0),
+      hyzer: turnsAt(5),
+      gain: (fly(70).carryM - fly(55).carryM) / (15 * MPH),
+    };
   }, []);
   // distance per shown speed unit
   const per = (si: number) =>
@@ -90,8 +99,9 @@ export function Sources() {
       <h3>Known weak spots</h3>
       <ul class="weak">
         <li>
-          <b>High speed.</b> Thrown flat at {show("speed", u, weak.turns)} or more, the model turns over and
-          lands right of the line. Real drivers also turn more with speed, but we have not verified where.
+          <b>High speed.</b> Thrown flat at {show("speed", u, weak.flat)} or more, or with 5° of hyzer at{" "}
+          {show("speed", u, weak.hyzer)} or more, the model turns over and lands right of the line. Real
+          drivers also turn more with speed, but reviews say this one holds up longer.
         </li>
         <li>
           <b>Speed to distance.</b> The model gains about {per(weak.gain)} between{" "}
@@ -106,8 +116,8 @@ export function Sources() {
         <li>
           <b>Spin.</b> Wind tunnel tests on Frisbees found that spin hardly changes lift and drag, so it adds
           little distance here. A spinning disc also gets a side force and a rolling push from the air. They
-          are left out and may move the landing by 20 m. Our own airflow calculation of them failed its check,
-          so they stay unknown.
+          are left out and may move the landing by 20 m. The rolling push was measured on a Frisbee, but with
+          that value three measured driver throws fit much worse. We found no published value for a driver.
         </li>
         <li>
           <b>Wobble.</b> Its rhythm fits a filmed throw, and it settles within a second, as it does on a

@@ -41,4 +41,5 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 | Cameras worked out on paper, while every good game flies from behind the thrower | Put pictures of the best examples next to ours first |
 | Clock said to hold on slow devices, then froze on one that needed over a second per picture | Try a claim at its worst case before making it |
 | Grass shook under a moving camera: it was one rectangle of 3 km, and the graphics chip rounds places on it to 7 cm. Judged on a sheet of still frames, so not seen | Measure how far things move between two pictures that follow each other |
+| One number mended four of five checks at once. The measurement had the other sign, and the throws kept out of the tuning got worse | A good fit is a clue, not a cause. Write down what would prove it wrong, and keep some measured throws out |
 | Flight looked like slow motion with a correct clock: disc drawn up to 9 times too big, camera 10 m up, empty field | Measure what the eye sees, see "How fast it looks" in `docs/PLAN.md`. Never speed up the clock |

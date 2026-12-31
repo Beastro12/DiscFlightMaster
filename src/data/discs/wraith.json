@@ -58,8 +58,8 @@
       "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad."
     },
     "spinRoll": {
-      "tag": "INF",
-      "text": "Set to 0. Kamaruddin measured about 0 without spin; no driver data found with spin."
+      "tag": "UNV",
+      "text": "Not known for a driver, set to 0. A Frisbee in a wind tunnel has it (Potts and Crowther, printed in Hummel 2003), but that value does not fit three measured driver throws, see docs/CALCULATIONS.md"
     }
   }
 }

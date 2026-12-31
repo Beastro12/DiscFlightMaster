@@ -43,7 +43,7 @@ RK4 with a fixed 1 ms step. The table lookups are linear.
 | Iz/m, It/m | 7.465e-3, 3.755e-3 m² | VER for the Wraith; own Destroyer estimate brackets it (INF) |
 | Cmq | −0.21 | INF, calculated: unsteady vortex lattice for a thin circular wing at the wobble frequency, `scripts/wobble_damping.py`. Its steady lift slope is 1.85 against the exact 1.79 |
 | Cnr | −1.9e-5 s/rad | INF, skin friction gives −1.1 to −2.8e-5 |
-| Side force, roll from spin | 0 | About 0 without spin (VER, Kamaruddin). No driver data with spin |
+| Side force, roll from spin | 0 | About 0 without spin (VER, Kamaruddin). No driver data with spin. A Frisbee's roll value was tried and does not fit three measured driver throws (INF) |
 
 ## Calibration
 Done in this order on 31 Dec 2026, measurements first.
@@ -78,9 +78,9 @@ Three measured Wraith throws (VER, Giljarhus et al. 2022), flown with the publis
 Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precession, step-size independence, mirror symmetry, and 14 random throws against a separate Python model (`scripts/crosscheck_model.py`).
 
 ## Known weak spots
-1. **High speed.** Thrown flat at 70 mph the disc finishes right, and at 75 mph it turns over. Reviews say a Destroyer holds up there.
+1. **High speed.** Thrown flat at 70 mph the disc finishes right, and at 75 mph it turns over. With 5° of hyzer it holds up at 70 mph, not at 75. Reviews say a Destroyer holds up there.
 2. **Speed to distance.** The model gains 12 ft per mph on average between 55 and 70 mph. A second-hand report of a radar study says about 7 (UNV).
 3. **Ground.** Tipping, skipping, rolling and spin loss follow from a rigid-body collision at the edge. Rolling resistance comes from footballs on real pitches. Bounce and friction in `src/physics/ground.ts` are assumptions; no data was found.
 4. **Wobble.** Damping is calculated for a thin disc. Rhythm and decay agree with a filmed drive and a Frisbee with sensors, but it is not measured on a golf disc. The start direction of the wobble is fixed; it moves the landing by about 1 ft at 5° and 5 ft at 10°. 10° costs the model no distance, against experience.
-5. **Spin.** Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. This is the largest known gap. Our own airflow calculation failed its check, see [CALCULATIONS.md](CALCULATIONS.md).
+5. **Spin.** Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. This is the largest known gap. Our own airflow calculation failed its check, and the roll measured on a Frisbee does not carry over to a driver, see [CALCULATIONS.md](CALCULATIONS.md).
 6. **Humidity** is ignored (about 1 ft).

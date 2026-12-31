@@ -30,6 +30,11 @@ check("50 mph: hardly any turn, clear fade", f[50]!.right < 5 && f[50]!.end > 15
 check("60 mph: about 350 ft, slight turn, fades back left", Math.abs(f[60]!.carry - 350) < 15 && f[60]!.end > 10, say(f[60]!));
 for (const mph of [65, 70, 75])
   check(`${mph} mph, flat: controlled turn, still fades back`, f[mph]!.end > -15 && f[mph]!.right < 70, say(f[mph]!));
+// Nobody in the owner's 129 measured backhand drives throws flat: 5 to 95 % release with 3 to 13.5 degrees of hyzer (P).
+for (const mph of [70, 75]) {
+  const h = fly({ mph, hyzerDeg: 5 });
+  check(`${mph} mph, 5 degrees hyzer: controlled turn, still fades back`, h.end > -15 && h.right < 70, say(h));
+}
 check(
   "faster is farther, 45 to 75 mph",
   [50, 55, 60, 65, 70, 75].every((v) => f[v]!.carry > f[v - 5]!.carry),
