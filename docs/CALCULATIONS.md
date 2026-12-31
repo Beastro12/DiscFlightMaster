@@ -87,6 +87,8 @@ Tested so far (INF):
 | Lift and drag from the wind tunnel | −13 to −16 % | 101-106 m | Worse |
 | 12 % less drag | −3 to −9 % | 113-118 m | Helps both, but no reason known: the wind tunnel shows more drag, not less |
 
+The independent review added a second clue: on the Wraith throws the model lands 1.1-1.2 s too early. **Lift ×1.1 to ×1.2 improves distance, flight time and landing point together** (INF), and moves the hyzer throws to 114-119 m. Less drag alone leaves the time wrong. So missing lift is now the main suspect.
+
 Next: the CFD with a spinning disc shows whether spin changes lift or drag. Nothing is retuned before that.
 
 Direction checks that hold: +1.9 m per km/h near 90 km/h, longer with nose down than nose level, shorter with nose up and wobble.

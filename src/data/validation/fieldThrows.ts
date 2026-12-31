@@ -368,13 +368,21 @@ export function* fitSteps(all: readonly FitThrow[], disc: Disc): Generator<FitPr
   const fittedBefore = yield* missFor(fit, before);
   const heldBefore = yield* missFor(held, before);
   const heldAfter = yield* missFor(held, adjust);
+  // "Better" needs the gain per held-back throw to stand out from its own scatter. Without this rule, noise alone
+  // was called an improvement in 17 to 37 % of simulated sets.
+  const gains = held.map(
+    (t) => missOf(predict(t, { ...disc, adjust: before }), t) - missOf(predict(t, { ...disc, adjust }), t),
+  );
+  const gain = gains.reduce((a, b) => a + b, 0) / Math.max(1, gains.length);
+  const spread = Math.sqrt(gains.reduce((a, b) => a + (b - gain) ** 2, 0) / Math.max(1, gains.length - 1));
+  const clear = gains.length > 2 && gain > (2 * spread) / Math.sqrt(gains.length);
   const edge = (i: number) => best.p[i] === LOW[i] || best.p[i] === HIGH[i];
   return {
     adjust,
     before,
     fitted: { count: fit.length, beforeM: fittedBefore, afterM: best.miss },
     heldBack: { count: held.length, beforeM: heldBefore, afterM: heldAfter },
-    verdict: heldAfter >= heldBefore ? "not" : heldAfter > heldBefore * 0.9 ? "hardly" : "better",
+    verdict: heldAfter >= heldBefore ? "not" : !clear || heldAfter > heldBefore * 0.9 ? "hardly" : "better",
     liftUsed,
     atEdge: (["cmShift", "cdScale", "clScale"] as const).filter((_, i) => edge(i)),
   };

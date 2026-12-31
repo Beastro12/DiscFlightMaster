@@ -138,6 +138,12 @@ function Track({ p, r, reach }: { p: PublishedThrow; r: PublishedResult; reach: 
           </dd>
           <dt>Tracks apart</dt>
           <dd>{show("distance", u, r.rmsM, 1)}</dd>
+          <dt>Landing apart</dt>
+          <dd>{show("distance", u, r.missM, 1)}</dd>
+          <dt>Flight time</dt>
+          <dd>
+            {show("time", u, Math.abs(r.lateS), 1)} too {r.lateS < 0 ? "short" : "long"}
+          </dd>
         </dl>
       </div>
     </article>

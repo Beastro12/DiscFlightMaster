@@ -63,20 +63,22 @@ The setting in use changes only one number and puts the zero-moment angle at 2.0
 ## Validation
 Three measured Wraith throws (VER, Giljarhus et al. 2022), flown with the published release values:
 
-| Throw | Measured | Plain Wraith | Error | Destroyer settings |
-|---|---|---|---|---|
-| 1 | 91.0 m | 82.1 m | −8.9 m | 76.0 m |
-| 6 | 89.9 m | 78.3 m | −11.6 m | 71.1 m |
-| 15 | 108.8 m | 97.2 m | −11.6 m | 84.3 m |
+| Throw | Measured flight | Plain Wraith | Error | Lands early by | Landing points apart |
+|---|---|---|---|---|---|
+| 1 | 90.4 m | 82.1 m | −9 % | 1.2 s | 14 m |
+| 6 | 89.5 m | 78.3 m | −13 % | 1.2 s | 16 m |
+| 15 | 106.8 m | 97.2 m | −9 % | 1.1 s | 13 m |
 
-- The plain Wraith lands 10-13 % short, inside the 20 % the paper claims for its own model (it is 13-19 m short there).
-- **The measured throws fit better without the moment shift.** The shift comes from the 350 ft target, not from measurement.
+- The tracks are cut at touchdown. Earlier versions counted the slide as flight.
+- **The model flies too short and lands too early.** With the stated uncertainty of the release values, 5 to 20 % short is plausible. All three throws come from one day and one thrower.
+- More lift fits better than less drag: lift ×1.1 gives −5, −8 and 0 % and shortens the time error to 0.4-0.9 s. Not in use, because the reason is not known yet.
+- These are Wraith throws. They cannot test how the Destroyer differs.
 
 Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precession, step-size independence, mirror symmetry, and 14 random throws against a separate Python model (`scripts/crosscheck_model.py`).
 
 ## Known weak spots
 1. **High speed.** Thrown flat at 65 mph or more the disc turns over and does not come back. Real drivers do turn more with speed, but where it happens here is not verified.
-2. **Speed to distance.** The model gains about 10-15 ft per mph between 55 and 70 mph. A second-hand report of a radar study says about 7 (UNV).
+2. **Speed to distance.** The model gains 12 ft per mph on average between 55 and 70 mph, 9 to 18 per step. A second-hand report of a radar study says about 7 (UNV).
 3. **Ground.** Tipping, skipping, rolling and spin loss follow from a rigid-body collision at the edge. The bounce, friction and rolling resistance of grass in `src/physics/ground.ts` are assumptions; no data was found.
 4. **Wobble.** Damping is calculated for a thin disc, not measured on a golf disc. The start direction of the wobble is fixed and shifts the landing by a few metres.
 5. **Spin.** Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. This is the largest known gap and is being calculated, see [CALCULATIONS.md](CALCULATIONS.md).

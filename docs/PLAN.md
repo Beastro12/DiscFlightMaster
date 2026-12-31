@@ -188,7 +188,7 @@ npm run dev
 | Change | Why |
 |---|---|
 | Reference throw is now 60 mph, 1,100 rpm, **launch 9°, nose 0°, hyzer 0°** | Section 5 promised angles from independent sources. 9° is the best launch in Kamaruddin's driver simulation; nose and hyzer 0 are simply neutral. It carries 347 ft with the shift unchanged (INF) |
-| The three-throw comparison is now a position error over the shared flight time | Section 2 quotes landing-based numbers (8.5 vs 13.4 m). The new figures are 2.3 m (plain Wraith) and 4.1 m (Destroyer). The conclusion is the same: the measured throws do not back the shift |
+| The three-throw comparison is now a position error over the shared flight time | Section 2 quotes landing-based numbers (8.5 vs 13.4 m). The independent review could not reproduce the old landing numbers; ignore them. It also showed that Wraith throws cannot test a Destroyer shift, so "do not back the shift" was the wrong conclusion |
 | Every number that affects a flight follows the rule in [CALCULATIONS.md](CALCULATIONS.md): measured, else calculated, else openly unknown | Decision of the project owner (P) |
 | Wobble damping calculated, landing as a rigid-body collision, standard wind profile | Replaces three guesses |
 | No line ahead of the disc, real disc shape and size, no blue | Feedback on the first preview (P) |

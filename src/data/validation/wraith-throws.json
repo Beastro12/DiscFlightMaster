@@ -3,7 +3,7 @@
   "tailwindMs": 4.8,
   "windProfile": {"kind": "log", "referenceHeightM": 1.5, "roughnessM": 0.1},
   "releaseHeightM": 1.5,
-  "uncertainty": "speed 0.6 m/s, roll 5 deg, pitch, nose and yaw 2 deg, wind 1 m/s",
+  "uncertainty": "speed 0.6 m/s, roll 5 deg, pitch, nose and yaw 2 deg, wind 1 m/s and 2 deg",
   "source": {
     "tag": "VER",
     "text": "shotshaper commit c99e7a5, data/throw1, throw6, throw15 (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0)"
@@ -11,6 +11,7 @@
   "throws": [
     {
       "id": 1,
+      "touchdownS": 5.75,
       "launchDeg": 15.5,
       "hyzerDeg": 21.8,
       "noseDeg": 0,
@@ -23,6 +24,7 @@
     },
     {
       "id": 6,
+      "touchdownS": 5.59,
       "launchDeg": 12.3,
       "hyzerDeg": 14.7,
       "noseDeg": 0.8,
@@ -35,6 +37,7 @@
     },
     {
       "id": 15,
+      "touchdownS": 6.12,
       "launchDeg": 5.2,
       "hyzerDeg": -0.7,
       "noseDeg": 0,

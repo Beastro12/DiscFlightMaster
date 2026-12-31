@@ -54,7 +54,8 @@ export function Fit() {
       <h2 id="fit-h">Fit the model to your throws</h2>
       <p>
         With {MIN_FOR_FIT} or more measured throws, the model can be tuned to them. Every third throw is held
-        back. The fit never sees those, so they show whether it really got better.
+        back. The fit never sees those, so they are a check. They cannot reveal an error that all your throws
+        share, such as unnoticed wind: throw on two days or more.
       </p>
       {n < MIN_FOR_FIT ? (
         <p class="box">
@@ -115,14 +116,14 @@ function Result({ r }: { r: FitResult }) {
         {r.verdict === "better"
           ? "The fit works better on the held-back throws"
           : r.verdict === "hardly"
-            ? "The fit is hardly better on the held-back throws"
+            ? "The fit may be better, but it is not clear"
             : "The fit does not beat the current settings"}
       </h3>
       <p>
         {r.verdict === "not"
           ? `On the held-back throws the fitted settings miss by ${m(afterM)}, the current ones by ${m(beforeM)}. Keep the current settings.`
           : `On the held-back throws the mean miss goes from ${m(beforeM)} to ${m(afterM)}.`}
-        {r.verdict === "hardly" && " That is less than a tenth, so it may be chance."}
+        {r.verdict === "hardly" && " That is small or uneven, so it may be chance."}
         {r.heldBack.count < 10 &&
           ` Only ${r.heldBack.count} throws were held back, so this is a hint, not proof.`}
       </p>
@@ -184,7 +185,7 @@ function Result({ r }: { r: FitResult }) {
       <p>
         {r.liftUsed
           ? "Lift was changed too, because that clearly lowered the error."
-          : "Lift was left alone, because changing it did not clearly help."}{" "}
+          : "Lift was left alone: these throws cannot tell lift from drag."}{" "}
         The disc in the simulator stays as it is. To use these numbers, put them in its file,
         src/data/discs/destroyer.json.
       </p>
