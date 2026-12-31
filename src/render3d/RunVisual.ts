@@ -15,6 +15,8 @@ import { sampleAt } from "../state/sampling";
 import type { Run } from "../state/store";
 import { DISC_DIAMETER, DISC_HEIGHT, type DiscGeometry, type DiscModel, discModel } from "./disc";
 import { ORDER } from "./environment";
+import { SUN } from "./light";
+import { shadowMatrix } from "./props";
 import { landingBadge, type ScreenSprite } from "./sprites";
 import { Trail } from "./Trail";
 
@@ -33,9 +35,11 @@ export interface DrawSize {
 }
 
 const Z = new Vector3(0, 0, 1);
+const ONTO_GRASS = shadowMatrix(LIFT);
 
-export const lineMaterial = (color: string | Color, linewidth: number, fog = false): LineMaterial => {
-  const m = new LineMaterial({ linewidth, fog, transparent: true, depthWrite: false });
+const lineMaterial = (color: string | Color, linewidth: number): LineMaterial => {
+  const m = new LineMaterial({ linewidth, fog: false, transparent: true, depthWrite: false });
+  m.toneMapped = false;
   m.color.set(color);
   return m;
 };
@@ -74,6 +78,8 @@ export class RunVisual {
   readonly landing = new Vector3();
   /** disc centre as drawn */
   readonly position = new Vector3();
+  /** true once the disc has touched down: before that the marker would give the landing away */
+  landed = false;
   /** x, y, z of the whole path */
   readonly points: readonly number[];
 
@@ -86,6 +92,7 @@ export class RunVisual {
   private readonly blob: Mesh<CircleGeometry, MeshBasicMaterial>;
   private readonly normal = new Vector3();
   private readonly turn = new Quaternion();
+  private readonly size = new Vector3();
 
   constructor(
     readonly run: Run,
@@ -105,6 +112,8 @@ export class RunVisual {
 
     // each throw needs its own strength of shadow, the picture is shared
     this.blob = new Mesh(new CircleGeometry(1, 32), blobMaterial.clone());
+    this.blob.matrixAutoUpdate = false;
+    this.blob.frustumCulled = false;
     this.blob.renderOrder = ORDER.groundShadow + 1;
     const number = String(run.entry.slot + 1);
     this.disc = discModel(discs, color, number);
@@ -139,6 +148,8 @@ export class RunVisual {
     clear: number,
     sizeAt: (at: Vector3) => DrawSize,
   ): void {
+    const { samples, landIndex } = this.run.flight;
+    this.landed = whole || time >= samples[landIndex]!.t;
     const s = sampleAt(this.run.flight, time);
     this.position.set(s.x, s.y, s.z);
     const { scale: k, pixel } = sizeAt(this.position);
@@ -162,11 +173,14 @@ export class RunVisual {
     const rim = (2 * OUTLINE * pixel) / k;
     shell.scale.set(1 + rim / DISC_DIAMETER, 1 + rim / DISC_DIAMETER, 1 + rim / DISC_HEIGHT);
 
-    // a shadow is dark and sharp near the ground, pale and wide high up
-    const r = ((k * DISC_DIAMETER) / 2) * (1.12 + height * 0.05);
-    this.blob.position.set(s.x, s.y, LIFT);
-    this.blob.scale.set(r, r, 1);
-    this.blob.material.opacity = 0.3 + 0.65 / (1 + height * 0.7);
+    // The shadow lies where the sun throws it, with the true shape of the tilted disc. The sun is half a degree wide,
+    // so the edge gets softer and the middle paler with height.
+    const r = (k * DISC_DIAMETER) / 2;
+    const soft = (height / SUN.z) * 0.0046;
+    this.blob.matrix
+      .compose(group.position, group.quaternion, this.size.setScalar((r + soft) * 1.06))
+      .premultiply(ONTO_GRASS);
+    this.blob.material.opacity = 0.78 * Math.min(1, (r / (r + soft)) ** 1.5);
 
     if (whole) this.trail.update(this.end + 99, pixelAtOne, 1, clear);
     else this.trail.update(time, pixelAtOne, Math.min(1, Math.max(0, 1 - (this.end - time) / 0.5)), clear);

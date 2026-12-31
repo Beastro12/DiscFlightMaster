@@ -1,7 +1,6 @@
 import {
-  BackSide,
-  BoxGeometry,
   BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
   DoubleSide,
   EquirectangularReflectionMapping,
@@ -9,19 +8,21 @@ import {
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
+  NoColorSpace,
   PlaneGeometry,
   RepeatWrapping,
   ShaderMaterial,
-  SphereGeometry,
   SRGBColorSpace,
+  type Texture,
   Vector3,
+  type Vector4,
 } from "three";
+import fairwayUrl from "./assets/fairway.webp";
+import roughUrl from "./assets/rough.webp";
+import { HAZE_GLSL, makeCanvas, type Pictures, random, SKY_LIGHT, SKY_URL, SUN, SUN_LIGHT } from "./light";
 
-export const HAZE = "#d6e7ec";
-const SKY_TOP = "#5f9fd0";
-const SKY_MID = "#a9d0e6";
+/** The colour of the sky just above the horizon, straight ahead */
+export const HAZE = "#b6c1c9";
 
 /** Drawing order. The ground writes no depth, so everything painted on it is layered by these numbers. */
 export const ORDER = {
@@ -36,284 +37,417 @@ export const ORDER = {
   discs: 100,
 } as const;
 
-/** Small seeded generator, so the field looks the same on every load and in every exported video. */
-export function random(seed: number): () => number {
-  let s = seed;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
+/** What the ground shaders share: where the sun gets through, and how the field differs from place to place. */
+interface Field {
+  sky: { value: Texture };
+  shade: { value: Texture };
+  area: { value: Vector4 };
+  patches: { value: Texture };
+  lawn: { value: Texture };
+  rough: { value: Texture };
+}
+
+/** Loads the photo of the sky. `arrived` gets the picture for the reflections. */
+export function skyTexture(pictures: Pictures, arrived: (image: HTMLImageElement) => void): Texture {
+  return pictures.load(SKY_URL, "#9fb4c8", (t) => (t.colorSpace = SRGBColorSpace), arrived);
+}
+
+/** Returns the sky dome. It has to be moved with the camera. */
+export function addEnvironment(
+  root: Group,
+  small: boolean,
+  pictures: Pictures,
+  sky: Texture,
+  shade: Texture,
+  area: Vector4,
+  paint: Vector4,
+): Mesh {
+  const photo = (url: string, plain: string) =>
+    pictures.load(url, plain, (t) => {
+      t.colorSpace = SRGBColorSpace;
+      t.wrapT = RepeatWrapping;
+    });
+  const field: Field = {
+    sky: { value: sky },
+    shade: { value: shade },
+    area: { value: area },
+    patches: { value: patchTexture() },
+    lawn: { value: photo(fairwayUrl, "rgb(115 149 51)") },
+    rough: { value: photo(roughUrl, "rgb(133 149 71)") },
   };
+  addGround(root, field, paint);
+  addTeePad(root, field);
+  addTufts(root, small, field);
+  return addSky(root, sky);
 }
 
-export function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D canvas is not available");
-  return [canvas, ctx];
-}
+const SKY_VERTEX = /* glsl */ `
+varying vec3 toSky;
+varying vec2 vUv;
+void main() {
+  toSky = position;
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const SKY_FRAGMENT = /* glsl */ `
+varying vec3 toSky;
+varying vec2 vUv;
+${HAZE_GLSL}
+void main() {
+  vec3 d = normalize(toSky);
+  vec3 c = texture2D(sky, vec2(vUv.x, clamp(skyAt(d).y, 0.004, 0.99))).rgb;
+  // the photo ends 72 degrees up
+  c = mix(c, vec3(0.13, 0.2, 0.38), smoothstep(0.85, 1.0, skyAt(d).y));
+  gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+}`;
 
-function texture(canvas: HTMLCanvasElement): CanvasTexture {
-  const t = new CanvasTexture(canvas);
-  t.colorSpace = SRGBColorSpace;
-  return t;
-}
-
-/** Returns the sky dome. It has to be moved with the camera so the haze stays on the horizon. */
-export function addEnvironment(root: Group, small: boolean): Mesh {
-  addGround(root, small);
-  addTeePad(root);
-  addTufts(root, small);
-  return addSky(root, small);
-}
-
-function addSky(root: Group, small: boolean): Mesh {
-  const w = small ? 1024 : 2048;
-  const h = w / 2;
-  const [canvas, ctx] = makeCanvas(w, h);
-  const g = ctx.createLinearGradient(0, 0, 0, h / 2);
-  g.addColorStop(0, SKY_TOP);
-  g.addColorStop(0.75, SKY_MID);
-  g.addColorStop(0.92, "#c0dcea");
-  g.addColorStop(0.99, HAZE);
-  g.addColorStop(1, HAZE);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-
-  // thin, flat fair-weather clouds between 5 and 27 degrees up
-  const rnd = random(7);
-  for (let c = 0; c < 17; c++) {
-    const cx = rnd() * w;
-    const cy = h * (0.5 - (5 + rnd() * 22) / 180);
-    const length = w * (0.02 + rnd() * 0.05);
-    for (let i = 0; i < 26; i++) {
-      const x = cx + (rnd() + rnd() - 1) * length;
-      const r = w * (0.004 + rnd() * 0.009);
-      const y = cy + (rnd() - 0.5) * r * 0.8;
-      for (const shift of [-w, 0, w]) {
-        const puff = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-        puff.addColorStop(0, "rgb(255 255 255 / 0.2)");
-        puff.addColorStop(1, "rgb(255 255 255 / 0)");
-        ctx.save();
-        ctx.translate(x + shift, y);
-        ctx.scale(2.2, 0.5);
-        ctx.fillStyle = puff;
-        ctx.fillRect(-r, -r, 2 * r, 2 * r);
-        ctx.restore();
+function addSky(root: Group, sky: Texture): Mesh {
+  const [around, up] = [64, 20];
+  const position: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  for (let j = 0; j <= up; j++)
+    for (let i = 0; i <= around; i++) {
+      const [u, el] = [i / around, ((-8 + (98 * j) / up) * Math.PI) / 180];
+      const az = (0.5 - u) * 2 * Math.PI;
+      position.push(
+        1500 * Math.cos(el) * Math.cos(az),
+        1500 * Math.cos(el) * Math.sin(az),
+        1500 * Math.sin(el),
+      );
+      uv.push(u, 0);
+      if (i < around && j < up) {
+        const a = j * (around + 1) + i;
+        index.push(a, a + 1, a + around + 2, a, a + around + 2, a + around + 1);
       }
     }
-  }
-
-  const sky = new Mesh(
-    new SphereGeometry(1500, 48, 24).rotateX(Math.PI / 2),
-    new MeshBasicMaterial({ map: texture(canvas), side: BackSide, fog: false, depthWrite: false }),
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+  g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(index);
+  const dome = new Mesh(
+    g,
+    new ShaderMaterial({
+      vertexShader: SKY_VERTEX,
+      fragmentShader: SKY_FRAGMENT,
+      uniforms: { sky: { value: sky } },
+      side: DoubleSide,
+      depthWrite: false,
+    }),
   );
-  sky.renderOrder = ORDER.sky;
-  sky.frustumCulled = false;
-  root.add(sky);
-  return sky;
+  dome.renderOrder = ORDER.sky;
+  dome.frustumCulled = false;
+  root.add(dome);
+  return dome;
 }
 
-/** Small panorama for reflections. Built per direction, because here +z is up and three.js panoramas use +y. */
-export function reflections(): CanvasTexture {
-  const [canvas, ctx] = makeCanvas(256, 128);
-  const image = ctx.createImageData(256, 128);
-  const c = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-  const [high, haze, grass] = [c(SKY_TOP), c("#eef6f8"), c("#5f8040")] as [number[], number[], number[]];
-  const sun = new Vector3(-40, -60, 90).normalize();
+/** Panorama for reflections in glossy plastic. Built per direction: here +z is up, three.js panoramas use +y. */
+export function reflections(sky?: HTMLImageElement): CanvasTexture {
+  const [w, h] = [256, 128];
+  let photo: ImageData | undefined;
+  if (sky) {
+    const [, ctx] = makeCanvas(w, 64);
+    ctx.drawImage(sky, 0, 0, w, 64);
+    photo = ctx.getImageData(0, 0, w, 64);
+  }
+  const [canvas, ctx] = makeCanvas(w, h);
+  const image = ctx.createImageData(w, h);
+  const [plain, grass] = [
+    [150, 178, 210],
+    [104, 126, 58],
+  ] as const;
   const d = new Vector3();
-  for (let y = 0; y < 128; y++)
-    for (let x = 0; x < 256; x++) {
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
       // same mapping as three.js: direction (dx, dy, dz) of this pixel
-      const lon = (x / 256 - 0.5) * 2 * Math.PI;
-      const lat = (0.5 - (y + 0.5) / 128) * Math.PI;
+      const lon = (x / w - 0.5) * 2 * Math.PI;
+      const lat = (0.5 - (y + 0.5) / h) * Math.PI;
       d.set(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
-      const up = d.z;
-      const k = Math.min(1, Math.max(0, up) ** 0.55 * 1.15);
-      const glow = Math.max(0, d.dot(sun)) ** 60;
-      const i = (y * 256 + x) * 4;
-      for (let j = 0; j < 3; j++) {
-        const base = up > 0 ? haze[j]! + (high[j]! - haze[j]!) * k : grass[j]! * (1 + 0.5 * up);
-        image.data[i + j] = Math.min(255, base + 255 * glow);
-      }
+      const u = Math.floor((0.5 - Math.atan2(d.y, d.x) / (2 * Math.PI)) * w) % w;
+      const v = Math.min(63, Math.floor((1 - (Math.asin(Math.max(0, d.z)) * 180) / Math.PI / 72) * 64));
+      const from = (Math.max(0, v) * w + u) * 4;
+      const i = (y * w + x) * 4;
+      for (let j = 0; j < 3; j++)
+        image.data[i + j] = d.z > 0 ? (photo?.data[from + j] ?? plain[j]!) : grass[j]! * (1 + 0.35 * d.z);
       image.data[i + 3] = 255;
     }
   ctx.putImageData(image, 0, 0);
-  const t = texture(canvas);
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
   t.mapping = EquirectangularReflectionMapping;
   return t;
 }
 
-/** Smooth random hills that repeat at the edges, -1 to 1. `cells` is how many fit in one tile. */
-function patches(rnd: () => number, cells: number): (u: number, v: number) => number {
-  const grid = Float32Array.from({ length: cells * cells }, () => rnd() * 2 - 1);
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  return (u, v) => {
-    const [x, y] = [u * cells, v * cells];
-    const [i, j] = [Math.floor(x), Math.floor(y)];
-    const [f, g] = [ease(x - i), ease(y - j)];
-    const at = (a: number, b: number) => grid[((b + cells) % cells) * cells + ((a + cells) % cells)]!;
-    const low = at(i, j) + f * (at(i + 1, j) - at(i, j));
-    const high = at(i, j + 1) + f * (at(i + 1, j + 1) - at(i, j + 1));
-    return low + g * (high - low);
-  };
-}
-
-/**
- * One 32 m tile of a real field, not a lawn: worn and lush spots from hand size to room size. They are what the eye
- * uses to see speed, so the ground must never be one even colour. Mown in squares of 4 m.
- */
-function grassTexture(size: number): CanvasTexture {
+/** Smooth random hills that repeat at the edges, 0 to 255, a different set in each colour. */
+function patchTexture(): CanvasTexture {
+  const size = 256;
   const [canvas, ctx] = makeCanvas(size, size);
+  const image = ctx.createImageData(size, size);
   const rnd = random(3);
-  // the spots are drawn small and stretched, the grain comes on top: sixteen times less work at the start
-  const coarse = size / 4;
-  const [spots, small] = makeCanvas(coarse, coarse);
-  const image = small.createImageData(coarse, coarse);
-  const layers = [
-    [patches(rnd, 9), 0.34],
-    [patches(rnd, 27), 0.34],
-    [patches(rnd, 80), 0.3],
-    [patches(rnd, 180), 0.3],
-  ] as const;
-  const worn = patches(rnd, 21);
-  const lush = [96, 130, 58];
-  const dry = [150, 158, 88];
-  const bare = [166, 148, 104];
-  for (let y = 0; y < coarse; y++)
-    for (let x = 0; x < coarse; x++) {
-      const [u, v] = [x / coarse, y / coarse];
-      let k = 0.45 + ((Math.floor(u * 8) + Math.floor(v * 8)) % 2 ? 0.07 : -0.07);
-      for (const [f, strength] of layers) k += f(u, v) * strength;
-      k = Math.min(1, Math.max(0, k));
-      const b = Math.min(1, Math.max(0, (worn(u, v) - 0.62) * 2.4)) * 0.6;
-      const i = (y * coarse + x) * 4;
-      for (let c = 0; c < 3; c++) {
-        const grass = lush[c]! + (dry[c]! - lush[c]!) * k;
-        image.data[i + c] = grass + (bare[c]! - grass) * b;
-      }
+  const layer = (cells: number) => {
+    const grid = Float32Array.from({ length: cells * cells }, () => rnd() * 2 - 1);
+    const at = (a: number, b: number) => grid[(b % cells) * cells + (a % cells)]!;
+    const ease = (t: number) => t * t * (3 - 2 * t);
+    return (px: number, py: number) => {
+      const [x, y] = [(px / size) * cells, (py / size) * cells];
+      const [i, j] = [Math.floor(x), Math.floor(y)];
+      const [f, g] = [ease(x - i), ease(y - j)];
+      const low = at(i, j) + f * (at(i + 1, j) - at(i, j));
+      const high = at(i, j + 1) + f * (at(i + 1, j + 1) - at(i, j + 1));
+      return low + g * (high - low);
+    };
+  };
+  const sets = [0, 1, 2].map(() => [6, 13, 29, 61].map(layer));
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      sets.forEach((set, c) => {
+        const v = set.reduce((sum, f, k) => sum + f(x, y) * 0.62 ** k, 0);
+        image.data[i + c] = Math.min(255, Math.max(0, 128 + v * 92));
+      });
       image.data[i + 3] = 255;
     }
-  small.putImageData(image, 0, 0);
-  ctx.drawImage(spots, 0, 0, size, size);
-
-  const [grain, dots] = makeCanvas(256, 256);
-  const noise = dots.createImageData(256, 256);
-  for (let i = 0; i < noise.data.length; i += 4) {
-    noise.data.fill(rnd() < 0.5 ? 0 : 255, i, i + 3);
-    noise.data[i + 3] = rnd() * 34;
-  }
-  dots.putImageData(noise, 0, 0);
-  ctx.fillStyle = ctx.createPattern(grain, "repeat")!;
-  ctx.fillRect(0, 0, size, size);
-  // tufts: short strokes, so the ground close to the camera does not look like static
-  ctx.lineCap = "round";
-  ctx.lineWidth = size / 900;
-  for (let i = 0; i < size * 14; i++) {
-    const x = rnd() * size;
-    const y = rnd() * size;
-    const a = rnd() * Math.PI * 2;
-    const l = size * (0.002 + rnd() * 0.004);
-    ctx.strokeStyle = rnd() < 0.5 ? "rgb(74 112 48 / 0.3)" : "rgb(178 205 122 / 0.28)";
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
-    ctx.stroke();
-  }
-  const t = texture(canvas);
-  t.wrapS = RepeatWrapping;
-  t.wrapT = RepeatWrapping;
-  t.anisotropy = 8;
+  ctx.putImageData(image, 0, 0);
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = NoColorSpace;
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.anisotropy = 2;
   return t;
 }
 
-function addGround(root: Group, small: boolean): void {
-  const size = 3072;
-  const cells = small ? 96 : 160;
-  const map = grassTexture(small ? 1024 : 2048);
-  map.repeat.set(size / 32, size / 32);
-  const geometry = new PlaneGeometry(size, size, cells, cells);
+const vec3 = (c: { r: number; g: number; b: number }, k = 1) =>
+  `vec3(${[c.r, c.g, c.b].map((v) => (v * k).toFixed(4)).join(", ")})`;
 
-  // slow light and dark patches hide that the texture repeats
-  const position = geometry.getAttribute("position");
-  const colors = new Float32Array(position.count * 3);
-  const rnd = random(11);
-  const waves = Array.from({ length: 7 }, () => ({
-    kx: (rnd() - 0.5) * 0.09,
-    ky: (rnd() - 0.5) * 0.09,
-    p: rnd() * 6.28,
-  }));
-  for (let i = 0; i < position.count; i++) {
-    let v = 0;
-    for (const w of waves) v += Math.sin(position.getX(i) * w.kx + position.getY(i) * w.ky + w.p);
-    const shade = 0.95 + 0.018 * v;
-    colors.set([shade, shade, shade * 0.98], i * 3);
-  }
-  geometry.setAttribute("color", new BufferAttribute(colors, 3));
+/** The field at a place in metres: how much sun and sky it gets, and what grows there. */
+const FIELD_GLSL = /* glsl */ `
+uniform sampler2D shade;
+uniform vec4 area;
+uniform sampler2D patches;
+/** light that falls on level ground */
+vec3 lightAt(vec2 p) {
+  vec2 s = texture2D(shade, (p - area.xy) / area.zw).rg;
+  vec2 edge = min(p - area.xy, area.xy + area.zw - p);
+  s *= smoothstep(0.0, 12.0, min(edge.x, edge.y));
+  return ${vec3(SUN_LIGHT, SUN.z)} * (1.0 - s.r) + ${vec3(SKY_LIGHT)} * (1.0 - s.g);
+}
+/** 0 on the mown fairway, 1 in the rough */
+float roughAt(vec2 p, vec3 far) {
+  float wide = 10.5 + 0.1 * max(0.0, p.x) + 4.0 * smoothstep(6.0, -6.0, p.x);
+  float edge = abs(p.y) - wide + (far.r - 0.5) * 9.0;
+  return max(smoothstep(-0.6, 1.6, edge), smoothstep(238.0, 244.0, p.x + far.g * 8.0));
+}
+/** colour differences from hand size to room size. They are what the eye uses to see speed. */
+vec3 variety(vec3 c, vec2 p, vec3 far, vec3 near, float rough) {
+  float dry = smoothstep(0.42, 0.95, far.b * 0.55 + near.r * 0.5);
+  c = mix(c, vec3(0.3, 0.255, 0.105) * (0.6 + 1.3 * c.g), dry * mix(0.42, 0.75, rough));
+  c *= 0.54 + 0.42 * far.g + 0.58 * near.g;
+  // the mower went up and down the fairway, 2.4 m wide
+  float lane = sin(p.y * 2.618 + sin(p.x * 0.02) * 0.8);
+  c *= 1.0 + 0.05 * smoothstep(-0.25, 0.25, lane) * (1.0 - rough) - 0.025;
+  return c;
+}`;
 
-  const ground = new Mesh(geometry, new MeshBasicMaterial({ map, vertexColors: true, depthWrite: false }));
+const GROUND_VERTEX = /* glsl */ `
+varying vec2 at;
+void main() {
+  at = position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const GROUND_FRAGMENT = /* glsl */ `
+varying vec2 at;
+uniform sampler2D lawn;
+uniform sampler2D rough;
+uniform vec4 paint;
+${HAZE_GLSL}
+${FIELD_GLSL}
+/** how much of this pixel lies on a line of 5 cm, never thinner on screen than it can be seen */
+float line(float off, float pixel) {
+  float half_ = max(0.025, 0.75 * pixel);
+  return clamp((half_ - abs(off)) / max(pixel, 0.0001) + 0.5, 0.0, 1.0);
+}
+/** distance arcs and centre line, sprayed on the grass */
+float painted(vec2 p) {
+  float r = length(p);
+  float pixel = fwidth(r);
+  float ring = floor(r / paint.x + 0.5);
+  float a = line(r - ring * paint.x, pixel);
+  a *= step(0.5, ring) * step(ring * paint.x, paint.y + 1.0) * step(abs(atan(p.y, p.x)), paint.z);
+  // far away the arcs would run together into one white band
+  a *= 1.0 - smoothstep(0.12, 0.5, pixel / paint.x);
+  float middle = line(p.y, fwidth(p.y)) * step(0.4, p.x) * step(p.x, paint.y);
+  return max(a, middle);
+}
+void main() {
+  vec3 to = vec3(at, 0.0) - cameraPosition;
+  float d = length(to);
+  vec3 far = texture2D(patches, at / 97.0).rgb;
+  vec3 near = texture2D(patches, at.yx / 17.3 + 0.37).rgb;
+  float r = roughAt(at, far);
+  // the same photo at two sizes and angles, so that the eye finds no repeat
+  vec2 turned = vec2(at.x * 0.82 - at.y * 0.57, at.x * 0.57 + at.y * 0.82) / 6.1;
+  vec3 a = texture2D(lawn, at / 2.6).rgb * 0.62 + texture2D(lawn, turned).rgb * 0.38;
+  vec3 b = texture2D(rough, at / 2.6).rgb * 0.55 + texture2D(rough, turned).rgb * 0.45;
+  vec3 c = variety(mix(a * vec3(1.06, 0.87, 1.5), b * vec3(0.84, 0.8, 0.84), r), at, far, near, r) * 0.62;
+  c = mix(c, vec3(0.66, 0.68, 0.62) * (0.8 + 0.6 * a.g), painted(at) * 0.6);
+  gl_FragColor = vec4(develop(c * lightAt(at), to / d, d), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+function addGround(root: Group, field: Field, paint: Vector4): void {
+  const ground = new Mesh(
+    new PlaneGeometry(3000, 3000),
+    new ShaderMaterial({
+      vertexShader: GROUND_VERTEX,
+      fragmentShader: GROUND_FRAGMENT,
+      uniforms: { ...field, paint: { value: paint } },
+      depthWrite: false,
+    }),
+  );
   ground.renderOrder = ORDER.ground;
   root.add(ground);
 }
 
-function addTeePad(root: Group): void {
-  const pad = new Mesh(
-    new BoxGeometry(3.6, 1.7, 0.06),
-    new MeshLambertMaterial({ color: "#b9bab4", emissive: "#2a2a28" }),
+/** Concrete, 3.6 by 1.7 m, its front edge just ahead of the release point. */
+const PAD = { x: -1.5, long: 3.6, wide: 1.7, high: 0.05 } as const;
+const PAD_VERTEX = /* glsl */ `
+varying vec2 at;
+varying vec3 facing;
+varying vec3 world;
+void main() {
+  at = position.xy;
+  facing = normal;
+  world = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const PAD_FRAGMENT = /* glsl */ `
+varying vec2 at;
+varying vec3 facing;
+varying vec3 world;
+uniform sampler2D rough;
+${HAZE_GLSL}
+${FIELD_GLSL}
+void main() {
+  vec3 to = world - cameraPosition;
+  float d = length(to);
+  float grain = texture2D(rough, at * 1.7).g + texture2D(rough, at.yx * 0.43).g;
+  float stain = texture2D(patches, at / 7.0).r;
+  float worn = 1.0 - smoothstep(0.1, 0.9, length((at - vec2(-0.6, 0.0)) / vec2(1.6, 0.55)));
+  vec3 c = vec3(0.4, 0.385, 0.35) * (0.62 + 0.5 * grain) * (0.72 + 0.45 * stain) * (1.0 - 0.2 * worn);
+  // the broom lines across that give the foot a hold
+  c *= 0.97 + 0.06 * step(0.5, fract(at.x * 22.0)) * (1.0 - smoothstep(4.0, 14.0, d));
+  vec3 light = lightAt(at);
+  if (facing.z < 0.5) light *= 0.35 + 0.5 * max(0.0, dot(facing, ${vec3({ r: SUN.x, g: SUN.y, b: SUN.z })}));
+  gl_FragColor = vec4(develop(c * light, to / d, d), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+function addTeePad(root: Group, field: Field): void {
+  const { x, long, wide, high } = PAD;
+  const [l, r, b, t] = [x - long / 2, x + long / 2, -wide / 2, wide / 2];
+  const position: number[] = [];
+  const normal: number[] = [];
+  const face = (n: number[], corners: number[][]) => {
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      position.push(...corners[k]!);
+      normal.push(...n);
+    }
+  };
+  const wall = (n: number[], x0: number, y0: number, x1: number, y1: number) =>
+    face(n, [
+      [x0, y0, 0],
+      [x1, y1, 0],
+      [x1, y1, high],
+      [x0, y0, high],
+    ]);
+  face(
+    [0, 0, 1],
+    [
+      [l, b, high],
+      [r, b, high],
+      [r, t, high],
+      [l, t, high],
+    ],
   );
-  // the front edge sits just ahead of the release point
-  pad.position.set(-1.5, 0, 0.03);
-  root.add(pad);
+  wall([0, -1, 0], l, b, r, b);
+  wall([1, 0, 0], r, b, r, t);
+  wall([0, 1, 0], r, t, l, t);
+  wall([-1, 0, 0], l, t, l, b);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+  g.setAttribute("normal", new BufferAttribute(new Float32Array(normal), 3));
+  root.add(
+    new Mesh(
+      g,
+      new ShaderMaterial({ vertexShader: PAD_VERTEX, fragmentShader: PAD_FRAGMENT, uniforms: { ...field } }),
+    ),
+  );
 }
 
 const TUFT_VERTEX = /* glsl */ `
 attribute vec4 spot;
 uniform float tile;
+uniform sampler2D lawn;
+uniform sampler2D rough;
 varying vec2 vUv;
-varying float vShade;
+varying vec3 low;
+varying vec3 high;
+varying vec3 to;
+${FIELD_GLSL}
 void main() {
   // one patch of grass that moves along with the camera and wraps round, so few tufts cover the whole field
   vec2 at = spot.xy + tile * floor((cameraPosition.xy - spot.xy) / tile + 0.5);
-  float far = length(at - cameraPosition.xy) / (tile * 0.5);
-  float size = spot.z * (1.0 - smoothstep(0.55, 0.98, far));
+  float off = length(at - cameraPosition.xy) / (tile * 0.5);
+  vec3 far = textureLod(patches, at / 97.0, 0.0).rgb;
+  vec3 near = textureLod(patches, at.yx / 17.3 + 0.37, 0.0).rgb;
+  float r = roughAt(at, far);
+  float size = spot.z * mix(0.42, 2.0 + 1.6 * far.b, r) * (1.0 - smoothstep(0.55, 0.98, off));
   // the tee pad is bare
-  if (at.x > -3.5 && at.x < 0.5 && abs(at.y) < 1.05) size = 0.0;
-  vec4 p = modelViewMatrix * vec4(vec3(at, 0.0) + position * size, 1.0);
+  if (at.x > -3.4 && at.x < 0.4 && abs(at.y) < 0.95) size = 0.0;
+  vec3 p = vec3(at, 0.0) + position * vec3(min(size, 0.14 + 0.35 * size), min(size, 0.14 + 0.35 * size), size);
+  // the same grass as below it, so that a tuft grows out of the photo
+  vec3 c = mix(textureLod(lawn, at / 2.6, 6.0).rgb * vec3(1.06, 0.87, 1.5), textureLod(rough, at / 2.6, 6.0).rgb * vec3(0.84, 0.8, 0.84), r);
+  c = variety(c, at, far, near, r) * 0.62 * lightAt(at);
+  low = c * mix(0.9, 0.5, r);
+  high = c * mix(vec3(1.15, 1.13, 1.05), vec3(1.9, 1.7, 1.35), spot.w);
   vUv = uv;
-  vShade = spot.w;
-  gl_Position = projectionMatrix * p;
+  to = p - cameraPosition;
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const TUFT_FRAGMENT = /* glsl */ `
 uniform sampler2D map;
 varying vec2 vUv;
-varying float vShade;
+varying vec3 low;
+varying vec3 high;
+varying vec3 to;
+${HAZE_GLSL}
 void main() {
-  if (texture2D(map, vUv).a < 0.4) discard;
-  vec3 low = vec3(0.09, 0.16, 0.035);
-  vec3 high = mix(vec3(0.24, 0.37, 0.09), vec3(0.46, 0.47, 0.17), vShade);
-  gl_FragColor = vec4(mix(low, high, vUv.y), 1.0);
+  float a = texture2D(map, vUv).a;
+  a = clamp((a - 0.4) / max(fwidth(a), 0.001) + 0.5, 0.0, 1.0) * smoothstep(0.0, 0.3, vUv.y);
+  if (a < 0.1) discard;
+  float d = length(to);
+  gl_FragColor = vec4(develop(mix(low, high, vUv.y), to / d, d), a);
   #include <colorspace_fragment>
 }`;
 
-/** Standing grass near the camera: blades that rush by when the camera is low. */
-function addTufts(root: Group, small: boolean): void {
-  const [canvas, ctx] = makeCanvas(64, 64);
+/** Standing grass near the camera: blades that rush by when the camera is low. Short on the fairway, long in the rough. */
+function addTufts(root: Group, small: boolean, field: Field): void {
+  const [canvas, ctx] = makeCanvas(128, 128);
   const rnd = random(17);
-  ctx.strokeStyle = "#fff";
-  ctx.lineCap = "round";
-  for (let i = 0; i < 15; i++) {
-    const x = 8 + rnd() * 48;
-    ctx.lineWidth = 2 + rnd() * 2.5;
+  ctx.fillStyle = "#fff";
+  for (let i = 0; i < 26; i++) {
+    const x = 14 + rnd() * 100;
+    const [lean, top, w] = [(rnd() - 0.5) * 62, 6 + rnd() * 74, 2 + rnd() * 2.4];
     ctx.beginPath();
-    ctx.moveTo(x, 64);
-    ctx.quadraticCurveTo(x, 34, x + (rnd() - 0.5) * 30, 6 + rnd() * 26);
-    ctx.stroke();
+    ctx.moveTo(x - w, 128);
+    ctx.quadraticCurveTo(x - w * 0.6, 70, x + lean, top);
+    ctx.quadraticCurveTo(x + w * 0.8, 72, x + w, 128);
+    ctx.fill();
   }
-  const count = small ? 5000 : 14000;
-  const tile = small ? 30 : 44;
+  const count = small ? 6000 : 16000;
+  const tile = small ? 26 : 38;
   const g = new InstancedBufferGeometry();
-  const [w, h] = [0.85, 1];
+  const [w, h] = [1, 1];
   g.setAttribute(
     "position",
     new BufferAttribute(
@@ -328,15 +462,16 @@ function addTufts(root: Group, small: boolean): void {
   g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
   const spots = new Float32Array(count * 4);
   for (let i = 0; i < count; i++)
-    spots.set([rnd() * tile, rnd() * tile, 0.07 + rnd() * 0.09, rnd() ** 2], i * 4);
+    spots.set([rnd() * tile, rnd() * tile, 0.08 + rnd() * 0.07, rnd() ** 2], i * 4);
   g.setAttribute("spot", new InstancedBufferAttribute(spots, 4));
   const tufts = new Mesh(
     g,
     new ShaderMaterial({
       vertexShader: TUFT_VERTEX,
       fragmentShader: TUFT_FRAGMENT,
-      uniforms: { map: { value: new CanvasTexture(canvas) }, tile: { value: tile } },
+      uniforms: { ...field, map: { value: new CanvasTexture(canvas) }, tile: { value: tile } },
       side: DoubleSide,
+      alphaToCoverage: true,
       // like the ground: never in front of a line, a disc or a foot
       depthWrite: false,
     }),

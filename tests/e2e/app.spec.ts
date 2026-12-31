@@ -306,3 +306,14 @@ test("every input of every throw is on screen, and the card never covers the pic
   if (info.project.name === "phone") expect(box!.y).toBeGreaterThanOrEqual(picture!.y + picture!.height);
   else expect(box!.y + box!.height).toBeLessThan(picture!.y + picture!.height);
 });
+
+test("four cameras to choose from, the flight camera first", async ({ page }) => {
+  await page.goto("./");
+  const buttons = page.getByRole("group", { name: "Camera" }).getByRole("button");
+  await expect(buttons).toHaveText(["Flight", "Tee", "Close", "Free"]);
+  await expect(buttons.first()).toHaveAttribute("aria-pressed", "true");
+  for (const name of ["Tee", "Close", "Free", "Flight"]) {
+    await buttons.filter({ hasText: name }).click();
+    await expect(buttons.filter({ hasText: name })).toHaveAttribute("aria-pressed", "true");
+  }
+});

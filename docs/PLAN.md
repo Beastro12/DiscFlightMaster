@@ -202,18 +202,43 @@ npm run dev
 ## How fast it looks (31 Dec 2026)
 The owner saw slow motion (P), yet 6.0 s of flight showed as 6.0 s (VER). The cause was the picture, not the clock. Big things look slow, and so does an empty field seen from high up (UNV, from work on size and speed and on racing games).
 
-Standard throw, slowest moment in the air, calculated from the camera path (INF):
+Standard throw, slowest moment in the air, calculated from the camera path (INF). First version against the cameras of today:
 
-| Measure | Before | Goal | Now |
-|---|---|---|---|
-| Disc drawn, times real size | up to 9 | 2 or less | 1.8 |
-| Tee: own widths per second | 1.3 | 4 or more | 10.9 |
-| Follow: ground passing under the camera, rad/s | 1.0 | 3 or more | 4.0 |
-| Follow: trees and mowing edges per second | 0.5-1 | 5 or more | over 5 |
+| Measure | First | Goal | Flight | Tee | Close |
+|---|---|---|---|---|---|
+| Disc drawn, times real size | up to 9 | 2 or less | 2.0 | 2.0 | 1.0 |
+| Own widths per second across the view | 1.3 | 4 or more from the tee | 1.3 | 4.1 | 2.5 |
+| Ground passing under the camera, rad/s | 1.0 | 3 or more | 4.6 | stands still | 3.3 |
+| Trees passing per second | 0.5-1 | 5 or more | 5 or more | stands still | 5 or more |
 
-- `tests/unit/film.test.ts` holds these goals for six ordinary throws on a desktop and a phone picture.
-- **Tee:** a person stands 8 m behind and 8 m to the landing side, turns and zooms. Before the throw and at rest the whole flight shows from above.
-- **Follow:** 3 to 4 m high and about 7.5 m behind. Only throws higher than 6 m lift it, slowly.
+- `tests/unit/film.test.ts` holds the goals of the moving cameras for six ordinary throws on a desktop and a phone picture.
 - **Trees** make room for every flight shown. The simulator has no collisions, so no disc may pass through one.
-- **Known limits:** at 110 to 115 km/h the disc flies straight away from the tee camera for up to 3 s and still seems to hang there. High throws at the top pass the ground at 1.6 rad/s in Follow.
+- **Known limits:** in the Flight view the disc flies straight away from you for the first 2 s and hardly moves across the picture. That is what a thrower sees. The ground and trees carry the speed. At 115 km/h the still Tee view has to draw the disc 2.7 times too big at the far end.
 - **Other works read:** three open browser games (SeanHazley/disc-golf, Bynzski/disc-it, Zabonkybro/disc-golf, VER). All follow 5 to 9 m behind, low, with a 48 to 58 degree lens and trees close by. None states a licence, so ideas only, no code.
+
+## Camera views (31 Dec 2026)
+The owner asked for viewing angles like the best games and simulators (P). Measured on public store pictures and films of HYZR and True Disc Golf, and one App Store picture of TechDisc (VER for what the pictures show, INF for metres, worked out from the size of the disc and the horizon). No service was used and no design copied.
+
+| | Others | Flight view here |
+|---|---|---|
+| Start | on the throw line, eye height, 1-3 m behind the disc | 4 m behind, 1.9 m high |
+| Horizon at the start, from the top | 42-50 % | 42 % |
+| In flight | one move, 20-35 m behind, 3-5 m high | one move, up to 33 m behind, 2.6-3.2 m high |
+| Landing | about 10 m away, 3-4 m high, horizon 23-28 % | 10 m, 3.2 m, 20-23 % |
+| Disc at rest, from the top | about 58 % | 57-59 % |
+
+- **Flight** (first choice): the view above. Two seconds after the disc has stopped it steps back and shows the whole path.
+- **Tee:** stands still behind and above the tee with the whole path in view.
+- **Close:** about 7.5 m behind the disc, to see wobble and tilt.
+- **Free:** turn, move and zoom yourself.
+- `tests/unit/film.test.ts` holds these numbers, and that no camera flies through a tree.
+
+## Graphics (31 Dec 2026)
+**Decision: stay with Three.js.** The plain look came from missing light, shadow and real surfaces, not from the engine. Unity, Unreal and Godot would add a large download or a server that streams pictures (UNV). WebGPU runs in the big browsers (VER) and Three.js can switch to it later, but nothing here needs it.
+
+- **Trees** are scanned models, photographed from 16 sides with sun, sky and their own shadows already on them. See `scripts/pictures`. A model has up to four million triangles, its picture sixteen.
+- **Ground:** scanned grass, fairway and rough, with the shadow of every tree and of the disc where the sun puts them. Lines are painted on the grass.
+- **Sky** is a photo. Its sun, the light, the shadows and the haze all agree.
+- **Size:** 2.4 MB of pictures. The first throw waits for them, at most 4 s.
+- **Speed:** without a graphics card one desktop picture takes about 0.28 s, against 0.17 s before (VER here). On a real graphics chip it is not measured (UNV). The app lowers sharpness by itself when pictures come too slowly, and draws a still picture sharp again.
+- **Not in it:** moving leaves, hills, a person who throws. The field is flat because the physics of landing assumes flat grass.

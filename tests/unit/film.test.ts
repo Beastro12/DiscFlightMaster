@@ -2,8 +2,8 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { destroyer } from "../../src/data/discs";
 import type { Flight } from "../../src/physics";
-import { enlarge, type Film, followFilm, operatorEye, teeFilm } from "../../src/render3d/film";
-import { fairwaySpots, outOfTheWay } from "../../src/render3d/trees";
+import { closeFilm, enlarge, type Film, flightFilm, SETTLE } from "../../src/render3d/film";
+import { fairwaySpots, outOfTheWay, type Sight } from "../../src/render3d/trees";
 import { STARTER_THROW } from "../../src/state/fields";
 import { sampleAt } from "../../src/state/sampling";
 import { clockStep } from "../../src/state/store";
@@ -30,14 +30,30 @@ const SCREENS = [
   [390, 300],
 ] as const;
 
+/** From the flight camera to the disc, all the way. */
+function sightsOf(flight: Flight): Sight[] {
+  const film = flightFilm(flight, 1.7);
+  return flight.samples
+    .filter((_, i) => i % 30 === 0)
+    .map((s) => [film(s.t).position.clone(), new Vector3(s.x, s.y, s.z)]);
+}
+
 /** Looks at a flight picture by picture. */
 function watch(flight: Flight, film: Film, [w, h]: readonly [number, number]) {
   const camera = new PerspectiveCamera(45, w / h, 0.1, 3000);
   camera.up.set(0, 0, 1);
-  const land = flight.samples[flight.landIndex]!.t;
-  const out: { t: number; own: number; size: number; ground: number; height: number; off: number }[] = [];
-  for (let t = 0; t < land; t += 1 / 60) {
+  const end = flight.samples[flight.samples.length - 1]!.t;
+  const out = [];
+  const before = { eye: new Vector3(), speed: new Vector3(), look: new Vector3() };
+  for (let t = 0; t < end + SETTLE; t += 1 / 60) {
     const shot = film(t);
+    const look = shot.target.clone().sub(shot.position).normalize();
+    const speed = t ? shot.position.clone().sub(before.eye).multiplyScalar(60) : new Vector3();
+    const push = t ? speed.distanceTo(before.speed) * 60 : 0;
+    const pan = t ? look.angleTo(before.look) * 60 : 0;
+    before.eye.copy(shot.position);
+    before.speed.copy(speed);
+    before.look.copy(look);
     camera.position.copy(shot.position);
     camera.fov = shot.fov;
     camera.lookAt(shot.target);
@@ -48,51 +64,95 @@ function watch(flight: Flight, film: Film, [w, h]: readonly [number, number]) {
     const arm = disc.clone().sub(shot.position);
     const d = arm.length();
     const size = enlarge(0.211 / ((2 * Math.tan((shot.fov * Math.PI) / 360) * d) / h));
-    const turning = arm.cross(new Vector3(s.vx, s.vy, s.vz)).length() / (d * d);
     const seen = disc.project(camera);
     out.push({
       t,
-      own: turning / ((0.211 * size) / d),
       size,
-      ground: Math.hypot(s.vx, s.vy) / shot.position.z,
+      gap: d,
+      /** how fast the grass under the camera goes by, 1/s */
+      ground: Math.hypot(speed.x, speed.y) / shot.position.z,
       height: shot.position.z,
+      speed: speed.length(),
+      push,
+      pan,
       off: Math.max(Math.abs(seen.x), Math.abs(seen.y)),
+      /** where disc and horizon are, 0 at the top of the picture and 1 at the bottom */
+      disc: 0.5 - seen.y / 2,
+      horizon: 0.5 + Math.tan(Math.asin(look.z)) / Math.tan((shot.fov * Math.PI) / 360) / 2,
     });
   }
   return out;
 }
 
-// The flight looked like slow motion although the clock was right: the disc was drawn up to nine times too big, the
-// camera flew ten metres up over an empty field. These are the numbers that decide how fast it looks.
-describe("the flight looks as fast as it is", () => {
+const most = (list: number[]) => Math.max(...list);
+const least = (list: number[]) => Math.min(...list);
+
+// What the cameras of disc golf games and simulators do was measured in their public films (docs/PLAN.md, "Camera
+// views"): these are the numbers of the flight view.
+describe("the flight view moves like the camera of a good simulator", () => {
   for (const screen of SCREENS)
     for (const [name, flight] of Object.entries(ordinary)) {
-      it(`${name}, ${screen[0]} wide: from the tee the disc moves at least 4 of its own widths a second`, () => {
-        const seen = watch(flight, teeFilm(flight, [flight], screen[0] / screen[1]), screen);
-        expect(Math.min(...seen.map((s) => s.own))).toBeGreaterThan(4);
-        expect(Math.max(...seen.map((s) => s.size))).toBeLessThanOrEqual(2);
+      const seen = watch(flight, flightFilm(flight, screen[0] / screen[1]), screen);
+      const land = flight.samples[flight.landIndex]!.t;
+      const title = `${name}, ${screen[0]} wide`;
+      it(`${title}: waits behind the thrower at eye level, disc low in the picture`, () => {
+        const s = seen[0]!;
+        expect(s.gap).toBeGreaterThan(2.5);
+        expect(s.gap).toBeLessThan(6);
+        expect(s.height).toBeGreaterThan(1.5);
+        expect(s.height).toBeLessThan(2.2);
+        expect(s.horizon).toBeGreaterThan(0.38);
+        expect(s.horizon).toBeLessThan(0.5);
+        expect(s.disc).toBeGreaterThan(0.58);
       });
-      it(`${name}, ${screen[0]} wide: in follow the ground rushes by, the camera stays low and steady`, () => {
-        const seen = watch(flight, followFilm(flight, screen[0] / screen[1]), screen);
-        expect(Math.min(...seen.map((s) => s.ground))).toBeGreaterThan(3);
-        expect(Math.max(...seen.map((s) => s.size))).toBeLessThanOrEqual(2);
-        expect(Math.min(...seen.map((s) => s.height))).toBeGreaterThan(3);
-        expect(Math.max(...seen.map((s) => s.height))).toBeLessThan(4);
+      it(`${title}: falls 20 to 40 m behind, stays low, the ground rushes by`, () => {
+        const air = seen.filter((s) => s.t > 1.5 && s.t < Math.max(land, 3));
+        expect(most(air.map((s) => s.gap))).toBeGreaterThan(20);
+        expect(most(air.map((s) => s.gap))).toBeLessThan(40);
+        expect(most(air.map((s) => s.height))).toBeLessThan(4);
+        expect(least(air.filter((s) => s.t < 3).map((s) => s.ground))).toBeGreaterThan(3);
+        expect(most(seen.map((s) => s.size))).toBeLessThanOrEqual(2);
+      });
+      it(`${title}: ends still, near the disc and looking down at it`, () => {
+        const s = seen[seen.length - 1]!;
+        expect(s.gap).toBeLessThan(16);
+        expect(s.speed).toBeLessThan(1);
+        expect(s.horizon).toBeLessThan(0.36);
+        expect(Math.abs(s.disc - 0.57)).toBeLessThan(0.08);
+      });
+      it(`${title}: one smooth move, no jerk and no whip`, () => {
+        expect(most(seen.map((s) => s.push))).toBeLessThan(25);
+        expect(most(seen.map((s) => s.pan))).toBeLessThan(0.8);
       });
     }
+});
+
+// The flight once looked like slow motion although the clock was right: the disc was drawn up to nine times too big,
+// the camera flew ten metres up over an empty field.
+describe("the flight looks as fast as it is", () => {
+  for (const screen of SCREENS)
+    for (const [name, flight] of Object.entries(ordinary))
+      it(`${name}, ${screen[0]} wide: close to the disc the ground rushes by, the camera stays low`, () => {
+        const seen = watch(flight, closeFilm(flight, screen[0] / screen[1]), screen);
+        const air = seen.filter((s) => s.t > 0.1 && s.t < flight.samples[flight.landIndex]!.t);
+        expect(least(air.map((s) => s.ground))).toBeGreaterThan(3);
+        expect(most(air.map((s) => s.size))).toBeLessThanOrEqual(2);
+        expect(least(air.map((s) => s.height))).toBeGreaterThan(3);
+        expect(most(air.map((s) => s.height))).toBeLessThan(4);
+      });
 
   it("the disc never leaves the picture, whatever the throw", () => {
     for (const screen of SCREENS)
       for (const flight of Object.values({ ...ordinary, ...odd }))
-        for (const film of [
-          teeFilm(flight, [flight], screen[0] / screen[1]),
-          followFilm(flight, screen[0] / screen[1]),
-        ])
-          expect(Math.max(...watch(flight, film, screen).map((s) => s.off))).toBeLessThan(0.92);
+        for (const film of [flightFilm, closeFilm]) {
+          const land = flight.samples[flight.landIndex]!.t;
+          const seen = watch(flight, film(flight, screen[0] / screen[1]), screen);
+          expect(most(seen.filter((s) => s.t < land).map((s) => s.off))).toBeLessThan(0.92);
+        }
   });
 
-  it("passes at least 5 trees and mowing edges a second", () => {
-    const trees = outOfTheWay(fairwaySpots(false), [standard], [operatorEye(standard)]);
+  it("passes at least 5 trees a second", () => {
+    const trees = outOfTheWay(fairwaySpots(false), [standard], sightsOf(standard));
     const land = standard.samples[standard.landIndex]!.t;
     for (let t = 0; t + 1 < land; t += 0.25) {
       const [a, b] = [sampleAt(standard, t), sampleAt(standard, t + 1)];
@@ -102,7 +162,7 @@ describe("the flight looks as fast as it is", () => {
         const along = (s.x - a.x) * ux + (s.y - a.y) * uy;
         return along > 0 && along < d && Math.abs((s.y - a.y) * ux - (s.x - a.x) * uy) < 35;
       });
-      expect(passed.length + (Math.abs(b.x - a.x) + Math.abs(b.y - a.y)) / 4).toBeGreaterThan(5);
+      expect(passed.length).toBeGreaterThanOrEqual(5);
     }
   });
 
@@ -121,5 +181,17 @@ describe("the flight looks as fast as it is", () => {
       for (const s of samples)
         for (const t of trees) closest = Math.min(closest, Math.hypot(s.x - t.x, s.y - t.y) - t.crown);
     expect(closest).toBeGreaterThan(1);
+  });
+
+  it("the flight camera flies through no tree and always sees the disc", () => {
+    for (const flight of Object.values(ordinary)) {
+      const trees = outOfTheWay(fairwaySpots(false), [flight], sightsOf(flight));
+      expect(trees.length).toBeGreaterThan(60);
+      const film = flightFilm(flight, 1.7);
+      for (let t = 0; t < flight.samples[flight.samples.length - 1]!.t; t += 0.1) {
+        const { x, y } = film(t).position;
+        expect(least(trees.map((s) => Math.hypot(s.x - x, s.y - y) - s.crown))).toBeGreaterThan(0.3);
+      }
+    }
   });
 });

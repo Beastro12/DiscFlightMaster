@@ -4,27 +4,29 @@ import {
   DirectionalLight,
   FogExp2,
   Group,
-  HemisphereLight,
   type Material,
   Mesh,
   MeshBasicMaterial,
+  NeutralToneMapping,
   PMREMGenerator,
   Scene,
   type Texture,
   Vector3,
+  Vector4,
   WebGLRenderer,
 } from "three";
 import { type CameraMode, framed, type Run } from "../state/store";
 import type { Units } from "../state/units";
 import { CameraRig, EYE } from "./CameraRig";
 import { DISC_DIAMETER, type DiscGeometry, discGeometry, forgetStamps } from "./disc";
-import { addEnvironment, HAZE, makeCanvas, reflections } from "./environment";
-import { enlarge, operatorEye } from "./film";
+import { addEnvironment, HAZE, reflections, skyTexture } from "./environment";
+import { enlarge } from "./film";
 import { Grid } from "./Grid";
-import { basket, Thrower } from "./props";
+import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
+import { basket } from "./props";
 import { RunVisual } from "./RunVisual";
 import type { ScreenSprite } from "./sprites";
-import { Trees } from "./trees";
+import { SHADE_AREA, type Sight, Trees } from "./trees";
 
 export interface FieldState {
   runs: readonly Run[];
@@ -37,14 +39,14 @@ export interface FieldState {
   exposure?: number;
   /** show the whole path instead of the part already flown */
   whole?: boolean;
-  /** keep the camera still: the tee view stays in the overview during the flight */
+  /** keep the camera still: the flight view stays in the overview */
   still?: boolean;
 }
 
 export interface FieldOptions {
   /** less texture and geometry for phones */
   small: boolean;
-  /** called when the user moves the free camera */
+  /** called when the user moves the free camera, or when the pictures have arrived */
   onChange?: () => void;
 }
 
@@ -63,13 +65,15 @@ export class FieldScene {
   private readonly rig: CameraRig;
   private readonly grid: Grid;
   private readonly trees: Trees;
-  private readonly thrower: Thrower;
   private readonly discs: DiscGeometry = discGeometry();
   private readonly blobMaterial: MeshBasicMaterial;
   private readonly visuals = new Map<number, RunVisual>();
   private shown: Pick<FieldState, "runs" | "active"> | null = null;
   private units: Units | null = null;
-  private readonly reflected: Texture;
+  private readonly pictures = new Pictures();
+  private readonly paint = new Vector4(25, 0, 0, 0);
+  private reflected: Texture;
+  private photo: HTMLImageElement | undefined;
   private width = 1;
   private height = 1;
   private readonly probe = new Vector3();
@@ -81,21 +85,35 @@ export class FieldScene {
     if (!context) throw new Error("WebGL is not available");
     this.renderer = new WebGLRenderer({ canvas, context, antialias: true });
     this.renderer.setClearColor(HAZE);
-    this.scene.fog = new FogExp2(new Color(HAZE).getHex(), 0.0021);
+    this.renderer.toneMapping = NeutralToneMapping;
+    this.renderer.toneMappingExposure = EXPOSURE;
+    this.scene.fog = new FogExp2(new Color(HAZE).getHex(), 0.0016);
     this.scene.add(this.root);
     this.reflected = bakeReflections(this.renderer);
     this.scene.environment = this.reflected;
-    this.scene.environmentIntensity = 0.42;
-    const sun = new DirectionalLight("#fff4dc", 2.1);
-    sun.position.set(-40, -60, 90);
-    this.scene.add(sun, new HemisphereLight("#e3f1fb", "#7d9a5c", 1.9));
-    this.sky = addEnvironment(this.root, options.small);
-    this.trees = new Trees(this.root, options.small);
-    this.thrower = new Thrower(this.root);
+    this.scene.environmentIntensity = 2.3;
+    const sun = new DirectionalLight(SUN_LIGHT, Math.PI);
+    sun.position.copy(SUN);
+    this.scene.add(sun);
+    const sky = skyTexture(this.pictures, (image) => (this.photo = image));
+    this.trees = new Trees(this.root, options.small, this.pictures, sky);
+    this.sky = addEnvironment(
+      this.root,
+      options.small,
+      this.pictures,
+      sky,
+      this.trees.shade.texture,
+      SHADE_AREA,
+      this.paint,
+    );
+    this.pictures.whenDone(() => {
+      this.restore();
+      options.onChange?.();
+    });
     const target = basket();
     target.position.set(BASKET_AT, 0, 0);
     this.root.add(target);
-    this.grid = new Grid(this.root);
+    this.grid = new Grid(this.root, this.paint);
     this.blobMaterial = new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
     this.rig = new CameraRig(canvas, options.onChange ?? (() => {}));
   }
@@ -109,7 +127,21 @@ export class FieldScene {
     if (this.shown) this.fit(this.shown);
   }
 
-  /** For a device that cannot keep up: leaves out the standing grass and the trees along the edge of the field. */
+  /** Makes again what is drawn once and then kept: when the photos arrive, or the graphics memory was lost. */
+  restore(): void {
+    this.reflected.dispose();
+    this.reflected = bakeReflections(this.renderer, this.photo);
+    this.scene.environment = this.reflected;
+    this.trees.invalidate();
+  }
+
+  /** Calls back when all photos of the field are in place. */
+  whenReady(call: () => void): void {
+    if (this.pictures.complete) call();
+    else this.pictures.whenDone(call);
+  }
+
+  /** For a device that cannot keep up: leaves out the standing grass and half of the wood. */
   simplify(): void {
     this.root.getObjectByName("tufts")!.visible = false;
     this.trees.thin();
@@ -132,8 +164,7 @@ export class FieldScene {
   render(state: FieldState, dt = 0, smooth = false): boolean {
     this.sync(state);
     const over = state.time >= this.end;
-    this.rig.setPhase(state.whole || state.still || over ? "overview" : "flight");
-    this.thrower.update(state.active.entry.throw, state.time);
+    this.rig.setPhase(state.whole || state.still ? "plan" : over ? "rest" : "flight");
     const easing = this.rig.update(state.active, state.time, dt, smooth);
     const { camera } = this.rig;
     this.sky.position.copy(camera.position);
@@ -141,9 +172,9 @@ export class FieldScene {
     const perPixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / this.height;
     const chased = this.visuals.get(state.active.entry.id);
     const clear =
-      state.mode === "follow" && !state.whole && !over && chased
+      state.mode === "close" && !state.whole && !over && chased
         ? 0.92 * chased.position.clone().sub(camera.position).dot(camera.getWorldDirection(this.probe))
-        : 2.6;
+        : 3.2;
     for (const v of this.visuals.values()) {
       const big = v.run === state.active ? 1 : 0.85;
       v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, (at) => {
@@ -153,12 +184,15 @@ export class FieldScene {
       });
     }
     this.placeSprites(perPixel, state.mode);
+    this.trees.update(this.renderer);
     this.renderer.render(this.scene, camera);
     return easing;
   }
 
   dispose(): void {
+    this.pictures.close();
     this.rig.dispose();
+    this.trees.dispose();
     for (const v of this.visuals.values()) v.dispose();
     this.grid.dispose();
     this.discs.body.dispose();
@@ -216,11 +250,11 @@ export class FieldScene {
   private end = 0;
   private fit({ runs, active }: Pick<FieldState, "runs" | "active">): void {
     const flights = framed(runs, active);
-    this.rig.fit(
-      flights,
-      runs.map((r) => r.flight),
+    this.rig.fit(flights);
+    const fromTee = flights.flatMap((f) =>
+      f.samples.filter((_, i) => i % 25 === 0).map((p): Sight => [EYE, new Vector3(p.x, p.y, p.z)]),
     );
-    this.trees.arrange(flights, [EYE, operatorEye(active.flight)]);
+    this.trees.arrange(flights, [...fromTee, ...this.rig.sights(active.flight)]);
   }
 
   /** Sizes labels and badges for the screen and stacks badges that share a spot. */
@@ -238,7 +272,9 @@ export class FieldScene {
     const badges = [...this.visuals.values()].sort(
       (a, b) => b.badge.sprite.renderOrder - a.badge.sprite.renderOrder,
     );
-    for (const { badge, landing } of badges) {
+    for (const { badge, landing, landed } of badges) {
+      badge.sprite.visible = false;
+      if (!landed) continue;
       badge.sprite.position.copy(landing);
       badge.sprite.center.y = 1;
       const box = place(badge, landing);
@@ -300,8 +336,8 @@ export class FieldScene {
 }
 
 /** What glossy plastic mirrors: the sky, the sun and the grass. */
-function bakeReflections(renderer: WebGLRenderer): Texture {
-  const source = reflections();
+function bakeReflections(renderer: WebGLRenderer, sky?: HTMLImageElement): Texture {
+  const source = reflections(sky);
   const baker = new PMREMGenerator(renderer);
   const { texture } = baker.fromEquirectangular(source);
   baker.dispose();
@@ -321,9 +357,9 @@ const overlap = (a: Box, b: Box, gap: number) =>
 function blobTexture(): CanvasTexture {
   const [canvas, ctx] = makeCanvas(64, 64);
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, "rgb(18 36 14 / 0.8)");
-  g.addColorStop(0.7, "rgb(18 36 14 / 0.7)");
-  g.addColorStop(1, "rgb(18 36 14 / 0)");
+  g.addColorStop(0, "rgb(10 18 6 / 0.85)");
+  g.addColorStop(0.72, "rgb(10 18 6 / 0.8)");
+  g.addColorStop(1, "rgb(10 18 6 / 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
   return new CanvasTexture(canvas);

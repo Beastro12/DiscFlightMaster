@@ -49,13 +49,13 @@ export const STYLES: readonly Style[] = [
   { color: "#1f1f1f", dash: "6 3" },
 ];
 
-export type CameraMode = "tee" | "follow" | "free";
+export type CameraMode = "flight" | "tee" | "close" | "free";
 export type View = "simulator" | "validation";
 
 export const units = signal<Units>("metric");
 export const entries = signal<Entry[]>([]);
 export const activeId = signal(0);
-export const camera = signal<CameraMode>("tee");
+export const camera = signal<CameraMode>("flight");
 export const view = signal<View>("simulator");
 /** The visitor's own throws while a shared link is open, so they can be brought back. */
 export const mine = signal<Decoded | null>(null);
@@ -67,6 +67,9 @@ export const notices = signal<string[]>([]);
 export const time = signal(0);
 export const playing = signal(false);
 export const rate = signal(1);
+
+/** true once the 3D field has its photos, or cannot be shown at all */
+export const fieldReady = signal(false);
 
 /** true while a slider is held. The 3D view then shows the whole path instead of the part already flown. */
 export const adjusting = signal(false);

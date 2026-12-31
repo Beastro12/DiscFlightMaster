@@ -6,6 +6,7 @@ import {
   adjusting,
   type CameraMode,
   camera,
+  fieldReady,
   playing,
   rate,
   time,
@@ -18,8 +19,9 @@ import { FieldScene } from "./FieldScene";
 import "./field3d.css";
 
 const CAMERAS: readonly (readonly [CameraMode, string])[] = [
+  ["flight", "Flight"],
   ["tee", "Tee"],
-  ["follow", "Follow"],
+  ["close", "Close"],
   ["free", "Free"],
 ];
 
@@ -37,6 +39,7 @@ export function Field3D() {
       return run(el, setStatus);
     } catch {
       setStatus("none");
+      fieldReady.value = true;
     }
   }, []);
 
@@ -81,10 +84,14 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   let lost = false;
 
   // When the device cannot keep up, draw fewer pixels: smooth motion matters more than a sharp still.
-  const full = Math.min(devicePixelRatio, small ? 1.5 : 2);
+  // A phone has a small picture and three pixels per point, so all of them are used.
+  const full = Math.min(devicePixelRatio, small ? 3 : 2);
   let ratio = full;
   let slow = 0;
   let plain = false;
+  /** pictures and milliseconds since the last step down, and the pace before it */
+  let since = { pictures: 0, ms: 0, before: 0 };
+  let paced = false;
   /** width of the number card where it lies on the picture. On a phone it stands below. */
   const covered = () => {
     const card = document.querySelector<HTMLElement>(".card");
@@ -93,18 +100,46 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     return a.top < b.bottom && a.width < b.width / 2 ? a.right - b.left : 0;
   };
   let wasPlaying = false;
+  /** pixel ratio of the picture as it is now */
+  let drawnAt = full;
+  const setPixels = (to: number) => {
+    if (drawnAt === to) return;
+    drawnAt = to;
+    scene.resize(canvas.clientWidth, canvas.clientHeight, to, covered());
+  };
   const sharpness = (to: number) => {
     ratio = to;
-    scene.resize(canvas.clientWidth, canvas.clientHeight, ratio, covered());
+    setPixels(to);
+  };
+  // a still picture has all the time it needs, so it is always drawn sharp
+  let sharpen = 0;
+  const sharpenSoon = () => {
+    sharpen = window.setTimeout(() => {
+      if (lost || playing.peek()) return;
+      setPixels(full);
+      paint(0);
+    }, 300);
   };
   const watchSpeed = (gap: number) => {
     const counts = playing.peek() && wasPlaying;
     wasPlaying = playing.peek();
-    if (!counts) return;
+    if (!counts || (paced && gap < 60)) return;
+    since.pictures++;
+    since.ms += gap;
+    if (since.before && since.pictures === 20) {
+      // A phone that saves battery draws 30 pictures a second whatever they cost. Then less sharpness helps nothing.
+      if (since.before < 60 && since.ms / 20 > 0.85 * since.before) {
+        paced = true;
+        sharpness(full);
+        return;
+      }
+      since.before = 0;
+    }
     // slower pictures weigh more, but a single hiccup, or coming back to the page, changes nothing
     slow = gap > 24 ? slow + Math.min(4, gap / 33) : Math.max(0, slow - 0.5);
     if (slow < 12) return;
     slow = 0;
+    if (!since.before) since = { pictures: 0, ms: 0, before: gap };
     // under ten pictures a second there is no time to go step by step
     const crawling = gap > 100;
     if (ratio > 0.8) {
@@ -125,13 +160,24 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   };
   const scene = new FieldScene(canvas, { small, onChange: request });
 
+  scene.whenReady(() => (fieldReady.value = true));
+
   function draw(now: number): void {
     frame = 0;
     watchSpeed(now - drawn);
     drawn = now;
-    // after a pause the first step must not jump, so a missing or old timestamp counts as one normal frame
-    const dt = last && now - last < 250 ? (now - last) / 1000 : 1 / 60;
-    const moving = scene.render(
+    clearTimeout(sharpen);
+    setPixels(ratio);
+    // after a pause the first step must not jump, so a missing timestamp counts as one normal frame
+    const moving = paint(last ? Math.min(0.25, (now - last) / 1000) : 1 / 60);
+    last = moving ? now : 0;
+    if (moving) request();
+    else if (ratio < full && !playing.peek()) sharpenSoon();
+  }
+
+  /** Draws this moment. True while the camera is still on its way. */
+  function paint(dt: number): boolean {
+    return scene.render(
       {
         runs: visibleRuns.peek(),
         active: activeRun.peek(),
@@ -147,13 +193,12 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
       dt,
       !calm.matches,
     );
-    last = moving ? now : 0;
-    if (moving) request();
   }
 
   const size = new ResizeObserver(() => {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
+    drawnAt = ratio;
     scene.resize(clientWidth, clientHeight, ratio, covered());
     // resizing clears the canvas, so draw in the same frame to avoid a flash
     cancelAnimationFrame(frame);
@@ -207,6 +252,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   };
   const onRestored = () => {
     lost = false;
+    scene.restore();
     setStatus("ok");
     request();
   };
@@ -218,6 +264,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     stop();
     size.disconnect();
     cancelAnimationFrame(frame);
+    clearTimeout(sharpen);
     canvas.removeEventListener("keydown", onKey);
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);

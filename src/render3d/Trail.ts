@@ -15,12 +15,11 @@ void main() {
   vec4 p = modelViewMatrix * vec4(position, 1.0);
   vec3 along = (modelViewMatrix * vec4(tangent3, 0.0)).xyz;
   float age = now - at;
-  // starts clear of the disc as a point, swells, then thins to a hairline
-  float streak = smoothstep(0.03, 0.16, age) * exp(-max(age - 0.1, 0.0) / 0.4);
-  float w = max(width * streak, mix(1.6, 2.8, finished) * smoothstep(0.03, 0.06, age));
+  // A ribbon in the air, so it gets narrower with distance like everything else. It starts clear of the disc.
   vec3 across = cross(along, p.xyz);
   float len = length(across);
   float depth = max(-p.z, 0.0);
+  float w = clamp(0.1 / (pixel * max(depth, 0.1)), mix(2.2, 2.8, finished), width) * smoothstep(0.02, 0.1, age);
   if (len > 1e-6) p.xyz += across / len * side * 0.5 * max(w, 0.0) * pixel * depth;
   vSide = side;
   vAge = age;
@@ -38,11 +37,11 @@ varying float vAge;
 varying float vNear;
 void main() {
   if (vAge < 0.0) discard;
-  float fresh = exp(-max(vAge - 0.1, 0.0) / 0.4);
-  // air behind the disc: pale while fresh, then only a hint of the throw's colour until the disc rests
-  vec3 c = mix(color, vec3(1.0), mix(0.1, 0.45, fresh) * (1.0 - finished));
-  float a = strength * max(0.75 * fresh, mix(0.5, 0.95, finished));
-  a *= 1.0 - smoothstep(0.35, 1.0, abs(vSide));
+  float fresh = exp(-max(vAge - 0.1, 0.0) / 0.35);
+  // the throw's colour, lit up right behind the disc
+  vec3 c = mix(color, vec3(1.0), 0.35 * fresh * (1.0 - finished));
+  float a = strength * mix(0.82, 0.95, finished);
+  a *= 1.0 - smoothstep(0.45, 1.0, abs(vSide));
   // never a wall of colour in front of the camera, and no string between the disc and a camera behind it
   a *= smoothstep(clear * 0.72, clear, vNear);
   gl_FragColor = vec4(c, a);
@@ -50,8 +49,7 @@ void main() {
 }`;
 
 /**
- * Path already flown: a short pale streak behind the disc and a hairline after it. Only when the disc has come to
- * rest does the whole path show in the throw's colour, for comparing. A function of the time alone.
+ * Path already flown, a ribbon in the throw's colour as in golf simulators. A function of the time alone.
  */
 export class Trail {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;

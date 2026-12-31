@@ -1,9 +1,22 @@
+import { effect } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { Charts } from "../render2d/Charts";
 import { SideView } from "../render2d/SideView";
 import { TopView } from "../render2d/TopView";
 import { Field3D } from "../render3d/Field3D";
-import { backToMine, keepShared, mine, notices, rewind, togglePlay, view } from "../state/store";
+import {
+  adjusting,
+  backToMine,
+  fieldReady,
+  keepShared,
+  mine,
+  notices,
+  playing,
+  rewind,
+  time,
+  togglePlay,
+  view,
+} from "../state/store";
 import { Controls } from "./Controls";
 import { Flights } from "./Flights";
 import { Header } from "./Header";
@@ -12,13 +25,29 @@ import { Results } from "./Results";
 import { ThrowCard } from "./ThrowCard";
 import { ValidationPage } from "./ValidationPage";
 
+const FIRST_THROW_MS = 4000;
+
 export function App() {
   useEffect(() => {
-    // show the first throw once, unless the visitor asked for less motion
-    if (view.value === "simulator" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      rewind();
-      togglePlay();
-    }
+    // Show the first throw once, unless the visitor asked for less motion. It waits for the photos of the field, but
+    // not for long, and not when the visitor has already done something.
+    if (view.value !== "simulator" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    rewind();
+    let waiting = true;
+    const go = () => {
+      if (!waiting) return;
+      waiting = false;
+      if (!playing.value && !adjusting.value && time.value === 0) togglePlay();
+    };
+    const limit = setTimeout(go, FIRST_THROW_MS);
+    const stop = effect(() => {
+      if (fieldReady.value) setTimeout(go);
+    });
+    return () => {
+      waiting = false;
+      clearTimeout(limit);
+      stop();
+    };
   }, []);
 
   return (

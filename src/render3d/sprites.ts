@@ -1,5 +1,5 @@
 import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from "three";
-import { makeCanvas } from "./environment";
+import { makeCanvas } from "./light";
 
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
 
@@ -21,6 +21,7 @@ function screenSprite(canvas: HTMLCanvasElement, width: number, height: number, 
     depthTest: false,
     depthWrite: false,
     fog: false,
+    toneMapped: false,
   });
   const sprite = new Sprite(material);
   sprite.renderOrder = order;

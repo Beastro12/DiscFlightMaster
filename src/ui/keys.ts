@@ -34,8 +34,8 @@ export function installKeys(): void {
     else if (e.key === "ArrowLeft" && !onButton) move(e.shiftKey ? -1 : -0.1);
     else if (e.key === "ArrowRight" && !onButton) move(e.shiftKey ? 1 : 0.1);
     else if (shortcuts.value && (e.key === "c" || e.key === "C")) {
-      const order = ["tee", "follow", "free"] as const;
-      camera.value = order[(order.indexOf(camera.value) + 1) % 3]!;
+      const order = ["flight", "tee", "close", "free"] as const;
+      camera.value = order[(order.indexOf(camera.value) + 1) % order.length]!;
     } else if (shortcuts.value && /^[1-5]$/.test(e.key)) {
       const hit = entries.value.find((x) => x.slot === Number(e.key) - 1);
       if (hit) activeId.value = hit.id;

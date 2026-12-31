@@ -13,7 +13,7 @@ import {
   SRGBColorSpace,
   Vector2,
 } from "three";
-import { makeCanvas } from "./environment";
+import { makeCanvas } from "./light";
 
 export const DISC_DIAMETER = 0.211;
 export const DISC_HEIGHT = 0.014;
@@ -211,7 +211,13 @@ export function discModel(geometry: DiscGeometry, color: string, text: string): 
     transparent: true,
   });
   const body = new Mesh(geometry.body, plastic);
-  const edge = new MeshBasicMaterial({ color, side: BackSide, fog: false, transparent: true });
+  const edge = new MeshBasicMaterial({
+    color,
+    side: BackSide,
+    fog: false,
+    transparent: true,
+    toneMapped: false,
+  });
   const shell = new Mesh(geometry.shell, edge);
   group.add(shell, body);
 

@@ -713,9 +713,12 @@ input[type="range"] {
   }
 }
 @media (max-width: 1000px) and (max-height: 500px) {
-  /* phone held sideways: a sticky view would fill the screen */
+  /* phone held sideways: a sticky view would fill the screen. The picture and the throw button fill it once. */
   .stage {
     position: static;
+  }
+  .stage .field3d {
+    height: max(220px, calc(100svh - 70px));
   }
 }
 @media (max-width: 640px) {

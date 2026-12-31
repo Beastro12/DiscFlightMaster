@@ -2,15 +2,18 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Flight } from "../physics";
 import type { CameraMode, Run } from "../state/store";
-import { type Film, followFilm, type Shot, teeFilm } from "./film";
+import { closeFilm, type Film, flightFilm, type Shot } from "./film";
+import type { Sight } from "./trees";
 
 const DEG = Math.PI / 180;
-/** Overview: high behind the tee, for the whole flight in one picture before and after the throw */
+/** Tee view and overview: high behind the tee, for the whole flight in one picture */
 export const EYE = new Vector3(-24, 0, 7.5);
 /** seconds for a camera move to cover about two thirds of the way */
 const EASE_S = 0.28;
 /** the same for stepping back to the overview after the disc has come to rest */
-const STEP_BACK_S = 0.5;
+const STEP_BACK_S = 0.7;
+/** how long the flight camera stays with the disc at rest */
+const LOOK_S = 2.2;
 const MIN_HEIGHT = 0.5;
 /** the tee view widens in steps of this angle */
 const STEP = 4 * DEG;
@@ -20,11 +23,11 @@ const HEADROOM_PX = 68;
 const shot = (): Shot => ({ position: new Vector3(), target: new Vector3(), fov: 45 });
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-/** What the camera shows: the whole flight at rest, or the disc in the air. */
-export type Phase = "overview" | "flight";
+/** What there is to see: the plan before a throw, the disc on its way, or everything at rest. */
+export type Phase = "plan" | "flight" | "rest";
 
 /**
- * Three cameras in one. Each mode has an exact pose for a given time. When the mode or the flights change, the
+ * Four cameras in one. Each mode has an exact pose for a given time. When the mode or the flights change, the
  * difference to the old pose is kept and faded out, so moves are smooth but the camera never lags behind the disc.
  * The throw itself starts with a cut, as on television: a camera that is still travelling would hide the speed.
  */
@@ -35,13 +38,14 @@ export class CameraRig {
   private readonly now = shot();
   private readonly want = shot();
   private readonly offset = shot();
-  private mode: CameraMode = "tee";
-  private phase: Phase = "overview";
+  private mode: CameraMode = "flight";
+  private phase: Phase = "plan";
+  /** seconds since the disc came to rest, for the flight camera */
+  private rested = 0;
   private easing = false;
   private ease = EASE_S;
-  private flights: readonly Flight[] = [];
   /** camera moves of the flights in view, made when first needed */
-  private films: { tee?: Film; follow?: Film; of?: Flight } = {};
+  private films: { flight?: Film; close?: Film; of?: Flight } = {};
   /** share of the picture height kept free at the top */
   private headroom = 0.12;
   /** share of the picture width that is free */
@@ -74,18 +78,34 @@ export class CameraRig {
     this.films = {};
   }
 
-  /** Overview or flight. Starting the flight is a cut, coming back is a slow step back. */
+  /** Starting the flight is a cut. After it the camera stays with the disc for a moment, then steps back. */
   setPhase(phase: Phase): void {
     if (phase === this.phase) return;
     this.phase = phase;
-    if (this.mode !== "tee") return;
-    if (phase === "overview") this.hold(STEP_BACK_S);
-    else this.easing = this.reanchor = false;
+    this.rested = 0;
+    if (this.mode !== "flight") return;
+    if (phase === "plan") this.hold(STEP_BACK_S);
+    else if (phase === "flight") this.easing = this.reanchor = false;
   }
 
   /** true for the still overview */
   get resting(): boolean {
-    return this.mode === "tee" && this.phase === "overview";
+    if (this.mode === "flight")
+      return this.phase === "plan" || (this.phase === "rest" && this.rested >= LOOK_S);
+    return this.mode === "tee";
+  }
+
+  /** What the moving cameras look at during the active flight, so that no tree stands in between. */
+  sights(active: Flight): Sight[] {
+    const out: Sight[] = [];
+    for (const mode of ["flight", "close"] as const) {
+      const film = this.film(mode, active);
+      for (let i = 0; i < active.samples.length; i += 30) {
+        const s = active.samples[i]!;
+        out.push([film(s.t).position.clone(), new Vector3(s.x, s.y, s.z)]);
+      }
+    }
+    return out;
   }
 
   /** Switches mode. The orbit camera always starts afresh, aimed at the middle of the flight. */
@@ -99,6 +119,7 @@ export class CameraRig {
       this.canvas.style.touchAction = "pan-y";
     }
     this.mode = mode;
+    this.rested = 0;
     this.hold();
   }
 
@@ -126,8 +147,7 @@ export class CameraRig {
   private reanchor = false;
 
   /** Works out an overview that holds all the given flights. It changes in steps, so small changes keep the picture. */
-  fit(flights: readonly Flight[], shown: readonly Flight[]): void {
-    this.flights = shown;
+  fit(flights: readonly Flight[]): void {
     this.films = {};
     let left = 0;
     let right = 0;
@@ -160,9 +180,14 @@ export class CameraRig {
 
   /** Sets the camera for this moment. Returns true while a move is still running. */
   update(active: Run, time: number, dt: number, smooth: boolean): boolean {
-    if (this.mode === "tee" && this.phase === "overview") this.overview();
-    else if (this.mode !== "free") {
-      const { position, target, fov } = this.film(this.mode, active.flight)(time);
+    const waiting = this.mode === "flight" && this.phase === "rest" && this.rested < LOOK_S;
+    if (waiting) {
+      this.rested = smooth ? this.rested + dt : LOOK_S;
+      if (this.rested >= LOOK_S) this.hold(STEP_BACK_S);
+    }
+    if (this.resting) this.overview();
+    else if (this.mode === "flight" || this.mode === "close") {
+      const { position, target, fov } = this.film(this.mode, active.flight)(time + this.rested);
       this.want.position.copy(position);
       this.want.target.copy(target);
       this.want.fov = fov;
@@ -206,7 +231,7 @@ export class CameraRig {
     this.camera.lookAt(now.target);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
-    return this.easing;
+    return this.easing || waiting;
   }
 
   dispose(): void {
@@ -227,10 +252,10 @@ export class CameraRig {
     this.want.fov = fov;
   }
 
-  private film(mode: "tee" | "follow", active: Flight): Film {
+  private film(mode: "flight" | "close", active: Flight): Film {
     if (this.films.of !== active) this.films = { of: active };
     const aspect = this.camera.aspect * this.open;
-    this.films[mode] ??= mode === "tee" ? teeFilm(active, this.flights, aspect) : followFilm(active, aspect);
+    this.films[mode] ??= mode === "flight" ? flightFilm(active, aspect) : closeFilm(active, aspect);
     return this.films[mode];
   }
 

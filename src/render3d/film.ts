@@ -47,65 +47,107 @@ function record(seconds: number, shoot: (t: number) => Shot): Film {
   };
 }
 
+/** Seconds the camera moves on after the disc has come to rest, so that it brakes softly. */
+export const SETTLE = 1.2;
+
 const endOf = (f: Flight): number => f.samples[f.samples.length - 1]!.t;
 const during = (f: Flight, t: number): Sample => sampleAt(f, clamp(t, 0, endOf(f)));
 
-/**
- * Where the person with the camera stands: behind the tee and well to the side where the disc lands. A disc that flies
- * straight away from the eye seems to stand still, and of eight places tried this one had the least of that.
- */
-export const operatorEye = (flight: Flight): Vector3 =>
-  new Vector3(-8, flight.samples[flight.landIndex]!.y > 0 ? 8 : -8, 2.4);
+/** Where the flight camera waits: a step behind the thrower, on the line of the throw, metres */
+const WAIT = 3.4;
+const EYE_LEVEL = 1.9;
+/** How far short of the landing it stops */
+const SHORT = 7;
+/** Seconds the camera waits before it goes after the disc, and how eagerly it does so */
+const WAKE = 0.2;
+const EAGER = 2.6;
 
 /**
- * Tee: someone stands behind the thrower, turns with the disc and zooms in slowly. The zoom makes up for only part of
- * the distance. A disc that kept its size in the picture would seem to hang in the air.
+ * Flight: the camera of the best disc golf games and simulators, measured from films of HYZR and True Disc Golf. It
+ * waits on the line at eye level, flies after the disc along the same path, falls behind while the disc is fast,
+ * catches up while it slows down, stops short of the landing and looks down at the disc. One move, no cuts.
  */
-export function teeFilm(active: Flight, all: readonly Flight[], aspect: number): Film {
-  const eye = operatorEye(active);
-  const flights = all.includes(active) ? all : [active, ...all];
-  const wider = aspect < 1.2 ? 1.25 : 1;
-  const goal = (t: number) => {
-    let [left, right, low, high, near] = [-9, 9, 9, -9, 999];
-    for (const f of flights) {
-      const s = during(f, t);
-      const flat = Math.hypot(s.x - eye.x, s.y - eye.y);
-      const az = Math.atan2(s.y - eye.y, s.x - eye.x);
-      left = Math.max(left, az);
-      right = Math.min(right, az);
-      high = Math.max(high, Math.atan2(s.z - eye.z, flat));
-      // the grass under the disc: without it a disc only seems to float
-      low = Math.min(low, Math.atan2(-eye.z, flat));
-      near = Math.min(near, flat);
+export function flightFilm(flight: Flight, aspect: number): Film {
+  const lens = aspect < 1.2 ? 62 : 50;
+  const land = flight.samples[flight.landIndex]!;
+  // The way over the ground. After the landing only while the disc still goes about the same way: one that rolls in
+  // a curl must not drag the camera round.
+  const way: { x: number; y: number; at: number }[] = [];
+  const last = flight.samples.length - 1;
+  let until = land.t;
+  for (let i = 0; i <= last; i = i < last ? Math.min(last, i + 8) : last + 1) {
+    const s = flight.samples[i]!;
+    if (s.t > land.t) {
+      const straight = (s.vx * land.vx + s.vy * land.vy) / (Math.hypot(land.vx, land.vy) || 1);
+      if (straight < 0.7 * Math.hypot(s.vx, s.vy)) break;
+      until = s.t;
     }
-    const zoom = 48 * wider * Math.sqrt(8 / Math.max(8, near));
-    const wide = (2 * Math.atan(Math.tan((left - right) / 2) / aspect)) / DEG;
-    const fov = clamp(Math.max(zoom, ((high - low) / DEG) * 1.25, wide * 1.4), 13, 62);
-    return { az: (left + right) / 2, el: clamp((high + low) / 2, high - 0.36 * fov * DEG, high), fov };
+    const p = way[way.length - 1];
+    way.push({ x: s.x, y: s.y, at: p ? p.at + Math.hypot(s.x - p.x, s.y - p.y) : 0 });
+  }
+  const long = way[way.length - 1]!.at;
+  const [first, second] = [way[0]!, way[Math.min(way.length - 1, 6)]!];
+  const start = Math.atan2(second.y - first.y, second.x - first.x);
+  let near = 0;
+  const pointAt = (at: number): [number, number] => {
+    if (at <= 0) return [first.x + at * Math.cos(start), first.y + at * Math.sin(start)];
+    while (near < way.length - 2 && way[near + 1]!.at < at) near++;
+    while (near > 0 && way[near]!.at > at) near--;
+    const [a, b] = [way[near]!, way[near + 1]!];
+    const f = clamp((at - a.at) / (b.at - a.at || 1), 0, 1);
+    return [a.x + f * (b.x - a.x), a.y + f * (b.y - a.y)];
   };
-  const quick = 7;
-  const first = goal(0);
-  const az = new Chase(first.az, quick);
-  const el = new Chase(first.el, 4);
-  const fov = new Chase(first.fov, 3);
-  return record(Math.max(...flights.map(endOf)), (t) => {
-    // a good operator knows where the disc will be, so aim ahead by most of the delay
-    const a = az.to(goal(t + 1.7 / quick).az);
-    const later = goal(t + 0.4);
-    const e = el.to(later.el);
-    const target = new Vector3(Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e));
-    return { position: eye, target: target.multiplyScalar(60).add(eye), fov: fov.to(later.fov) };
+  let flown = 0;
+  let from = during(flight, 0);
+  const along = new Chase(-WAIT, EAGER);
+  // the camera cuts the corners of the way a little
+  const [x0, y0] = pointAt(-WAIT);
+  const [x, y] = [new Chase(x0, 6), new Chase(y0, 6)];
+  const height = new Chase(EYE_LEVEL, 1.6);
+  const az = new Chase(start, 5);
+  const el = new Chase(-4 * DEG, 4.5);
+  return record(endOf(flight) + SETTLE, (t) => {
+    const seen = during(flight, clamp(t - WAKE, 0, until));
+    flown += Math.hypot(seen.x - from.x, seen.y - from.y);
+    from = seen;
+    const gap = WAIT + (SHORT - WAIT) * clamp(t / 1.2, 0, 1);
+    along.to(Math.max(-WAIT, Math.min(flown, long) - gap));
+    const [gx, gy] = pointAt(along.x);
+    x.to(gx);
+    y.to(gy);
+    // a little higher for the landing, to look down on it, and for a very high throw
+    const falling = clamp(1 - (land.t - t) / 1.6, 0, 1);
+    const up = height.to(2.6 + 0.6 * falling + 0.25 * Math.max(0, during(flight, t + 0.6).z - 7));
+    const s = during(flight, t + 0.12);
+    const [dx, dy] = [s.x - x.x, s.y - y.x];
+    const flat = Math.hypot(dx, dy);
+    const turn = Math.atan2(dy, dx) - az.x;
+    az.to(az.x + Math.atan2(Math.sin(turn), Math.cos(turn)));
+    const disc = Math.atan2(s.z - up, flat);
+    // the disc a little above the middle in the air and a little below it on the ground, the horizon always in sight
+    const place = 0.1 - 0.17 * falling;
+    const level = clamp(disc - place * lens * DEG, -0.36 * lens * DEG, 0.1 * lens * DEG);
+    const goal = clamp(level, disc - 0.36 * lens * DEG, disc + 0.4 * lens * DEG);
+    const e = el.to(t < 0.25 ? -4 * DEG : goal);
+    const position = new Vector3(x.x, y.x, up);
+    return {
+      position,
+      target: new Vector3(Math.cos(e) * Math.cos(az.x), Math.cos(e) * Math.sin(az.x), Math.sin(e))
+        .multiplyScalar(20)
+        .add(position),
+      fov: lens,
+    };
   });
 }
 
-/** Height of the follow camera over the grass, metres. Low, because the ground then rushes by. */
+/** Height of the close camera over the grass, metres. Low, because the ground then rushes by. */
 const LOW = 3.2;
 
 /**
- * Follow: a low camera some way behind the disc. The disc climbs and sinks in the picture, the camera hardly does.
+ * Close: a low camera some way behind the disc. The disc climbs and sinks in the picture, the camera hardly does.
  * Only for high throws does it rise a little, or the ground would leave the picture.
  */
-export function followFilm(flight: Flight, aspect: number): Film {
+export function closeFilm(flight: Flight, aspect: number): Film {
   const tall = aspect < 1.2;
   const lens = tall ? 66 : 58;
   const base = tall ? 9 : 7.5;
