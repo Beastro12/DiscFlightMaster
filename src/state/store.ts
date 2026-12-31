@@ -349,12 +349,18 @@ export function start(): void {
 }
 
 // --- the clock ---
+/**
+ * Seconds of flight for this many milliseconds between two pictures. Real time also when the device is slow: fewer
+ * pictures, never slow motion. A gap of more than a second means the page was hidden, then the flight waits.
+ */
+export const clockStep = (gapMs: number): number => (gapMs > 1000 ? 0 : gapMs / 1000);
+
 if (typeof requestAnimationFrame !== "undefined") {
   effect(() => {
     if (!playing.value) return;
     let last = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
-      const t = time.peek() + Math.min(0.1, (now - last) / 1000) * rate.peek();
+      const t = time.peek() + clockStep(now - last) * rate.peek();
       last = now;
       if (t >= duration.peek()) {
         batch(() => {

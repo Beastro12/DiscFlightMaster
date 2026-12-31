@@ -9,7 +9,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 ## What it does
 - Speed, spin, launch, nose, hyzer, wobble and release height; backhand or forehand, right or left hand
 - Wind, elevation and temperature
-- 3D field with tee, follow and free cameras, slow motion and scrubbing
+- 3D fairway with tee, follow and free cameras, disc near life size, slow motion and scrubbing
 - Top view, side view, and speed, spin and height over time
 - Up to five throws side by side, saved in your browser, shared as a link
 - Metric or imperial

@@ -11,7 +11,7 @@ const STEP_M = { metric: 25, imperial: 100 * 0.3048 } as const;
 /** half the opening angle of the distance arcs */
 const SPAN = (32 * Math.PI) / 180;
 /** where on the arcs the labels can stand, best first. Positive is the side this kind of throw does not fade to. */
-const LABEL_ANGLES = [15, -15, 24, -24].map((d) => (d * Math.PI) / 180);
+const LABEL_ANGLES = [9, -9, 15, -15].map((d) => (d * Math.PI) / 180);
 
 export interface Label {
   item: ScreenSprite;

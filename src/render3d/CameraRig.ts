@@ -1,50 +1,53 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Flight } from "../physics";
-import { sampleAt } from "../state/sampling";
 import type { CameraMode, Run } from "../state/store";
+import { type Film, followFilm, type Shot, teeFilm } from "./film";
 
 const DEG = Math.PI / 180;
-/** Tee camera: behind the thrower and above the head */
-const EYE = new Vector3(-24, 0, 7.5);
+/** Overview: high behind the tee, for the whole flight in one picture before and after the throw */
+export const EYE = new Vector3(-24, 0, 7.5);
 /** seconds for a camera move to cover about two thirds of the way */
 const EASE_S = 0.28;
+/** the same for stepping back to the overview after the disc has come to rest */
+const STEP_BACK_S = 0.5;
 const MIN_HEIGHT = 0.5;
 /** the tee view widens in steps of this angle */
 const STEP = 4 * DEG;
 /** room for the camera buttons above the highest flight, css pixels */
 const HEADROOM_PX = 68;
 
-interface Pose {
-  position: Vector3;
-  target: Vector3;
-  /** vertical, degrees */
-  fov: number;
-  /** lean to the side, radians */
-  roll: number;
-}
-const pose = (): Pose => ({ position: new Vector3(), target: new Vector3(), fov: 45, roll: 0 });
+const shot = (): Shot => ({ position: new Vector3(), target: new Vector3(), fov: 45 });
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** What the camera shows: the whole flight at rest, or the disc in the air. */
+export type Phase = "overview" | "flight";
 
 /**
  * Three cameras in one. Each mode has an exact pose for a given time. When the mode or the flights change, the
  * difference to the old pose is kept and faded out, so moves are smooth but the camera never lags behind the disc.
+ * The throw itself starts with a cut, as on television: a camera that is still travelling would hide the speed.
  */
 export class CameraRig {
   readonly camera = new PerspectiveCamera(45, 1, 0.1, 3000);
   private readonly orbitCamera = new PerspectiveCamera(45, 1, 0.1, 3000);
   private readonly orbit: OrbitControls;
-  private readonly now = pose();
-  private readonly want = pose();
-  private readonly offset = pose();
+  private readonly now = shot();
+  private readonly want = shot();
+  private readonly offset = shot();
   private mode: CameraMode = "tee";
+  private phase: Phase = "overview";
   private easing = false;
+  private ease = EASE_S;
+  private flights: readonly Flight[] = [];
+  /** camera moves of the flights in view, made when first needed */
+  private films: { tee?: Film; follow?: Film; of?: Flight } = {};
   /** share of the picture height kept free at the top */
   private headroom = 0.12;
   /** share of the picture width that is free */
   private open = 1;
   private started = false;
-  private frame = { azimuth: 0, elevation: 0, fov: 40, lead: 0.15 };
+  private frame = { azimuth: 0, elevation: 0, fov: 40 };
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -68,6 +71,21 @@ export class CameraRig {
     this.open = (width - covered) / width;
     this.camera.setViewOffset(width, height, -covered / 2, 0, width, height);
     this.headroom = Math.min(0.3, HEADROOM_PX / height);
+    this.films = {};
+  }
+
+  /** Overview or flight. Starting the flight is a cut, coming back is a slow step back. */
+  setPhase(phase: Phase): void {
+    if (phase === this.phase) return;
+    this.phase = phase;
+    if (this.mode !== "tee") return;
+    if (phase === "overview") this.hold(STEP_BACK_S);
+    else this.easing = this.reanchor = false;
+  }
+
+  /** true for the still overview */
+  get resting(): boolean {
+    return this.mode === "tee" && this.phase === "overview";
   }
 
   /** Switches mode. The orbit camera always starts afresh, aimed at the middle of the flight. */
@@ -97,18 +115,20 @@ export class CameraRig {
   }
 
   /** Keeps the picture where it is for now and lets it glide to the new pose. */
-  hold(): void {
+  hold(ease = EASE_S): void {
     this.easing = this.started;
+    this.ease = ease;
     this.offset.position.copy(this.now.position);
     this.offset.target.copy(this.now.target);
     this.offset.fov = this.now.fov;
-    this.offset.roll = this.now.roll;
     this.reanchor = true;
   }
   private reanchor = false;
 
-  /** Works out a tee view that holds all the given flights. It changes in steps, so small changes keep the picture. */
-  fit(flights: readonly Flight[]): void {
+  /** Works out an overview that holds all the given flights. It changes in steps, so small changes keep the picture. */
+  fit(flights: readonly Flight[], shown: readonly Flight[]): void {
+    this.flights = shown;
+    this.films = {};
     let left = 0;
     let right = 0;
     let low = Math.atan2(-EYE.z, -EYE.x);
@@ -135,20 +155,18 @@ export class CameraRig {
       2 * Math.atan(Math.tan(((left - right) / 2) * 1.2 + 2 * DEG) / (this.camera.aspect * this.open));
     const need = Math.max(high - low, wide) / DEG;
     const fov = clamp(need, 20, 64);
-    this.frame = {
-      azimuth: (left + right) / 2,
-      elevation: (high + low) / 2,
-      fov,
-      lead: clamp(1 - fov / need, 0.12, 0.8),
-    };
+    this.frame = { azimuth: (left + right) / 2, elevation: (high + low) / 2, fov };
   }
 
   /** Sets the camera for this moment. Returns true while a move is still running. */
   update(active: Run, time: number, dt: number, smooth: boolean): boolean {
-    this.want.roll = 0;
-    if (this.mode === "tee") this.teePose(active.flight, time);
-    else if (this.mode === "follow") this.followPose(active.flight, time);
-    else {
+    if (this.mode === "tee" && this.phase === "overview") this.overview();
+    else if (this.mode !== "free") {
+      const { position, target, fov } = this.film(this.mode, active.flight)(time);
+      this.want.position.copy(position);
+      this.want.target.copy(target);
+      this.want.fov = fov;
+    } else {
       this.want.position.copy(this.orbitCamera.position);
       this.want.target.copy(this.orbit.target);
       this.want.fov = this.orbitCamera.fov;
@@ -158,16 +176,14 @@ export class CameraRig {
       this.offset.position.sub(this.want.position);
       this.offset.target.sub(this.want.target);
       this.offset.fov -= this.want.fov;
-      this.offset.roll -= this.want.roll;
       this.reanchor = false;
     }
     if (!smooth || !this.started) this.easing = false;
     if (this.easing) {
-      const keep = Math.exp(-dt / EASE_S);
+      const keep = Math.exp(-dt / this.ease);
       this.offset.position.multiplyScalar(keep);
       this.offset.target.multiplyScalar(keep);
       this.offset.fov *= keep;
-      this.offset.roll *= keep;
       this.easing =
         this.offset.position.length() + this.offset.target.length() > 0.02 ||
         Math.abs(this.offset.fov) > 0.02;
@@ -178,19 +194,16 @@ export class CameraRig {
     now.position.copy(want.position);
     now.target.copy(want.target);
     now.fov = want.fov;
-    now.roll = want.roll;
     if (this.easing) {
       now.position.add(offset.position);
       now.target.add(offset.target);
       now.fov += offset.fov;
-      now.roll += offset.roll;
     }
     now.position.z = Math.max(MIN_HEIGHT, now.position.z);
 
     this.camera.position.copy(now.position);
     this.camera.fov = now.fov;
     this.camera.lookAt(now.target);
-    this.camera.rotateZ(now.roll);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     return this.easing;
@@ -200,58 +213,25 @@ export class CameraRig {
     this.orbit.dispose();
   }
 
-  private teePose(flight: Flight, time: number): void {
-    const { azimuth, elevation, fov, lead } = this.frame;
-    const s = sampleAt(flight, time);
-    const ahead = Math.max(3, s.x - EYE.x);
-    const az = azimuth + lead * (Math.atan2(s.y, ahead) - azimuth);
-    const el = elevation + lead * (Math.atan2(s.z - EYE.z, Math.hypot(ahead, s.y)) - elevation);
+  private overview(): void {
+    const { azimuth, elevation, fov } = this.frame;
     this.want.position.copy(EYE);
     this.want.target
-      .set(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el))
+      .set(
+        Math.cos(elevation) * Math.cos(azimuth),
+        Math.cos(elevation) * Math.sin(azimuth),
+        Math.sin(elevation),
+      )
       .multiplyScalar(60)
       .add(EYE);
     this.want.fov = fov;
   }
 
-  /**
-   * Chase camera. It follows an evened-out path, not the disc itself, so the disc moves a little in the picture
-   * the way it does when a person films it. Further back and wider at speed, closer as the disc slows.
-   */
-  private followPose(flight: Flight, time: number): void {
-    const s = sampleAt(flight, time);
-    const [hx, hy] = heading(flight, time);
-    let x = 0;
-    let y = 0;
-    let z = 0;
-    let speed = 0;
-    let bank = 0;
-    let weight = 0;
-    for (let i = -6; i <= 6; i++) {
-      const w = Math.cos((i / 7) * (Math.PI / 2)) ** 2;
-      const q = sampleAt(flight, time + i * 0.055);
-      // where the disc would be now if it had moved evenly
-      x += w * q.x;
-      y += w * q.y;
-      z += w * q.z;
-      speed += w * q.speed;
-      bank += w * (q.nx * -hy + q.ny * hx);
-      weight += w;
-    }
-    x /= weight;
-    y /= weight;
-    z /= weight;
-    speed /= weight;
-    bank /= weight;
-    // along the track the window would shorten near the ends of the flight, so keep the true distance there
-    const along = (s.x - x) * hx + (s.y - y) * hy;
-    x += along * hx;
-    y += along * hy;
-    const back = 1.6 + speed * 0.036;
-    this.want.position.set(x - hx * back, y - hy * back, z + 0.85 + speed * 0.012);
-    this.want.target.set(x + hx * 5, y + hy * 5, z - 0.55);
-    this.want.fov = 44 + speed * 0.45;
-    this.want.roll = bank * 0.1;
+  private film(mode: "tee" | "follow", active: Flight): Film {
+    if (this.films.of !== active) this.films = { of: active };
+    const aspect = this.camera.aspect * this.open;
+    this.films[mode] ??= mode === "tee" ? teeFilm(active, this.flights, aspect) : followFilm(active, aspect);
+    return this.films[mode];
   }
 
   private startOrbit(flight: Flight): void {
@@ -266,24 +246,4 @@ export class CameraRig {
     this.orbitCamera.fov = 42;
     this.orbit.update();
   }
-}
-
-/**
- * Horizontal travel direction, taken over about a second of path. That is steady through skips, and a disc at rest
- * keeps the direction it arrived with because the window then lies fully in the past.
- */
-function heading(flight: Flight, time: number): [number, number] {
-  const { samples } = flight;
-  const last = samples[samples.length - 1]!;
-  // a disc rolling out in a curl would swing the camera round, so the direction stays as it was at landing
-  const t = clamp(time, 0, samples[flight.landIndex]!.t);
-  const b = sampleAt(flight, Math.min(last.t, t + 0.45));
-  for (const back of [0.6, 2, last.t]) {
-    const a = sampleAt(flight, Math.max(0, t - back));
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const d = Math.hypot(dx, dy);
-    if (d > 0.3) return [dx / d, dy / d];
-  }
-  return [1, 0];
 }

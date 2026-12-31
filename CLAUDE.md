@@ -38,3 +38,4 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 | Damping guessed, then guessed again | Calculate, and check the method on a known answer |
 | Disc drawn like a flat token on a rail | Judge the motion, not the feature list |
 | Pushed with a failing test | Let the check gate the push |
+| Flight looked like slow motion with a correct clock: disc drawn up to 9 times too big, camera 10 m up, empty field | Measure what the eye sees, see "How fast it looks" in `docs/PLAN.md`. Never speed up the clock |

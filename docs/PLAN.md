@@ -197,4 +197,23 @@ npm run dev
 
 ## Order from here (P, 31 Dec 2026)
 1. Settle every flight variable first, see [CALCULATIONS.md](CALCULATIONS.md).
-2. Then redesign the animation once, from the final flight logic. Known complaints: the follow camera is too close to the disc, and from the tee it looks like a frisbee floating.
+2. Then redesign the animation once, from the final flight logic. **Done on 31 Dec 2026**, see below.
+
+## How fast it looks (31 Dec 2026)
+The owner saw slow motion (P), yet 6.0 s of flight showed as 6.0 s (VER). The cause was the picture, not the clock. Big things look slow, and so does an empty field seen from high up (UNV, from work on size and speed and on racing games).
+
+Standard throw, slowest moment in the air, calculated from the camera path (INF):
+
+| Measure | Before | Goal | Now |
+|---|---|---|---|
+| Disc drawn, times real size | up to 9 | 2 or less | 1.8 |
+| Tee: own widths per second | 1.3 | 4 or more | 10.9 |
+| Follow: ground passing under the camera, rad/s | 1.0 | 3 or more | 4.0 |
+| Follow: trees and mowing edges per second | 0.5-1 | 5 or more | over 5 |
+
+- `tests/unit/film.test.ts` holds these goals for six ordinary throws on a desktop and a phone picture.
+- **Tee:** a person stands 8 m behind and 8 m to the landing side, turns and zooms. Before the throw and at rest the whole flight shows from above.
+- **Follow:** 3 to 4 m high and about 7.5 m behind. Only throws higher than 6 m lift it, slowly.
+- **Trees** make room for every flight shown. The simulator has no collisions, so no disc may pass through one.
+- **Known limits:** at 110 to 115 km/h the disc flies straight away from the tee camera for up to 3 s and still seems to hang there. High throws at the top pass the ground at 1.6 rad/s in Follow.
+- **Other works read:** three open browser games (SeanHazley/disc-golf, Bynzski/disc-it, Zabonkybro/disc-golf, VER). All follow 5 to 9 m behind, low, with a 48 to 58 degree lens and trees close by. None states a licence, so ideas only, no code.

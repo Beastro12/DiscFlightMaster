@@ -16,12 +16,15 @@ import {
 } from "three";
 import { type CameraMode, framed, type Run } from "../state/store";
 import type { Units } from "../state/units";
-import { CameraRig } from "./CameraRig";
+import { CameraRig, EYE } from "./CameraRig";
 import { DISC_DIAMETER, type DiscGeometry, discGeometry, forgetStamps } from "./disc";
 import { addEnvironment, HAZE, makeCanvas, reflections } from "./environment";
+import { enlarge, operatorEye } from "./film";
 import { Grid } from "./Grid";
+import { basket, Thrower } from "./props";
 import { RunVisual } from "./RunVisual";
 import type { ScreenSprite } from "./sprites";
+import { Trees } from "./trees";
 
 export interface FieldState {
   runs: readonly Run[];
@@ -34,6 +37,8 @@ export interface FieldState {
   exposure?: number;
   /** show the whole path instead of the part already flown */
   whole?: boolean;
+  /** keep the camera still: the tee view stays in the overview during the flight */
+  still?: boolean;
 }
 
 export interface FieldOptions {
@@ -42,6 +47,9 @@ export interface FieldOptions {
   /** called when the user moves the free camera */
   onChange?: () => void;
 }
+
+/** Straight ahead, 400 ft: a long hole. A real target shows how far away things are. */
+const BASKET_AT = 121.9;
 
 /**
  * The 3D field. Knows nothing about the page or the store: give it a state and it draws that moment. With
@@ -54,6 +62,8 @@ export class FieldScene {
   private readonly sky: Mesh;
   private readonly rig: CameraRig;
   private readonly grid: Grid;
+  private readonly trees: Trees;
+  private readonly thrower: Thrower;
   private readonly discs: DiscGeometry = discGeometry();
   private readonly blobMaterial: MeshBasicMaterial;
   private readonly visuals = new Map<number, RunVisual>();
@@ -80,6 +90,11 @@ export class FieldScene {
     sun.position.set(-40, -60, 90);
     this.scene.add(sun, new HemisphereLight("#e3f1fb", "#7d9a5c", 1.9));
     this.sky = addEnvironment(this.root, options.small);
+    this.trees = new Trees(this.root, options.small);
+    this.thrower = new Thrower(this.root);
+    const target = basket();
+    target.position.set(BASKET_AT, 0, 0);
+    this.root.add(target);
     this.grid = new Grid(this.root);
     this.blobMaterial = new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
     this.rig = new CameraRig(canvas, options.onChange ?? (() => {}));
@@ -91,7 +106,13 @@ export class FieldScene {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
     this.rig.setSize(this.width, this.height, covered);
-    if (this.shown) this.rig.fit(framed(this.shown.runs, this.shown.active));
+    if (this.shown) this.fit(this.shown);
+  }
+
+  /** For a device that cannot keep up: leaves out the standing grass and the trees along the edge of the field. */
+  simplify(): void {
+    this.root.getObjectByName("tufts")!.visible = false;
+    this.trees.thin();
   }
 
   nudge(around: number, up: number, zoom: number): void {
@@ -110,20 +131,25 @@ export class FieldScene {
   /** Draws one moment. `dt` is the real time since the last call. Returns true while the camera is still moving. */
   render(state: FieldState, dt = 0, smooth = false): boolean {
     this.sync(state);
+    const over = state.time >= this.end;
+    this.rig.setPhase(state.whole || state.still || over ? "overview" : "flight");
+    this.thrower.update(state.active.entry.throw, state.time);
     const easing = this.rig.update(state.active, state.time, dt, smooth);
     const { camera } = this.rig;
     this.sky.position.copy(camera.position);
 
     const perPixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / this.height;
+    const chased = this.visuals.get(state.active.entry.id);
+    const clear =
+      state.mode === "follow" && !state.whole && !over && chased
+        ? 0.92 * chased.position.clone().sub(camera.position).dot(camera.getWorldDirection(this.probe))
+        : 2.6;
     for (const v of this.visuals.values()) {
       const big = v.run === state.active ? 1 : 0.85;
-      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, (at) => {
-        // Life size close to the camera. A real 21 cm disc is one or two pixels wide at 100 m, so far discs are
-        // enlarged, but they still get clearly smaller with distance. Position and tilt stay true.
+      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, (at) => {
+        // Close to life size, because big things look slow. Position and tilt stay true.
         const pixel = perPixel * Math.max(0.5, at.distanceTo(camera.position));
-        const real = DISC_DIAMETER / pixel;
-        const drawn = 14 * real ** 0.38 * big;
-        return { scale: Math.max(1, drawn / real), pixel };
+        return { scale: Math.max(1, enlarge(DISC_DIAMETER / pixel) * big), pixel };
       });
     }
     this.placeSprites(perPixel, state.mode);
@@ -173,9 +199,10 @@ export class FieldScene {
         }
         v.setProminence(run === active, place);
       });
-      this.rig.fit(framed(runs, active));
-      this.rig.hold();
       this.shown = { runs, active };
+      this.end = Math.max(...runs.map((r) => r.flight.samples[r.flight.samples.length - 1]!.t));
+      this.fit(this.shown);
+      this.rig.hold();
       this.units = null;
     }
     if (units !== this.units) {
@@ -183,6 +210,17 @@ export class FieldScene {
       this.units = units;
     }
     this.rig.setMode(mode, active);
+    this.trees.showFairway(mode !== "free");
+  }
+
+  private end = 0;
+  private fit({ runs, active }: Pick<FieldState, "runs" | "active">): void {
+    const flights = framed(runs, active);
+    this.rig.fit(
+      flights,
+      runs.map((r) => r.flight),
+    );
+    this.trees.arrange(flights, [EYE, operatorEye(active.flight)]);
   }
 
   /** Sizes labels and badges for the screen and stacks badges that share a spot. */
@@ -225,8 +263,8 @@ export class FieldScene {
     mode: CameraMode,
   ): void {
     const { grid } = this;
-    // the follow camera moves too much for this: labels would jump from side to side
-    const search = mode !== "follow";
+    // while the camera follows a disc labels would jump from side to side
+    const search = mode === "free" || this.rig.resting;
     const paths = search ? this.pathsOnScreen() : [];
     const layouts = (grid.labels[0]?.spots ?? []).map((_, spot) => {
       const used = [...taken];

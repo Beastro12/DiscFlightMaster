@@ -84,6 +84,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   const full = Math.min(devicePixelRatio, small ? 1.5 : 2);
   let ratio = full;
   let slow = 0;
+  let plain = false;
   /** width of the number card where it lies on the picture. On a phone it stands below. */
   const covered = () => {
     const card = document.querySelector<HTMLElement>(".card");
@@ -92,10 +93,15 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     return a.top < b.bottom && a.width < b.width / 2 ? a.right - b.left : 0;
   };
   const watchSpeed = (gap: number) => {
-    if (!playing.peek() || gap > 250) return;
+    if (!playing.peek() || gap > 1000) return;
     slow = gap > 24 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow < 12 || ratio <= 0.8) return;
+    if (slow < 12) return;
     slow = 0;
+    if (ratio <= 0.8) {
+      if (!plain) scene.simplify();
+      plain = true;
+      return;
+    }
     ratio = Math.max(0.8, ratio * 0.75);
     scene.resize(canvas.clientWidth, canvas.clientHeight, ratio, covered());
   };
@@ -123,6 +129,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
         exposure: playing.peek() ? rate.peek() * 0.01 : 0,
         // before the throw the path is shown as a plan, and while a slider moves it has to be seen changing
         whole: adjusting.peek() || (!playing.peek() && time.peek() === 0),
+        still: calm.matches,
       },
       dt,
       !calm.matches,

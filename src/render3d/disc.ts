@@ -190,7 +190,7 @@ export const forgetStamps = (): void => stamps.clear();
 
 export interface DiscModel {
   group: Group;
-  /** Thin light edge that keeps a far, tiny disc visible. Not used close by. */
+  /** Thin edge in the disc's colour that keeps a far, tiny disc visible against sky and trees. Not used close by. */
   shell: Mesh<BufferGeometry, MeshBasicMaterial>;
   /** Chooses the mix of stamps for the angle the disc turns through in one picture. */
   setSmear(angle: number): void;
@@ -211,7 +211,7 @@ export function discModel(geometry: DiscGeometry, color: string, text: string): 
     transparent: true,
   });
   const body = new Mesh(geometry.body, plastic);
-  const edge = new MeshBasicMaterial({ color: "#ffffff", side: BackSide, fog: false, transparent: true });
+  const edge = new MeshBasicMaterial({ color, side: BackSide, fog: false, transparent: true });
   const shell = new Mesh(geometry.shell, edge);
   group.add(shell, body);
 

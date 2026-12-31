@@ -22,7 +22,7 @@ import { Trail } from "./Trail";
 const PATH_STEP = 0.016;
 /** keeps lines on the grass from being cut by it */
 const LIFT = 0.02;
-/** light edge around a far disc, css pixels */
+/** edge around a far disc, css pixels */
 const OUTLINE = 1.1;
 
 export interface DrawSize {
@@ -136,6 +136,7 @@ export class RunVisual {
     exposure: number,
     whole: boolean,
     pixelAtOne: number,
+    clear: number,
     sizeAt: (at: Vector3) => DrawSize,
   ): void {
     const s = sampleAt(this.run.flight, time);
@@ -153,7 +154,7 @@ export class RunVisual {
     group.quaternion.setFromUnitVectors(Z, n).multiply(this.turn.setFromAxisAngle(Z, s.phase));
     this.disc.setSmear(Math.abs(s.spin) * exposure);
 
-    // the light edge is only for a disc too small to be seen by its own shape
+    // the edge is only for a disc too small to be seen by its own shape
     const wide = (k * DISC_DIAMETER) / pixel;
     const edge = Math.min(1, Math.max(0, (34 - wide) / 12));
     shell.visible = edge > 0;
@@ -167,8 +168,8 @@ export class RunVisual {
     this.blob.scale.set(r, r, 1);
     this.blob.material.opacity = 0.3 + 0.65 / (1 + height * 0.7);
 
-    if (whole) this.trail.update(this.end + 99, pixelAtOne, 1);
-    else this.trail.update(time, pixelAtOne, Math.min(1, Math.max(0, 1 - (this.end - time) / 0.5)));
+    if (whole) this.trail.update(this.end + 99, pixelAtOne, 1, clear);
+    else this.trail.update(time, pixelAtOne, Math.min(1, Math.max(0, 1 - (this.end - time) / 0.5)), clear);
   }
 
   dispose(): void {

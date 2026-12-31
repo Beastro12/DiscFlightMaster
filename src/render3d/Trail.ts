@@ -32,6 +32,7 @@ const FRAGMENT = /* glsl */ `
 uniform vec3 color;
 uniform float strength;
 uniform float finished;
+uniform float clear;
 varying float vSide;
 varying float vAge;
 varying float vNear;
@@ -39,11 +40,11 @@ void main() {
   if (vAge < 0.0) discard;
   float fresh = exp(-max(vAge - 0.1, 0.0) / 0.4);
   // air behind the disc: pale while fresh, then only a hint of the throw's colour until the disc rests
-  vec3 c = mix(color, vec3(1.0), mix(0.35, 0.8, fresh) * (1.0 - finished));
+  vec3 c = mix(color, vec3(1.0), mix(0.1, 0.45, fresh) * (1.0 - finished));
   float a = strength * max(0.75 * fresh, mix(0.5, 0.95, finished));
   a *= 1.0 - smoothstep(0.35, 1.0, abs(vSide));
-  // never a wall of colour in front of the camera
-  a *= smoothstep(0.5, 2.6, vNear);
+  // never a wall of colour in front of the camera, and no string between the disc and a camera behind it
+  a *= smoothstep(clear * 0.72, clear, vNear);
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
 }`;
@@ -93,6 +94,7 @@ export class Trail {
           pixel: { value: 0.001 },
           strength: { value: 1 },
           finished: { value: 0 },
+          clear: { value: 2.6 },
           color: { value: new Color(color) },
         },
         transparent: true,
@@ -108,8 +110,12 @@ export class Trail {
     this.mesh.material.uniforms.strength!.value = strength;
   }
 
-  /** `pixel` is the size of one css pixel at one metre from the camera, `finished` goes from 0 to 1 at rest. */
-  update(time: number, pixel: number, finished: number): void {
+  /**
+   * `pixel` is the size of one css pixel at one metre from the camera, `finished` goes from 0 to 1 at rest. Nothing is
+   * drawn nearer to the camera than `clear` metres.
+   */
+  update(time: number, pixel: number, finished: number, clear: number): void {
+    this.mesh.material.uniforms.clear!.value = clear;
     this.mesh.material.uniforms.finished!.value = finished;
     this.mesh.material.uniforms.now!.value = time;
     this.mesh.material.uniforms.pixel!.value = pixel;

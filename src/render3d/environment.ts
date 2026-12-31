@@ -3,18 +3,17 @@ import {
   BoxGeometry,
   BufferAttribute,
   CanvasTexture,
-  Color,
+  DoubleSide,
   EquirectangularReflectionMapping,
   type Group,
-  IcosahedronGeometry,
-  InstancedMesh,
-  Matrix4,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
-  Quaternion,
   RepeatWrapping,
+  ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
   Vector3,
@@ -28,6 +27,7 @@ const SKY_MID = "#a9d0e6";
 export const ORDER = {
   sky: -30,
   ground: -20,
+  tufts: -15,
   marks: -10,
   groundShadow: -5,
   labels: 0,
@@ -37,7 +37,7 @@ export const ORDER = {
 } as const;
 
 /** Small seeded generator, so the field looks the same on every load and in every exported video. */
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   let s = seed;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
@@ -64,7 +64,7 @@ function texture(canvas: HTMLCanvasElement): CanvasTexture {
 export function addEnvironment(root: Group, small: boolean): Mesh {
   addGround(root, small);
   addTeePad(root);
-  addTrees(root, small);
+  addTufts(root, small);
   return addSky(root, small);
 }
 
@@ -145,25 +145,68 @@ export function reflections(): CanvasTexture {
   return t;
 }
 
-/** One 32 m tile: four mowing bands along the flight direction, with grass noise on top. */
+/** Smooth random hills that repeat at the edges, -1 to 1. `cells` is how many fit in one tile. */
+function patches(rnd: () => number, cells: number): (u: number, v: number) => number {
+  const grid = Float32Array.from({ length: cells * cells }, () => rnd() * 2 - 1);
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  return (u, v) => {
+    const [x, y] = [u * cells, v * cells];
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    const [f, g] = [ease(x - i), ease(y - j)];
+    const at = (a: number, b: number) => grid[((b + cells) % cells) * cells + ((a + cells) % cells)]!;
+    const low = at(i, j) + f * (at(i + 1, j) - at(i, j));
+    const high = at(i, j + 1) + f * (at(i + 1, j + 1) - at(i, j + 1));
+    return low + g * (high - low);
+  };
+}
+
+/**
+ * One 32 m tile of a real field, not a lawn: worn and lush spots from hand size to room size. They are what the eye
+ * uses to see speed, so the ground must never be one even colour. Mown in squares of 4 m.
+ */
 function grassTexture(size: number): CanvasTexture {
   const [canvas, ctx] = makeCanvas(size, size);
-  const image = ctx.createImageData(size, size);
   const rnd = random(3);
-  const light = [134, 171, 92];
-  const dark = [120, 158, 82];
-  for (let y = 0; y < size; y++) {
-    const band = Math.floor((y / size) * 4) % 2 ? light : dark;
-    for (let x = 0; x < size; x++) {
-      const i = (y * size + x) * 4;
-      const n = (rnd() - 0.5) * 26;
-      image.data[i] = band[0]! + n;
-      image.data[i + 1] = band[1]! + n;
-      image.data[i + 2] = band[2]! + n * 0.6;
+  // the spots are drawn small and stretched, the grain comes on top: sixteen times less work at the start
+  const coarse = size / 4;
+  const [spots, small] = makeCanvas(coarse, coarse);
+  const image = small.createImageData(coarse, coarse);
+  const layers = [
+    [patches(rnd, 9), 0.34],
+    [patches(rnd, 27), 0.34],
+    [patches(rnd, 80), 0.3],
+    [patches(rnd, 180), 0.3],
+  ] as const;
+  const worn = patches(rnd, 21);
+  const lush = [96, 130, 58];
+  const dry = [150, 158, 88];
+  const bare = [166, 148, 104];
+  for (let y = 0; y < coarse; y++)
+    for (let x = 0; x < coarse; x++) {
+      const [u, v] = [x / coarse, y / coarse];
+      let k = 0.45 + ((Math.floor(u * 8) + Math.floor(v * 8)) % 2 ? 0.07 : -0.07);
+      for (const [f, strength] of layers) k += f(u, v) * strength;
+      k = Math.min(1, Math.max(0, k));
+      const b = Math.min(1, Math.max(0, (worn(u, v) - 0.62) * 2.4)) * 0.6;
+      const i = (y * coarse + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const grass = lush[c]! + (dry[c]! - lush[c]!) * k;
+        image.data[i + c] = grass + (bare[c]! - grass) * b;
+      }
       image.data[i + 3] = 255;
     }
+  small.putImageData(image, 0, 0);
+  ctx.drawImage(spots, 0, 0, size, size);
+
+  const [grain, dots] = makeCanvas(256, 256);
+  const noise = dots.createImageData(256, 256);
+  for (let i = 0; i < noise.data.length; i += 4) {
+    noise.data.fill(rnd() < 0.5 ? 0 : 255, i, i + 3);
+    noise.data[i + 3] = rnd() * 34;
   }
-  ctx.putImageData(image, 0, 0);
+  dots.putImageData(noise, 0, 0);
+  ctx.fillStyle = ctx.createPattern(grain, "repeat")!;
+  ctx.fillRect(0, 0, size, size);
   // tufts: short strokes, so the ground close to the camera does not look like static
   ctx.lineCap = "round";
   ctx.lineWidth = size / 900;
@@ -224,47 +267,82 @@ function addTeePad(root: Group): void {
   root.add(pad);
 }
 
-/** A hazy tree line. Tall at the sides, only a low far hedge straight ahead, where the flight is watched. */
-function addTrees(root: Group, small: boolean): void {
-  const rnd = random(23);
-  const geometry = new IcosahedronGeometry(1, small ? 1 : 2);
-  const position = geometry.getAttribute("position");
-  const v = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    v.fromBufferAttribute(position, i);
-    // same bump for the same corner, so the faces stay joined
-    const bump = 1 + 0.13 * Math.sin(v.x * 7.1 + v.y * 5.3) * Math.cos(v.z * 6.7 + v.x * 3.1);
-    position.setXYZ(i, v.x * bump, v.y * bump, v.z * bump);
-  }
-  geometry.computeVertexNormals();
+const TUFT_VERTEX = /* glsl */ `
+attribute vec4 spot;
+uniform float tile;
+varying vec2 vUv;
+varying float vShade;
+void main() {
+  // one patch of grass that moves along with the camera and wraps round, so few tufts cover the whole field
+  vec2 at = spot.xy + tile * floor((cameraPosition.xy - spot.xy) / tile + 0.5);
+  float far = length(at - cameraPosition.xy) / (tile * 0.5);
+  float size = spot.z * (1.0 - smoothstep(0.55, 0.98, far));
+  // the tee pad is bare
+  if (at.x > -3.5 && at.x < 0.5 && abs(at.y) < 1.05) size = 0.0;
+  vec4 p = modelViewMatrix * vec4(vec3(at, 0.0) + position * size, 1.0);
+  vUv = uv;
+  vShade = spot.w;
+  gl_Position = projectionMatrix * p;
+}`;
+const TUFT_FRAGMENT = /* glsl */ `
+uniform sampler2D map;
+varying vec2 vUv;
+varying float vShade;
+void main() {
+  if (texture2D(map, vUv).a < 0.4) discard;
+  vec3 low = vec3(0.09, 0.16, 0.035);
+  vec3 high = mix(vec3(0.24, 0.37, 0.09), vec3(0.46, 0.47, 0.17), vShade);
+  gl_FragColor = vec4(mix(low, high, vUv.y), 1.0);
+  #include <colorspace_fragment>
+}`;
 
-  const spots: { x: number; y: number; w: number; h: number }[] = [];
-  const count = small ? 260 : 420;
-  for (let i = 0; i < count; i++) {
-    const angle = (i / count) * 2 * Math.PI + (rnd() - 0.5) * 0.02;
-    const ahead = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
-    const open = ahead < 0.42;
-    const grow = Math.min(1, Math.max(0, (ahead - 0.42) / 0.5));
-    const radius = open ? 760 + rnd() * 60 : 430 + (1 - grow) * 200 + rnd() * 70;
-    const h = open ? 7 + rnd() * 4 : 8 + grow * 7 + rnd() * 5;
-    spots.push({
-      x: 60 + Math.cos(angle) * radius,
-      y: Math.sin(angle) * radius,
-      w: h * (0.55 + rnd() * 0.4) * (open ? 1.5 : 1),
-      h,
-    });
+/** Standing grass near the camera: blades that rush by when the camera is low. */
+function addTufts(root: Group, small: boolean): void {
+  const [canvas, ctx] = makeCanvas(64, 64);
+  const rnd = random(17);
+  ctx.strokeStyle = "#fff";
+  ctx.lineCap = "round";
+  for (let i = 0; i < 15; i++) {
+    const x = 8 + rnd() * 48;
+    ctx.lineWidth = 2 + rnd() * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 64);
+    ctx.quadraticCurveTo(x, 34, x + (rnd() - 0.5) * 30, 6 + rnd() * 26);
+    ctx.stroke();
   }
-  const trees = new InstancedMesh(geometry, new MeshLambertMaterial({ color: "#ffffff" }), spots.length);
-  const m = new Matrix4();
-  const q = new Quaternion();
-  const up = new Vector3(0, 0, 1);
-  const color = new Color();
-  spots.forEach((s, i) => {
-    q.setFromAxisAngle(up, rnd() * 6.28);
-    m.compose(new Vector3(s.x, s.y, s.h * 0.42), q, new Vector3(s.w, s.w, s.h * 0.58));
-    trees.setMatrixAt(i, m);
-    trees.setColorAt(i, color.setHSL(0.27 + rnd() * 0.06, 0.3 + rnd() * 0.12, 0.24 + rnd() * 0.08));
-  });
-  trees.frustumCulled = false;
-  root.add(trees);
+  const count = small ? 5000 : 14000;
+  const tile = small ? 30 : 44;
+  const g = new InstancedBufferGeometry();
+  const [w, h] = [0.85, 1];
+  g.setAttribute(
+    "position",
+    new BufferAttribute(
+      new Float32Array([-w, 0, 0, w, 0, 0, w, 0, h, -w, 0, h, 0, -w, 0, 0, w, 0, 0, w, h, 0, -w, h]),
+      3,
+    ),
+  );
+  g.setAttribute(
+    "uv",
+    new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]), 2),
+  );
+  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  const spots = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++)
+    spots.set([rnd() * tile, rnd() * tile, 0.07 + rnd() * 0.09, rnd() ** 2], i * 4);
+  g.setAttribute("spot", new InstancedBufferAttribute(spots, 4));
+  const tufts = new Mesh(
+    g,
+    new ShaderMaterial({
+      vertexShader: TUFT_VERTEX,
+      fragmentShader: TUFT_FRAGMENT,
+      uniforms: { map: { value: new CanvasTexture(canvas) }, tile: { value: tile } },
+      side: DoubleSide,
+      // like the ground: never in front of a line, a disc or a foot
+      depthWrite: false,
+    }),
+  );
+  tufts.renderOrder = ORDER.tufts;
+  tufts.name = "tufts";
+  tufts.frustumCulled = false;
+  root.add(tufts);
 }
