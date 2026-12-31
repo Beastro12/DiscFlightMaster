@@ -40,6 +40,18 @@ Before calculating a spinning disc, the method had to reproduce the published Wr
 
 A finer mesh did not close the gap. So nothing from this calculation is used, and the forces caused by spin stay unknown.
 
+**Second look (31 Dec 2026).** The yardstick was another calculation, not a measurement. Against the wind tunnel values of the Wraith (Kamaruddin 2011, `docs/DATA_CATALOGUE.md`):
+
+| | Own | Wind tunnel |
+|---|---|---|
+| Lift at 0°, growth per degree | 0.091, **0.040** | 0.143, **0.040** |
+| Drag at 0° | 0.038 | 0.055 |
+| Moment at 0°, growth per degree | −0.018, **0.0056** | −0.020, **0.006** |
+
+The growth agrees, the level does not (INF). It may be good for the difference between two shapes. That needs its own test first, see `docs/ACCURACY.md`. Still nothing from it is used.
+
+First run with a spinning disc, 5° nose up, rim speed 0.45 of the flight speed: lift 0.286 (still 0.280), drag 0.066 (0.063), moment 0.009 (0.010), side force 0.001, roll −0.0003 (INF).
+
 ## A Frisbee is not a driver (P, 31 Dec 2026)
 Frisbees, Ultimate and disc golf are very different things, and nothing that is only close to disc golf belongs in the source data (P). The numbers agree: a Frisbee is 27 cm wide with a deep, blunt rim and flies at about 14 m/s; a driver is 21 cm with a sharp wing and flies at about 27 m/s. The front is pushed up from 9° on a Frisbee (VER, Hummel 2003) and from about 4° on a driver (VER, Kamaruddin 2018).
 

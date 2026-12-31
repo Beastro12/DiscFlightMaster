@@ -196,7 +196,7 @@ npm run dev
 | No line ahead of the disc, real disc shape and size, no blue | Feedback on the first preview (P) |
 
 ## Order from here (P, 31 Dec 2026)
-1. Settle every flight variable first, see [CALCULATIONS.md](CALCULATIONS.md).
+1. Settle every flight variable first, see [CALCULATIONS.md](CALCULATIONS.md). What is worth measuring next, and why: [ACCURACY.md](ACCURACY.md).
 2. Then redesign the animation once, from the final flight logic. **Done on 31 Dec 2026**, see below.
 
 ## How fast it looks (31 Dec 2026)
