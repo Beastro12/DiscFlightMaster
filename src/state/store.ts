@@ -2,7 +2,7 @@ import { batch, computed, effect, signal } from "@preact/signals";
 import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
 import { type AirInput, type Flight, simulate, type ThrowInput } from "../physics";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type SharedFlight, sanitise } from "./codec";
-import { DEFAULT_AIR, DEFAULT_THROW } from "./fields";
+import { DEFAULT_AIR, STARTER_THROW, TYPICAL_SPIN } from "./fields";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
@@ -90,7 +90,7 @@ function toEntries(list: SharedFlight[]): Entry[] {
 }
 
 const starter = (): SharedFlight[] => [
-  { name: "Flat release", discId: DEFAULT_DISC_ID, throw: { ...DEFAULT_THROW }, air: { ...DEFAULT_AIR } },
+  { name: "Steady hyzer", discId: DEFAULT_DISC_ID, throw: { ...STARTER_THROW }, air: { ...DEFAULT_AIR } },
 ];
 
 function replaceAll(list: SharedFlight[]): void {
@@ -110,6 +110,12 @@ function change(id: number, patch: (e: Entry) => Entry): void {
 
 export function setThrow(patch: Partial<ThrowInput>): void {
   change(activeId.value, (e) => ({ ...e, throw: { ...e.throw, ...patch } }));
+}
+/** Changes the throw type. Spin follows, unless the player has set it to something of their own. */
+export function setThrowType(throwType: ThrowInput["throwType"]): void {
+  const { throw: t } = activeRun.value.entry;
+  const untouched = t.spinRpm === TYPICAL_SPIN[t.throwType];
+  setThrow({ throwType, ...(untouched ? { spinRpm: TYPICAL_SPIN[throwType] } : {}) });
 }
 export function setAir(patch: Partial<AirInput>): void {
   change(activeId.value, (e) => ({ ...e, air: { ...e.air, ...patch } }));
@@ -153,7 +159,7 @@ export function removeFlight(id: number): void {
 }
 
 export function resetActive(): void {
-  change(activeId.value, (e) => ({ ...e, throw: { ...DEFAULT_THROW }, air: { ...DEFAULT_AIR } }));
+  change(activeId.value, (e) => ({ ...e, throw: { ...STARTER_THROW }, air: { ...DEFAULT_AIR } }));
 }
 
 export function seek(t: number): void {

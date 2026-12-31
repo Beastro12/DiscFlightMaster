@@ -135,7 +135,7 @@ export type AirKey = (typeof AIR_FIELDS)[number]["key"];
 
 export const clampTo = (f: Field, v: number): number => Math.min(f.max, Math.max(f.min, v));
 
-/** 60 mph, flat release, nose in line with the flight path. See docs/PHYSICS.md. */
+/** Reference throw for tests and documents: 60 mph, flat, nose in line with the flight path, no wobble. */
 export const DEFAULT_THROW: ThrowInput = {
   speedMs: 26.8224,
   spinRpm: 1100,
@@ -147,6 +147,17 @@ export const DEFAULT_THROW: ThrowInput = {
   hand: "right",
   heightM: 1,
 };
+/** What a visitor sees first: a typical good drive of an experienced player, rounded sensor averages (P). */
+export const STARTER_THROW: ThrowInput = {
+  ...DEFAULT_THROW,
+  speedMs: 100 / 3.6,
+  spinRpm: 1300,
+  hyzerDeg: 10,
+  wobbleDeg: 4.5,
+};
+/** Forehands spin much slower: 730-790 rpm measured for the same player (P). */
+export const TYPICAL_SPIN = { backhand: 1300, forehand: 750 } as const;
+
 export const DEFAULT_AIR: AirInput = { windMs: 0, windFromDeg: 0, elevationM: 0, temperatureC: 15 };
 
 /** What a wobble angle means to a player. Scale given by the project owner (P). */
@@ -156,4 +167,21 @@ export function wobbleReading(deg: number): string {
   if (deg < 5) return "Good to decent";
   if (deg < 10) return "Bad";
   return "Really bad";
+}
+
+/** Backhand and forehand spin are judged separately. From the owner's numbers and coach (P) and Koch 2024 (UNV). */
+export function spinReading(rpm: number, type: ThrowInput["throwType"]): string {
+  if (type === "forehand")
+    return rpm < 700 ? "Low for a forehand" : rpm < 1000 ? "Typical forehand" : "High for a forehand";
+  if (rpm < 800) return "Beginner range";
+  if (rpm < 1050) return "Fair";
+  if (rpm < 1250) return "Good";
+  return rpm < 1450 ? "Very good" : "Exceptional";
+}
+
+/** Range from a coach (P): about +1 to -6 degrees is solid. */
+export function noseReading(deg: number): string {
+  if (deg > 3) return "Nose up: climbs, stalls, falls short";
+  if (deg > 1) return "Slightly nose up";
+  return deg >= -6 ? "Solid range" : "Very nose down";
 }

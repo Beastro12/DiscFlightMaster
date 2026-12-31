@@ -1,6 +1,15 @@
 import { DISCS } from "../data/discs";
-import { AIR_FIELDS, type AirKey, THROW_FIELDS, type ThrowKey, wobbleReading } from "../state/fields";
-import { activeRun, resetActive, setAir, setThrow } from "../state/store";
+import {
+  AIR_FIELDS,
+  type AirKey,
+  noseReading,
+  spinReading,
+  THROW_FIELDS,
+  type ThrowKey,
+  wobbleReading,
+} from "../state/fields";
+import { activeRun, resetActive, setAir, setThrow, setThrowType } from "../state/store";
+import { shortcuts } from "./keys";
 import { NumberField } from "./NumberField";
 import { Segmented } from "./Segmented";
 
@@ -27,12 +36,17 @@ export function Controls() {
   const t = entry.throw;
   const air = entry.air;
   const disc = DISCS[entry.discId]!;
+  const readings: Partial<Record<ThrowKey, string>> = {
+    spinRpm: spinReading(t.spinRpm, t.throwType),
+    noseDeg: noseReading(t.noseDeg),
+    wobbleDeg: wobbleReading(t.wobbleDeg),
+  };
   const throwField = (key: ThrowKey) => (
     <NumberField
       key={key}
       field={field(key)}
       value={t[key]}
-      reading={key === "wobbleDeg" ? wobbleReading(t[key]) : undefined}
+      reading={readings[key]}
       onChange={(v) => setThrow({ [key]: v })}
     />
   );
@@ -46,7 +60,7 @@ export function Controls() {
             ["backhand", "Backhand"],
             ["forehand", "Forehand"],
           ]}
-          onChange={(throwType) => setThrow({ throwType })}
+          onChange={(throwType) => setThrowType(throwType)}
         />
         <Segmented
           label="Throwing hand"
@@ -91,6 +105,14 @@ export function Controls() {
       <button type="button" onClick={resetActive}>
         Reset this throw
       </button>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={shortcuts.value}
+          onChange={(e) => (shortcuts.value = e.currentTarget.checked)}
+        />
+        Letter and number shortcuts (C, 1-5)
+      </label>
       <details class="disc">
         <summary>
           Disc: {disc.name}, {Math.round(disc.massKg * 1000)} g

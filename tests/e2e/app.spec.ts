@@ -18,7 +18,8 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   (page as Page & { errors?: string[] }).errors = errors;
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("./");
+  // tests start from the reference throw, not from the starter that visitors see
+  await page.goto("./#v=1&u=m&f=Reference~destroyer~BR~26.8224~1100~9~0~0~0~1~0~0~0~15");
   await expect(carry(page)).toBeVisible();
 });
 test.afterEach(async ({ page }) => {
@@ -176,4 +177,18 @@ test("numbers with a thousands separator are read, others are refused in words",
   await set(page, "Spin", "fast");
   await expect(page.getByText("That is not a number")).toBeVisible();
   await expect(number(page, "Spin")).toHaveValue("1200");
+});
+
+test("a first visit shows a realistic throw, and forehand changes the spin", async ({ browser, baseURL }) => {
+  const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+  await page.goto(baseURL!);
+  await expect(number(page, "Speed")).toHaveValue("100");
+  await expect(number(page, "Spin")).toHaveValue("1300");
+  await page.getByRole("button", { name: "Forehand" }).click();
+  await expect(number(page, "Spin")).toHaveValue("750");
+  await page.getByRole("button", { name: "Free" }).click();
+  await page.locator(".field3d canvas").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(clock(page)).toHaveAttribute("aria-valuetext", /0\.0 seconds/);
+  await page.context().close();
 });

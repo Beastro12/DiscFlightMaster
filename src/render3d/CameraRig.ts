@@ -77,6 +77,18 @@ export class CameraRig {
     this.hold();
   }
 
+  /** Turns or zooms the free camera, for the keyboard. Angles in radians, zoom as a factor. */
+  nudge(around: number, up: number, zoom: number): void {
+    const arm = this.orbitCamera.position.clone().sub(this.orbit.target);
+    const flat = Math.hypot(arm.x, arm.y);
+    const azimuth = Math.atan2(arm.y, arm.x) + around;
+    const height = clamp(Math.atan2(arm.z, flat) + up, 2 * DEG, 85 * DEG);
+    const r = clamp(arm.length() * zoom, this.orbit.minDistance, this.orbit.maxDistance);
+    arm.set(Math.cos(height) * Math.cos(azimuth), Math.cos(height) * Math.sin(azimuth), Math.sin(height));
+    this.orbitCamera.position.copy(this.orbit.target).addScaledVector(arm, r);
+    this.orbit.update();
+  }
+
   /** Keeps the picture where it is for now and lets it glide to the new pose. */
   hold(): void {
     this.easing = this.started;

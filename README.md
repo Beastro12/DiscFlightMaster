@@ -24,6 +24,9 @@ No account, no server, no tracking.
 | ← → | Move 0.1 s (with Shift: 1 s) |
 | C | Next camera |
 | 1-5 | Select a throw |
+| Arrows, + and − | Move the free camera, when the 3D view has focus |
+
+C and 1-5 can be switched off below the settings.
 
 ## Run it
 Needs Node 22.

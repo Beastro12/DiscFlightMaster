@@ -1,4 +1,23 @@
+import { effect, signal } from "@preact/signals";
 import { activeId, camera, entries, playing, seek, time, togglePlay, view } from "../state/store";
+
+const KEY = "discflightmaster.shortcuts";
+const stored = () => {
+  try {
+    return localStorage.getItem(KEY) !== "off";
+  } catch {
+    return true;
+  }
+};
+/** Single-key shortcuts can clash with speech input, so they can be switched off. */
+export const shortcuts = signal(stored());
+effect(() => {
+  try {
+    localStorage.setItem(KEY, shortcuts.value ? "on" : "off");
+  } catch {
+    // not remembered, still works
+  }
+});
 
 /** Keyboard: space plays, arrows scrub, C changes camera, 1-5 pick a throw. Never while a control has focus that needs the key. */
 export function installKeys(): void {
@@ -14,10 +33,10 @@ export function installKeys(): void {
     if (e.key === " " && !onButton) togglePlay();
     else if (e.key === "ArrowLeft" && !onButton) move(e.shiftKey ? -1 : -0.1);
     else if (e.key === "ArrowRight" && !onButton) move(e.shiftKey ? 1 : 0.1);
-    else if (e.key === "c" || e.key === "C") {
+    else if (shortcuts.value && (e.key === "c" || e.key === "C")) {
       const order = ["tee", "follow", "free"] as const;
       camera.value = order[(order.indexOf(camera.value) + 1) % 3]!;
-    } else if (/^[1-5]$/.test(e.key)) {
+    } else if (shortcuts.value && /^[1-5]$/.test(e.key)) {
       const hit = entries.value.find((x) => x.slot === Number(e.key) - 1);
       if (hit) activeId.value = hit.id;
     } else return;

@@ -36,6 +36,7 @@ export function Field3D() {
         ref={canvas}
         role="img"
         aria-label={describe(activeRun.value, visibleRuns.value.length, units.value)}
+        tabIndex={camera.value === "free" ? 0 : undefined}
         hidden={status !== "ok"}
       />
       {status === "none" && (
@@ -137,6 +138,26 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     })
     .catch(() => {}); // the fallback font stays
 
+  const onKey = (e: KeyboardEvent) => {
+    if (camera.value !== "free") return;
+    const moves: Record<string, [number, number, number]> = {
+      ArrowLeft: [-0.1, 0, 1],
+      ArrowRight: [0.1, 0, 1],
+      ArrowUp: [0, 0.06, 1],
+      ArrowDown: [0, -0.06, 1],
+      "+": [0, 0, 0.87],
+      "=": [0, 0, 0.87],
+      "-": [0, 0, 1.15],
+    };
+    const m = moves[e.key];
+    if (!m) return;
+    e.preventDefault();
+    e.stopPropagation();
+    scene.nudge(...m);
+    request();
+  };
+  canvas.addEventListener("keydown", onKey);
+
   const onLost = (e: Event) => {
     e.preventDefault(); // without this the browser never gives the context back
     lost = true;
@@ -157,6 +178,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     stop();
     size.disconnect();
     cancelAnimationFrame(frame);
+    canvas.removeEventListener("keydown", onKey);
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);
     scene.dispose();

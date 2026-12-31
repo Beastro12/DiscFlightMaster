@@ -92,6 +92,10 @@ export class FieldScene {
     if (this.shown) this.rig.fit(this.shown.runs);
   }
 
+  nudge(around: number, up: number, zoom: number): void {
+    this.rig.nudge(around, up, zoom);
+  }
+
   /** Draws the labels again, for when the web font arrives after the first picture. */
   redrawText(): void {
     this.grid.invalidate();

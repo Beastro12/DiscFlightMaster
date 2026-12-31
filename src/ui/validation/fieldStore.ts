@@ -1,9 +1,10 @@
-import { computed, signal } from "@preact/signals";
+import { computed, effect, signal } from "@preact/signals";
 import { destroyer } from "../../data/discs";
 import {
   type FieldThrow,
   type FitThrow,
   type Landing,
+  type Launch,
   MAX_THROWS,
   predict,
   restore,
@@ -62,21 +63,40 @@ export interface Checked {
   predicted: Landing | null;
 }
 
-// a flight is only computed again when its own inputs change
-let cache = new Map<string, Landing>();
-export const checked = computed<Checked[]>(() => {
-  const used = new Map<string, Landing>();
-  const out = list.value.map((t) => {
+// A flight is only computed again when its own inputs change. The work is cut into short slices, because 200
+// flights in one go would freeze the page for seconds on a slow phone.
+const landings = signal<ReadonlyMap<string, Landing>>(new Map());
+const SLICE_MS = 12;
+effect(() => {
+  const wanted = new Map<string, Launch>();
+  for (const t of list.value) {
     const launch = toLaunch(t);
-    if (!launch) return { t, predicted: null };
-    const key = JSON.stringify(launch);
-    const predicted = cache.get(key) ?? used.get(key) ?? predict(launch, destroyer);
-    used.set(key, predicted);
-    return { t, predicted };
-  });
-  cache = used;
-  return out;
+    if (launch) wanted.set(JSON.stringify(launch), launch);
+  }
+  let stop = false;
+  const next = new Map([...landings.peek()].filter(([key]) => wanted.has(key)));
+  const todo = [...wanted].filter(([key]) => !next.has(key));
+  const work = () => {
+    if (stop) return;
+    const until = performance.now() + SLICE_MS;
+    while (todo.length && performance.now() < until) {
+      const [key, launch] = todo.shift()!;
+      next.set(key, predict(launch, destroyer));
+    }
+    landings.value = new Map(next);
+    if (todo.length) setTimeout(work);
+  };
+  work();
+  return () => {
+    stop = true;
+  };
 });
+export const checked = computed<Checked[]>(() =>
+  list.value.map((t) => {
+    const launch = toLaunch(t);
+    return { t, predicted: launch ? (landings.value.get(JSON.stringify(launch)) ?? null) : null };
+  }),
+);
 
 /** Throws that count: readable release values and a measured distance. */
 export const counted = computed(() =>
