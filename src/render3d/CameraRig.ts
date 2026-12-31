@@ -41,6 +41,8 @@ export class CameraRig {
   private easing = false;
   /** share of the picture height kept free at the top */
   private headroom = 0.12;
+  /** share of the picture width that is free */
+  private open = 1;
   private started = false;
   private frame = { azimuth: 0, elevation: 0, fov: 40, lead: 0.15 };
 
@@ -60,8 +62,11 @@ export class CameraRig {
     canvas.style.touchAction = "pan-y";
   }
 
-  setSize(width: number, height: number): void {
+  /** `covered` is the width at the left edge that lies under something else. The scene is centred in the rest. */
+  setSize(width: number, height: number, covered: number): void {
     this.camera.aspect = width / height;
+    this.open = (width - covered) / width;
+    this.camera.setViewOffset(width, height, -covered / 2, 0, width, height);
     this.headroom = Math.min(0.3, HEADROOM_PX / height);
   }
 
@@ -126,7 +131,8 @@ export class CameraRig {
     low = Math.floor(low / STEP) * STEP - 2 * DEG; // some grass below the tee pad
     high = Math.ceil(high / STEP) * STEP;
     high = Math.max(high + ((high - low) * this.headroom) / (1 - this.headroom), high + 3 * DEG, 5 * DEG);
-    const wide = 2 * Math.atan(Math.tan(((left - right) / 2) * 1.2 + 2 * DEG) / this.camera.aspect);
+    const wide =
+      2 * Math.atan(Math.tan(((left - right) / 2) * 1.2 + 2 * DEG) / (this.camera.aspect * this.open));
     const need = Math.max(high - low, wide) / DEG;
     const fov = clamp(need, 20, 64);
     this.frame = {

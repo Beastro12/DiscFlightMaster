@@ -85,12 +85,12 @@ export class FieldScene {
     this.rig = new CameraRig(canvas, options.onChange ?? (() => {}));
   }
 
-  resize(width: number, height: number, pixelRatio: number): void {
+  resize(width: number, height: number, pixelRatio: number, covered = 0): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
-    this.rig.setSize(this.width, this.height);
+    this.rig.setSize(this.width, this.height, covered);
     if (this.shown) this.rig.fit(framed(this.shown.runs, this.shown.active));
   }
 

@@ -35,11 +35,17 @@ export function quantity(kind: Kind, units: Units): Quantity {
   }
 }
 
+/** Fixed decimals with a real minus sign, and never "-0.0". */
+export function signed(v: number, digits: number): string {
+  const text = Math.abs(v).toFixed(digits);
+  return v < 0 && Number(text) !== 0 ? `\u2212${text}` : text;
+}
+
 /** "107 m", "24.6 km/h". */
 export function show(kind: Kind, units: Units, si: number, digits = 0): string {
   const q = quantity(kind, units);
   const v = Number(q.toShown(si).toFixed(digits));
-  return `${(v === 0 ? 0 : v).toFixed(digits)}${q.unit === "°" ? "" : "\u00a0"}${q.unit}`;
+  return `${signed(v, digits)}${q.unit === "°" ? "" : "\u00a0"}${q.unit}`;
 }
 
 /** "10 m right", "4 m left" or "on line" for a sideways offset (left positive). */

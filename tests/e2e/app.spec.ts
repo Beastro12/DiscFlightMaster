@@ -3,11 +3,21 @@ import { expect, type Page, test } from "@playwright/test";
 const number = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
 const clock = (page: Page) => page.getByRole("slider", { name: "Time in the flight" });
 const carry = (page: Page) => page.locator(".sign .distance");
-/** Results table cell of a throw, by column title. */
-async function cell(page: Page, row: number, column: string): Promise<string> {
-  const heads = await page.locator(".sign thead th").allInnerTexts();
-  return page.locator(".sign tbody tr").nth(row).locator("td, th").nth(heads.indexOf(column)).innerText();
-}
+/** One number of a throw from the tables: `cell(page, 0, "Lands")` is where the first throw lands. */
+const cell = (page: Page, nth: number, name: string): Promise<string> =>
+  page
+    .locator(".sign tbody tr")
+    .filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${name}( \\S+)?$`) }) })
+    .locator("td")
+    .nth(nth)
+    .innerText();
+const throwsShown = (page: Page) => page.locator(".sign table").first().locator("thead .badge");
+/** One number of the selected throw from the card. */
+const card = (page: Page, name: string) =>
+  page
+    .locator(".card dl > div")
+    .filter({ has: page.locator("dt", { hasText: new RegExp(`^${name}(was|$)`) }) })
+    .locator("dd");
 async function set(page: Page, name: string, value: string) {
   await number(page, name).fill(value);
   await number(page, name).press("Enter");
@@ -47,8 +57,8 @@ test("left hand mirrors right hand", async ({ page }) => {
   const right = await cell(page, 0, "Lands");
   await page.getByRole("button", { name: "Left hand" }).click();
   const left = await cell(page, 0, "Lands");
-  expect(right).toContain("left");
-  expect(left).toBe(right.replace("left", "right"));
+  expect(right).toMatch(/^\d+ L$/);
+  expect(left).toBe(right.replace("L", "R"));
 });
 
 test("a headwind adds turn, and carry and total differ", async ({ page }) => {
@@ -80,17 +90,18 @@ test("compares five throws, keeps them after a reload and in a share link", asyn
   }
   await expect(page.getByRole("button", { name: "Five throws is the limit" })).toBeDisabled();
   await page.getByRole("textbox", { name: "Name of this throw" }).fill("Big hyzer");
-  const table = await page.locator(".sign tbody").innerText();
+  const numbers = (p: Page) => p.locator(".sign tbody").allInnerTexts();
+  const table = await numbers(page);
   await page.reload();
-  await expect(page.locator(".sign tbody tr")).toHaveCount(5);
-  expect(await page.locator(".sign tbody").innerText()).toBe(table);
+  await expect(throwsShown(page)).toHaveCount(5);
+  expect(await numbers(page)).toEqual(table);
 
   await page.getByRole("button", { name: "Share link" }).click();
   const link = await page.locator(".popover input").inputValue();
   const other = await (await browser.newContext()).newPage();
   await other.goto(link);
-  await expect(other.locator(".sign tbody tr")).toHaveCount(5);
-  expect(await other.locator(".sign tbody").innerText()).toBe(table);
+  await expect(throwsShown(other)).toHaveCount(5);
+  expect(await numbers(other)).toEqual(table);
   await other.context().close();
 });
 
@@ -152,7 +163,7 @@ test("wobble changes the flight", async ({ page }) => {
 
 test("opening a link keeps the visitor's own throws", async ({ page }) => {
   await set(page, "Hyzer", "33");
-  const own = await page.locator(".sign tbody").innerText();
+  const own = await page.locator(".sign tbody").allInnerTexts();
   await page.goto("about:blank");
   await page.goto("./#v=1&u=m&f=Friend~destroyer~BR~26~1100~9~0~0~0~1~0~0~0~15");
   await expect(page.getByRole("textbox", { name: "Name of this throw" })).toHaveValue("Friend");
@@ -161,7 +172,7 @@ test("opening a link keeps the visitor's own throws", async ({ page }) => {
   await page.reload();
   await expect(number(page, "Hyzer")).toHaveValue("12");
   await page.getByRole("button", { name: "Back to my throws" }).click();
-  expect(await page.locator(".sign tbody").innerText()).toBe(own);
+  expect(await page.locator(".sign tbody").allInnerTexts()).toEqual(own);
 });
 
 test("an unreadable link leaves the throws alone", async ({ page }) => {
@@ -232,6 +243,9 @@ test("a faster throw is drawn longer, not zoomed to the same size", async ({ pag
 test("a value outside the slider can still be typed", async ({ page }) => {
   await set(page, "Speed", "99.4");
   await expect(number(page, "Speed")).toHaveValue("99.4");
+  // the same exact number everywhere
+  await expect(card(page, "Speed")).toHaveText("99.4\u00a0km/h");
+  expect(await cell(page, 0, "Speed")).toBe("99.4");
   await set(page, "Wobble", "11");
   await expect(number(page, "Wobble")).toHaveValue("11");
 });
@@ -248,4 +262,26 @@ test("letting go of a slider throws again", async ({ browser, baseURL }) => {
   await expect.poll(async () => Number(await clock(page).inputValue())).toBeLessThan(3);
   await expect(number(page, "Speed")).toHaveValue("98");
   await page.context().close();
+});
+
+test("every input of every throw is on screen, and the card never covers the picture on a phone", async ({
+  page,
+}, info) => {
+  await set(page, "Launch", "7.5");
+  await set(page, "Wind speed", "12");
+  await page.getByRole("button", { name: "Copy to a new throw" }).click();
+  await set(page, "Nose", "-2.5");
+  const names = ["Speed", "Spin", "Launch", "Nose", "Hyzer", "Wobble", "Height", "Wind", "Wind from"];
+  for (const name of [...names, "Carry", "Lands", "Peak", "In the air"]) {
+    await expect(card(page, name)).toHaveCount(1);
+    for (const nth of [0, 1]) expect(await cell(page, nth, name)).toMatch(/\d/);
+  }
+  expect([await cell(page, 0, "Nose"), await cell(page, 1, "Nose")]).toEqual(["0.0", "\u22122.5"]);
+  await expect(card(page, "Nose")).toHaveText("\u22122.5°");
+  await expect(page.locator(".card")).toContainText("was 0.0°");
+
+  await page.evaluate(() => scrollTo(0, 0));
+  const [box, picture] = await Promise.all([".card", ".field3d"].map((s) => page.locator(s).boundingBox()));
+  if (info.project.name === "phone") expect(box!.y).toBeGreaterThanOrEqual(picture!.y + picture!.height);
+  else expect(box!.y + box!.height).toBeLessThan(picture!.y + picture!.height);
 });

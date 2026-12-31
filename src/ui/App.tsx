@@ -9,6 +9,7 @@ import { Flights } from "./Flights";
 import { Header } from "./Header";
 import { Playback } from "./Playback";
 import { Results } from "./Results";
+import { ThrowCard } from "./ThrowCard";
 import { ValidationPage } from "./ValidationPage";
 
 export function App() {
@@ -35,6 +36,7 @@ export function App() {
             <Field3D />
             <Playback />
           </section>
+          <ThrowCard />
           <div class="controls">
             <Flights />
             <Controls />

@@ -1,3 +1,4 @@
+import { difference } from "../state/difference";
 import { sampleAt } from "../state/sampling";
 import { activeRun, duration, playing, rate, seek, time, togglePlay, units } from "../state/store";
 import { show } from "../state/units";
@@ -8,7 +9,7 @@ const STEP = 0.01;
 
 /** Play, scrub and speed. Also reads out the disc at this moment, in text. */
 export function Playback() {
-  const { flight } = activeRun.value;
+  const { flight, start } = activeRun.value;
   const now = sampleAt(flight, time.value);
   const land = flight.samples[flight.landIndex]!.t;
   const phase =
@@ -49,6 +50,10 @@ export function Playback() {
         ]}
         onChange={(r) => (rate.value = Number(r))}
       />
+      <p class="short-result">
+        <strong>{show("distance", units.value, flight.summary.carryM)}</strong>
+        {start && difference(start.summary, flight.summary, units.value)}
+      </p>
       <dl class="now">
         <div>
           <dt>Time</dt>

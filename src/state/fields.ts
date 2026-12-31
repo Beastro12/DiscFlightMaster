@@ -153,6 +153,10 @@ export const AIR_FIELDS = [
 export type ThrowKey = (typeof THROW_FIELDS)[number]["key"];
 export type AirKey = (typeof AIR_FIELDS)[number]["key"];
 
+/** The field with this key, whichever list it is in. */
+export const fieldOf = (key: ThrowKey | AirKey): Field =>
+  [...THROW_FIELDS, ...AIR_FIELDS].find((f) => f.key === key)!;
+
 export const clampTo = (f: Field, v: number): number => Math.min(f.max, Math.max(f.min, v));
 
 /** Reference throw for tests and documents: 60 mph, flat, nose in line with the flight path, no wobble. */

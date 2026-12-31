@@ -1,8 +1,8 @@
 import { DISCS } from "../data/discs";
 import { difference } from "../state/difference";
 import {
-  AIR_FIELDS,
   type AirKey,
+  fieldOf,
   noseReading,
   spinReading,
   THROW_FIELDS,
@@ -22,9 +22,6 @@ import {
 import { shortcuts } from "./keys";
 import { NumberField } from "./NumberField";
 import { Segmented } from "./Segmented";
-
-const field = (key: ThrowKey) => THROW_FIELDS.find((f) => f.key === key)!;
-const airField = (key: AirKey) => AIR_FIELDS.find((f) => f.key === key)!;
 
 export function windReading(speed: number, from: number): string {
   if (speed === 0) return "No wind";
@@ -54,7 +51,7 @@ export function Controls() {
   const throwField = (key: ThrowKey) => (
     <NumberField
       key={key}
-      field={field(key)}
+      field={fieldOf(key)}
       value={t[key]}
       start={entry.start.throw[key]}
       reading={readings[key]}
@@ -64,7 +61,7 @@ export function Controls() {
   const airNumber = (key: AirKey, reading?: string) => (
     <NumberField
       key={key}
-      field={airField(key)}
+      field={fieldOf(key)}
       value={air[key]}
       start={entry.start.air[key]}
       reading={reading}
@@ -126,9 +123,7 @@ export function Controls() {
       </div>
       <fieldset>
         <legend>Release</legend>
-        {(["speedMs", "spinRpm", "launchDeg", "noseDeg", "hyzerDeg", "wobbleDeg", "heightM"] as const).map(
-          throwField,
-        )}
+        {THROW_FIELDS.map((f) => throwField(f.key))}
       </fieldset>
       <fieldset>
         <legend>Wind and air</legend>

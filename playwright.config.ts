@@ -4,7 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30_000,
-  workers: 2,
+  // every test has its own browser context, so tests of one file can run side by side
+  fullyParallel: true,
+  workers: 4,
   reporter: "line",
   use: {
     baseURL: "http://localhost:4173/",

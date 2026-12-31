@@ -84,13 +84,20 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   const full = Math.min(devicePixelRatio, small ? 1.5 : 2);
   let ratio = full;
   let slow = 0;
+  /** width of the number card where it lies on the picture. On a phone it stands below. */
+  const covered = () => {
+    const card = document.querySelector<HTMLElement>(".card");
+    if (!card) return 0;
+    const [a, b] = [card.getBoundingClientRect(), canvas.getBoundingClientRect()];
+    return a.top < b.bottom && a.width < b.width / 2 ? a.right - b.left : 0;
+  };
   const watchSpeed = (gap: number) => {
     if (!playing.peek() || gap > 250) return;
     slow = gap > 24 ? slow + 1 : Math.max(0, slow - 0.5);
     if (slow < 12 || ratio <= 0.8) return;
     slow = 0;
     ratio = Math.max(0.8, ratio * 0.75);
-    scene.resize(canvas.clientWidth, canvas.clientHeight, ratio);
+    scene.resize(canvas.clientWidth, canvas.clientHeight, ratio, covered());
   };
   let drawn = 0;
 
@@ -127,7 +134,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   const size = new ResizeObserver(() => {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    scene.resize(clientWidth, clientHeight, ratio);
+    scene.resize(clientWidth, clientHeight, ratio, covered());
     // resizing clears the canvas, so draw in the same frame to avoid a flash
     cancelAnimationFrame(frame);
     draw(performance.now());

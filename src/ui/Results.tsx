@@ -1,23 +1,133 @@
 import { DISCS } from "../data/discs";
-import type { FlightSummary } from "../physics";
 import { difference } from "../state/difference";
-import { activeRun, runs, units } from "../state/store";
-import { show, showSide } from "../state/units";
+import { AIR_FIELDS, DEFAULT_AIR, THROW_FIELDS } from "../state/fields";
+import { activeRun, type Run, runs, units } from "../state/store";
+import { quantity, show, signed, type Units } from "../state/units";
 
-/** Results of the selected throw as a tee sign, then every throw side by side. */
+/** One line of a table: name, unit, and the text for each throw. */
+interface Row {
+  name: string;
+  unit: string;
+  read: (r: Run) => string;
+}
+
+/** shorter than in the settings, so five throws fit */
+const SHORT: Record<string, string> = { heightM: "Height", windMs: "Wind", temperatureC: "Temp." };
+
+function releaseRows(list: readonly Run[], u: Units): Row[] {
+  const calm = (r: Run) => r.entry.air.windMs === 0;
+  const number = (f: (typeof THROW_FIELDS)[number] | (typeof AIR_FIELDS)[number]): Row => {
+    const q = quantity(f.kind, u);
+    return {
+      name: SHORT[f.key] ?? f.label,
+      unit: q.unit,
+      read: ({ entry }) => {
+        const all: Record<string, unknown> = { ...entry.throw, ...entry.air };
+        const si = all[f.key] as number;
+        return signed(q.toShown(si), f.digits);
+      },
+    };
+  };
+  const air = AIR_FIELDS.map((f): Row => {
+    const row = number(f);
+    return f.key === "windFromDeg" ? { ...row, read: (r) => (calm(r) ? "–" : row.read(r)) } : row;
+  });
+  // ordinary air is not worth a line for every throw
+  const told = air.filter((_, i) => {
+    const { key } = AIR_FIELDS[i]!;
+    if (key === "windMs") return true;
+    if (key === "windFromDeg") return !list.every(calm);
+    return list.some((r) => r.entry.air[key] !== DEFAULT_AIR[key]);
+  });
+  return [
+    ...THROW_FIELDS.map(number),
+    ...told,
+    {
+      // the usual short form: right hand backhand is RHBH
+      name: "Throw",
+      unit: "",
+      read: ({ entry: { throw: t } }) =>
+        `${t.hand === "right" ? "RH" : "LH"}${t.throwType === "backhand" ? "BH" : "FH"}`,
+    },
+    ...(new Set(list.map((r) => r.entry.discId)).size > 1
+      ? [{ name: "Disc", unit: "", read: (r: Run) => DISCS[r.entry.discId]!.name.replace(/ \(.*/, "") }]
+      : []),
+  ];
+}
+
+function resultRows(u: Units): Row[] {
+  const d = quantity("distance", u);
+  const whole = (si: number) => String(Math.round(d.toShown(si)) + 0);
+  const h = quantity("height", u);
+  return [
+    { name: "Carry", unit: d.unit, read: (r) => whole(r.flight.summary.carryM) },
+    { name: "With skip", unit: d.unit, read: (r) => whole(r.flight.summary.totalM) },
+    { name: "Peak", unit: h.unit, read: (r) => h.toShown(r.flight.summary.apexM).toFixed(1) },
+    { name: "Most right", unit: d.unit, read: (r) => whole(r.flight.summary.maxRightM) },
+    { name: "Most left", unit: d.unit, read: (r) => whole(r.flight.summary.maxLeftM) },
+    {
+      name: "Lands",
+      unit: d.unit,
+      read: (r) => {
+        const y = r.flight.summary.landingY;
+        const v = whole(Math.abs(y));
+        return v === "0" ? v : `${v} ${y > 0 ? "L" : "R"}`;
+      },
+    },
+    { name: "In the air", unit: "s", read: (r) => r.flight.summary.airTimeS.toFixed(1) },
+  ];
+}
+
+/** One column per throw, so five throws with every number fit on a phone. */
+function Table({ title, rows, list, active }: { title: string; rows: Row[]; list: Run[]; active: Run }) {
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling table must be reachable by keyboard
+    <div class="scroll" role="region" aria-label={`${title}, all throws`} tabIndex={0}>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{title}</th>
+            {list.map((r) => (
+              <th
+                key={r.entry.id}
+                scope="col"
+                class={r === active && list.length > 1 ? "active" : ""}
+                style={{ "--run": r.style.color }}
+                aria-label={`Throw ${r.entry.slot + 1}, ${r.entry.name}`}
+                title={r.entry.name}
+              >
+                <span class="badge">{r.entry.slot + 1}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.name}>
+              <th scope="row">
+                {row.name}
+                {row.unit && <small> {row.unit}</small>}
+              </th>
+              {list.map((r) => (
+                <td key={r.entry.id} class={r === active && list.length > 1 ? "active" : ""}>
+                  {row.read(r)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Distance of the selected throw as a tee sign, then every number of every throw side by side. */
 export function Results() {
-  const { entry, flight, start, style } = activeRun.value;
+  const active = activeRun.value;
+  const { entry, flight, start, style } = active;
   const s = flight.summary;
   const u = units.value;
-  const rows: [string, (s: FlightSummary) => string][] = [
-    ["Carry", (x) => show("distance", u, x.carryM)],
-    ["With skip", (x) => show("distance", u, x.totalM)],
-    ["Peak height", (x) => show("height", u, x.apexM, 1)],
-    ["Most right", (x) => show("distance", u, x.maxRightM)],
-    ["Most left", (x) => show("distance", u, x.maxLeftM)],
-    ["Lands", (x) => showSide(u, x.landingY)],
-    ["Flight time", (x) => show("time", u, x.airTimeS, 1)],
-  ];
+  const list = runs.value;
   return (
     <section class="sign" aria-label="Results" style={{ "--run": style.color }}>
       <div class="big">
@@ -36,32 +146,9 @@ export function Results() {
           <p class="est">Estimated disc. Not measured on the field yet.</p>
         )}
       </div>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling table must be reachable by keyboard */}
-      <div class="scroll" role="region" aria-label="All throws compared" tabIndex={0}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Throw</th>
-              {rows.map(([name]) => (
-                <th key={name} scope="col">
-                  {name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {runs.value.map((r) => (
-              <tr key={r.entry.id} class={r.entry.id === entry.id ? "active" : ""}>
-                <th scope="row" style={{ "--run": r.style.color }}>
-                  <span class="badge">{r.entry.slot + 1}</span> {r.entry.name}
-                </th>
-                {rows.map(([name, read]) => (
-                  <td key={name}>{read(r.flight.summary)}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div class="tables" style={{ "--throws": list.length }}>
+        <Table title="Release" rows={releaseRows(list, u)} list={list} active={active} />
+        <Table title="Result" rows={resultRows(u)} list={list} active={active} />
       </div>
     </section>
   );
