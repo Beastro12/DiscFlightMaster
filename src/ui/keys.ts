@@ -1,5 +1,5 @@
 import { effect, signal } from "@preact/signals";
-import { activeId, camera, entries, playing, seek, time, togglePlay, view } from "../state/store";
+import { camera, entries, pick, playing, seek, time, togglePlay, view } from "../state/store";
 
 const KEY = "discflightmaster.shortcuts";
 const stored = () => {
@@ -38,7 +38,7 @@ export function installKeys(): void {
       camera.value = order[(order.indexOf(camera.value) + 1) % order.length]!;
     } else if (shortcuts.value && /^[1-5]$/.test(e.key)) {
       const hit = entries.value.find((x) => x.slot === Number(e.key) - 1);
-      if (hit) activeId.value = hit.id;
+      if (hit) pick(hit.id);
     } else return;
     e.preventDefault();
   });

@@ -14,6 +14,7 @@ import { DEFAULT_AIR, STARTER_THROW, TYPICAL_SPIN } from "./fields";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
+const AUTO_KEY = "discflightmaster.auto";
 /** the visitor's own throws while a shared link is open */
 const BACKUP_KEY = "discflightmaster.v1.mine";
 
@@ -35,18 +36,26 @@ export interface Run {
   style: Style;
 }
 
-/** Colour-blind safe, and never colour alone: each slot also has a number and a dash pattern. */
+/**
+ * Five colours as far apart as possible, also for colour-blind eyes (checked: any two differ by 10 or more, 8 is
+ * enough). Never colour alone: each slot also has a number and a dash pattern.
+ */
 export interface Style {
+  /** on white: charts, maps, number badges */
   color: string;
+  /** the same hue, bright enough for the 3D field: disc, line and landing number */
+  bright: string;
+  /** text on `color` */
+  ink: string;
   /** SVG dash array, "" is solid */
   dash: string;
 }
 export const STYLES: readonly Style[] = [
-  { color: "#c8102e", dash: "" },
-  { color: "#c27400", dash: "10 5" },
-  { color: "#7b3fb5", dash: "3 4" },
-  { color: "#0b7a75", dash: "14 4 3 4" },
-  { color: "#1f1f1f", dash: "6 3" },
+  { color: "#b0081c", bright: "#ff4d38", ink: "#ffffff", dash: "" },
+  { color: "#1a46c8", bright: "#3f8cff", ink: "#ffffff", dash: "10 5" },
+  { color: "#c97a00", bright: "#ffdc1f", ink: "#16241f", dash: "3 4" },
+  { color: "#d84fc8", bright: "#f08ae6", ink: "#16241f", dash: "14 4 3 4" },
+  { color: "#129c78", bright: "#74f7f2", ink: "#16241f", dash: "6 3" },
 ];
 
 export type CameraMode = "flight" | "tee" | "close" | "free";
@@ -59,6 +68,10 @@ export const camera = signal<CameraMode>("flight");
 export const view = signal<View>("simulator");
 /** The visitor's own throws while a shared link is open, so they can be brought back. */
 export const mine = signal<Decoded | null>(null);
+/** Auto mode: a new throw, a chosen throw and every changed value fly at once. Off: they wait for the Throw button. */
+export const auto = signal(true);
+/** Phone held sideways: false gives the whole screen to the picture. */
+export const panel = signal(true);
 /** short messages for the user, shown until dismissed */
 export const notices = signal<string[]>([]);
 
@@ -190,6 +203,19 @@ export function addFlight(from?: SharedFlight): boolean {
   return true;
 }
 
+/** The button for a new throw: one press adds it, and in auto mode it flies at once. */
+export function newThrow(): void {
+  if (addFlight()) replay();
+}
+/** Selects a throw. In auto mode it flies at once. */
+export function pick(id: number): void {
+  if (id === activeId.value) return;
+  batch(() => {
+    activeId.value = id;
+    if (auto.value) replay();
+  });
+}
+
 export function removeFlight(id: number): void {
   if (entries.value.length <= 1) return;
   const i = entries.value.findIndex((e) => e.id === id);
@@ -218,11 +244,15 @@ export function holdForChange(): void {
     playing.value = false;
   });
 }
-/** Call when a value has been set: throws again, so the change is seen. Not for people who asked for less motion. */
+/**
+ * Call when a value has been set. In auto mode it throws again, so the change is seen, but not for people who asked
+ * for less motion. Without auto mode the new path is shown and waits for the Throw button.
+ */
 export function replay(): void {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   batch(() => {
     adjusting.value = false;
+    if (!auto.value) return rewind();
     if (calm) return;
     time.value = 0;
     playing.value = true;
@@ -341,6 +371,12 @@ export function start(): void {
     else replaceAll([]);
     mine.value = readStorage(BACKUP_KEY);
   }
+  try {
+    auto.value = localStorage.getItem(AUTO_KEY) !== "off";
+  } catch {
+    // blocked storage: auto mode stays on
+  }
+  effect(() => write(AUTO_KEY, auto.value ? "on" : "off"));
   addEventListener("hashchange", () => {
     if (location.hash === "" || location.hash === "#") view.value = "simulator";
     else openHash(location.hash);

@@ -15,6 +15,7 @@ import {
 } from "../state/store";
 import { show, showSide, type Units } from "../state/units";
 import { Segmented } from "../ui/Segmented";
+import type { Covered } from "./CameraRig";
 import { FieldScene } from "./FieldScene";
 import "./field3d.css";
 
@@ -53,12 +54,11 @@ export function Field3D() {
         hidden={status !== "ok"}
       />
       {status === "none" && (
-        <p class="field3d-note">3D needs WebGL. The top and side views below show the same flight.</p>
+        <p class="field3d-note">3D needs WebGL. The top and side views show the same flight.</p>
       )}
       {status === "lost" && (
         <p class="field3d-note">
-          The 3D view was interrupted and will try to return. The top and side views below show the same
-          flight.
+          The 3D view was interrupted and will try to return. The top and side views show the same flight.
         </p>
       )}
       {status === "ok" && (
@@ -92,12 +92,14 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   /** pictures and milliseconds since the last step down, and the pace before it */
   let since = { pictures: 0, ms: 0, before: 0 };
   let paced = false;
-  /** width of the number card where it lies on the picture. On a phone it stands below. */
-  const covered = () => {
-    const card = document.querySelector<HTMLElement>(".card");
-    if (!card) return 0;
-    const [a, b] = [card.getBoundingClientRect(), canvas.getBoundingClientRect()];
-    return a.top < b.bottom && a.width < b.width / 2 ? a.right - b.left : 0;
+  /** what the numbers cover: a card at the left of a wide window, a strip at the lower edge of a small one */
+  const numbers = document.querySelector<HTMLElement>(".card .numbers");
+  const covered = (): Covered => {
+    if (!numbers) return { left: 0, below: 0 };
+    const [a, b] = [numbers.getBoundingClientRect(), canvas.getBoundingClientRect()];
+    return a.width < b.width / 2
+      ? { left: a.right - b.left, below: 0 }
+      : { left: 0, below: b.bottom - a.top };
   };
   let wasPlaying = false;
   /** pixel ratio of the picture as it is now */
@@ -205,6 +207,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     draw(performance.now());
   });
   size.observe(canvas);
+  if (numbers) size.observe(numbers);
 
   const stop = effect(() => {
     void [visibleRuns.value, activeRun.value, units.value, camera.value];

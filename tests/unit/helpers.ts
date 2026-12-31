@@ -9,6 +9,7 @@ export const REF: ThrowInput = {
   speedMs: 60 * MPH,
   spinRpm: 1100,
   launchDeg: 9,
+  aimDeg: 0,
   noseDeg: 0,
   hyzerDeg: 0,
   wobbleDeg: 0,

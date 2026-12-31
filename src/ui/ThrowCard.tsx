@@ -1,9 +1,11 @@
 import { DISCS } from "../data/discs";
 import type { FlightSummary } from "../physics";
 import type { Settings } from "../state/codec";
+import { difference } from "../state/difference";
 import { DEFAULT_AIR, fieldOf, THROW_FIELDS } from "../state/fields";
-import { activeRun, units } from "../state/store";
+import { activeRun, pick, runs, units } from "../state/store";
 import { show, showSide, type Units } from "../state/units";
+import { AimPad } from "./AimPad";
 
 /** Name and text of each number, rounded like the box where it was typed. */
 type Numbers = Map<string, string>;
@@ -12,6 +14,11 @@ function release(s: Settings, u: Units): Numbers {
   const list: Numbers = new Map();
   for (const f of THROW_FIELDS)
     list.set(f.key === "heightM" ? "Height" : f.label, show(f.kind, u, s.throw[f.key], f.digits));
+  const { aimDeg } = s.throw;
+  list.set(
+    "Aim",
+    aimDeg === 0 ? "Straight" : `${show("angle", u, Math.abs(aimDeg), 1)} ${aimDeg > 0 ? "right" : "left"}`,
+  );
   const { windMs, windFromDeg } = s.air;
   list.set("Wind", windMs === 0 ? "None" : show("speed", u, windMs, fieldOf("windMs").digits));
   if (windMs > 0) list.set("Wind from", show("angle", u, windFromDeg));
@@ -37,18 +44,25 @@ function about(s: Settings, discId: string, u: Units): string {
 /** The old value, short: "97.0" for "97.0 km/h", because the unit already stands with the new one. */
 const bare = (text: string) => text.replace(/\u00a0(km\/h|mph|rpm|m|ft|s)$/, "");
 
-function List({ now, before }: { now: Numbers; before: Numbers }) {
+function List({ now, before, windFrom }: { now: Numbers; before: Numbers; windFrom?: number }) {
   return (
     <dl>
       {[...now].map(([name, text]) => {
         const old = before.get(name) ?? text;
         return (
-          <div key={name}>
+          <div key={name} data-name={name}>
             <dt>
               {name}
               {old !== text && <small>was {bare(old)}</small>}
             </dt>
-            <dd>{text}</dd>
+            <dd>
+              {text}
+              {name === "Wind" && windFrom !== undefined && (
+                <span class="arrow" aria-hidden="true" style={{ transform: `rotate(${windFrom}deg)` }}>
+                  ↓
+                </span>
+              )}
+            </dd>
           </div>
         );
       })}
@@ -56,19 +70,51 @@ function List({ now, before }: { now: Numbers; before: Numbers }) {
   );
 }
 
-/** Every number of the selected throw next to its flight. A changed number also shows what it was. */
+/**
+ * Every number of the selected throw, on the picture of its flight. A wide window has them in a card at the left with
+ * the old value of what was changed; a small one in a strip at the lower edge, with the other throws one tap away.
+ */
 export function ThrowCard() {
   const { entry, flight, start, style } = activeRun.value;
   const u = units.value;
+  const { windMs, windFromDeg } = entry.air;
   return (
-    <section class="card" aria-label="Numbers of this throw" style={{ "--run": style.color }}>
-      <header>
-        <span class="badge">{entry.slot + 1}</span>
-        <h2>{entry.name}</h2>
-        <p>{about(entry, entry.discId, u)}</p>
-      </header>
-      <List now={release(entry, u)} before={release(entry.start, u)} />
-      <List now={result(flight.summary, u)} before={result((start ?? flight).summary, u)} />
+    <section
+      class="card"
+      aria-label="Numbers of this throw"
+      style={{ "--run": style.color, "--on-run": style.ink }}
+    >
+      {runs.value.length > 1 && (
+        <div class="picks">
+          {runs.value.map((r) => (
+            <button
+              key={r.entry.id}
+              type="button"
+              aria-pressed={r.entry.id === entry.id}
+              aria-label={`Show throw ${r.entry.slot + 1}: ${r.entry.name}`}
+              style={{ "--run": r.style.color, "--on-run": r.style.ink }}
+              onClick={() => pick(r.entry.id)}
+            >
+              {r.entry.slot + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      <AimPad />
+      <div class="numbers">
+        <header>
+          <span class="badge">{entry.slot + 1}</span>
+          <h2>{entry.name}</h2>
+          <p class="about">{about(entry, entry.discId, u)}</p>
+          {start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
+        </header>
+        <List
+          now={release(entry, u)}
+          before={release(entry.start, u)}
+          windFrom={windMs > 0 ? windFromDeg : undefined}
+        />
+        <List now={result(flight.summary, u)} before={result((start ?? flight).summary, u)} />
+      </div>
     </section>
   );
 }

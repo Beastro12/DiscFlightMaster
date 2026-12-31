@@ -59,7 +59,8 @@ function pathOf(flight: Flight, step: number, until = flight.samples.length - 1)
 }
 
 function ghostLine(flight: Flight, color: string): LineSegments2 {
-  const material = lineMaterial(color, 2);
+  const material = lineMaterial(color, 1.4);
+  material.opacity = 0.6;
   material.dashed = true;
   material.dashSize = 1.6;
   material.gapSize = 1.6;
@@ -78,11 +79,14 @@ export class RunVisual {
   readonly landing = new Vector3();
   /** disc centre as drawn */
   readonly position = new Vector3();
+  /** width of the disc as drawn, css pixels */
+  wide = 0;
   /** true once the disc has touched down: before that the marker would give the landing away */
   landed = false;
   /** x, y, z of the whole path */
   readonly points: readonly number[];
 
+  private active = false;
   /** moment the disc comes to rest */
   private readonly end: number;
   private readonly trail: Trail;
@@ -99,16 +103,17 @@ export class RunVisual {
     private readonly root: Group,
     discs: DiscGeometry,
     blobMaterial: MeshBasicMaterial,
+    holes: readonly Vector3[],
   ) {
     const { samples, landIndex } = run.flight;
-    const { color } = run.style;
+    const { bright: color } = run.style;
     this.end = samples[samples.length - 1]!.t;
     const path = pathOf(run.flight, PATH_STEP);
     this.points = path.points;
     const land = samples[landIndex]!;
     this.landing.set(land.x, land.y, 0);
 
-    this.trail = new Trail(path.times, this.points, color);
+    this.trail = new Trail(path.times, this.points, color, holes);
 
     // each throw needs its own strength of shadow, the picture is shared
     this.blob = new Mesh(new CircleGeometry(1, 32), blobMaterial.clone());
@@ -125,10 +130,10 @@ export class RunVisual {
 
   /** `place` is the drawing position among the throws: later ones are drawn on top. */
   setProminence(active: boolean, place: number): void {
-    this.trail.setWidth(active ? 6 : 4.5, active ? 1 : 0.8);
+    this.active = active;
+    this.trail.setWidth(active ? 2.4 : 1.7, active ? 1 : 0.7);
     this.trail.mesh.renderOrder = ORDER.paths + place;
     this.badge.sprite.renderOrder = ORDER.badges + place;
-    if (this.ghost) this.ghost.visible = active;
     this.disc.group.traverse((o) => {
       // edge first, then the plastic, then the print on it
       const layer = o === this.disc.shell ? 0 : o.name === "print" ? 2 : 1;
@@ -138,6 +143,7 @@ export class RunVisual {
 
   /**
    * `exposure` is the flight time one picture covers, 0 for a still. `whole` shows the full path at any time.
+   * `chasing` is true while the camera flies after the disc: then the path it started as would only be in the way.
    * `sizeAt` gives the drawing scale at a point.
    */
   update(
@@ -146,10 +152,12 @@ export class RunVisual {
     whole: boolean,
     pixelAtOne: number,
     clear: number,
+    chasing: boolean,
     sizeAt: (at: Vector3) => DrawSize,
   ): void {
     const { samples, landIndex } = this.run.flight;
     this.landed = whole || time >= samples[landIndex]!.t;
+    if (this.ghost) this.ghost.visible = this.active && !chasing;
     const s = sampleAt(this.run.flight, time);
     this.position.set(s.x, s.y, s.z);
     const { scale: k, pixel } = sizeAt(this.position);
@@ -165,9 +173,9 @@ export class RunVisual {
     group.quaternion.setFromUnitVectors(Z, n).multiply(this.turn.setFromAxisAngle(Z, s.phase));
     this.disc.setSmear(Math.abs(s.spin) * exposure);
 
-    // the edge is only for a disc too small to be seen by its own shape
-    const wide = (k * DISC_DIAMETER) / pixel;
-    const edge = Math.min(1, Math.max(0, (34 - wide) / 12));
+    this.wide = (k * DISC_DIAMETER) / pixel;
+    // the edge is only for a disc so far away that it is drawn as a dot. Everywhere else it has its true size
+    const edge = Math.min(1, Math.max(0, (k - 1) / 0.25));
     shell.visible = edge > 0;
     shell.material.opacity = 0.85 * edge;
     const rim = (2 * OUTLINE * pixel) / k;

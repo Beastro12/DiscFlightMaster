@@ -1,5 +1,15 @@
 import { cleanName, MAX_FLIGHTS } from "../state/codec";
-import { activeId, addFlight, entries, removeFlight, rename, runs, setVisible, units } from "../state/store";
+import {
+  activeId,
+  entries,
+  newThrow,
+  pick,
+  removeFlight,
+  rename,
+  runs,
+  setVisible,
+  units,
+} from "../state/store";
 import { show } from "../state/units";
 
 /** Keeps the keyboard in the list: without this the focus would fall back to the page. */
@@ -15,13 +25,17 @@ export function Flights() {
         {runs.value.map(({ entry, flight, style }) => {
           const active = entry.id === activeId.value;
           return (
-            <li key={entry.id} class={active ? "active" : ""} style={{ "--run": style.color }}>
+            <li
+              key={entry.id}
+              class={active ? "active" : ""}
+              style={{ "--run": style.color, "--on-run": style.ink }}
+            >
               <button
                 type="button"
                 class="pick"
                 aria-pressed={active}
                 aria-label={`Edit throw ${entry.slot + 1}: ${entry.name}`}
-                onClick={() => (activeId.value = entry.id)}
+                onClick={() => pick(entry.id)}
               >
                 {entry.slot + 1}
               </button>
@@ -40,7 +54,7 @@ export function Flights() {
                   type="button"
                   class="name"
                   onClick={() => {
-                    activeId.value = entry.id;
+                    pick(entry.id);
                     focusName();
                   }}
                 >
@@ -89,7 +103,7 @@ export function Flights() {
           );
         })}
       </ul>
-      <button type="button" onClick={() => addFlight()} disabled={full}>
+      <button type="button" onClick={newThrow} disabled={full}>
         {full ? "Five throws is the limit" : "Copy to a new throw"}
       </button>
     </section>

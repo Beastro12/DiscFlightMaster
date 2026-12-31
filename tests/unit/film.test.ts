@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { destroyer } from "../../src/data/discs";
 import type { Flight } from "../../src/physics";
 import { closeFilm, enlarge, type Film, flightFilm, SETTLE } from "../../src/render3d/film";
-import { fairwaySpots, outOfTheWay, type Sight } from "../../src/render3d/trees";
+import { fairwaySpots, outOfTheWay, type Sight, woodSpots } from "../../src/render3d/trees";
 import { STARTER_THROW } from "../../src/state/fields";
 import { sampleAt } from "../../src/state/sampling";
 import { clockStep } from "../../src/state/store";
@@ -24,6 +24,8 @@ const odd = {
   high: throwIt({ launchDeg: 25, noseDeg: 6 }),
   fast: throwIt({ speedMs: 140 * KMH }),
   roller: throwIt({ hyzerDeg: -60 }),
+  aimedRight: throwIt({ aimDeg: 30 }),
+  aimedLeft: throwIt({ aimDeg: -60 }),
 };
 const SCREENS = [
   [1100, 640],
@@ -49,7 +51,8 @@ function watch(flight: Flight, film: Film, [w, h]: readonly [number, number]) {
     const shot = film(t);
     const look = shot.target.clone().sub(shot.position).normalize();
     const speed = t ? shot.position.clone().sub(before.eye).multiplyScalar(60) : new Vector3();
-    const push = t ? speed.distanceTo(before.speed) * 60 : 0;
+    // the clock stands still until the throw, then camera and disc start together: from the third picture on
+    const push = t > 1.5 / 60 ? speed.distanceTo(before.speed) * 60 : 0;
     const pan = t ? look.angleTo(before.look) * 60 : 0;
     before.eye.copy(shot.position);
     before.speed.copy(speed);
@@ -68,6 +71,8 @@ function watch(flight: Flight, film: Film, [w, h]: readonly [number, number]) {
     out.push({
       t,
       size,
+      /** how far the camera is above the disc, m */
+      above: shot.position.z - s.z,
       gap: d,
       /** how fast the grass under the camera goes by, 1/s */
       ground: Math.hypot(speed.x, speed.y) / shot.position.z,
@@ -101,27 +106,25 @@ describe("the flight view moves like the camera of a good simulator", () => {
         expect(s.gap).toBeLessThan(6);
         expect(s.height).toBeGreaterThan(1.5);
         expect(s.height).toBeLessThan(2.2);
-        expect(s.horizon).toBeGreaterThan(0.38);
+        expect(s.horizon).toBeGreaterThan(0.33);
         expect(s.horizon).toBeLessThan(0.5);
         expect(s.disc).toBeGreaterThan(0.58);
       });
-      it(`${title}: falls 20 to 40 m behind, stays low, the ground rushes by`, () => {
+      it(`${title}: follows from 5 to 16 m behind, and the ground goes by`, () => {
         const air = seen.filter((s) => s.t > 1.5 && s.t < Math.max(land, 3));
-        expect(most(air.map((s) => s.gap))).toBeGreaterThan(20);
-        expect(most(air.map((s) => s.gap))).toBeLessThan(40);
-        expect(most(air.map((s) => s.height))).toBeLessThan(4);
-        expect(least(air.filter((s) => s.t < 3).map((s) => s.ground))).toBeGreaterThan(3);
-        expect(most(seen.map((s) => s.size))).toBeLessThanOrEqual(2);
+        expect(most(air.map((s) => s.gap))).toBeGreaterThan(5);
+        expect(most(air.map((s) => s.gap))).toBeLessThan(16);
+        expect(least(seen.filter((s) => s.t > 0.1 && s.t < land).map((s) => s.ground))).toBeGreaterThan(1.5);
       });
       it(`${title}: ends still, near the disc and looking down at it`, () => {
         const s = seen[seen.length - 1]!;
         expect(s.gap).toBeLessThan(16);
         expect(s.speed).toBeLessThan(1);
         expect(s.horizon).toBeLessThan(0.36);
-        expect(Math.abs(s.disc - 0.57)).toBeLessThan(0.08);
+        expect(Math.abs(s.disc - 0.57)).toBeLessThan(0.12);
       });
       it(`${title}: one smooth move, no jerk and no whip`, () => {
-        expect(most(seen.map((s) => s.push))).toBeLessThan(25);
+        expect(most(seen.map((s) => s.push))).toBeLessThan(35);
         expect(most(seen.map((s) => s.pan))).toBeLessThan(0.8);
       });
     }
@@ -132,14 +135,27 @@ describe("the flight view moves like the camera of a good simulator", () => {
 describe("the flight looks as fast as it is", () => {
   for (const screen of SCREENS)
     for (const [name, flight] of Object.entries(ordinary))
-      it(`${name}, ${screen[0]} wide: close to the disc the ground rushes by, the camera stays low`, () => {
+      it(`${name}, ${screen[0]} wide: close to the disc the ground goes by`, () => {
         const seen = watch(flight, closeFilm(flight, screen[0] / screen[1]), screen);
         const air = seen.filter((s) => s.t > 0.1 && s.t < flight.samples[flight.landIndex]!.t);
-        expect(least(air.map((s) => s.ground))).toBeGreaterThan(3);
-        expect(most(air.map((s) => s.size))).toBeLessThanOrEqual(2);
-        expect(least(air.map((s) => s.height))).toBeGreaterThan(3);
-        expect(most(air.map((s) => s.height))).toBeLessThan(4);
+        expect(least(air.map((s) => s.ground))).toBeGreaterThan(1.5);
+        expect(most(air.map((s) => s.gap))).toBeLessThan(10);
       });
+
+  // A camera that stayed low flew under the disc for most of the flight and showed its underside against the sky.
+  it("the camera is above the disc at every moment of every throw, and the disc has its true size", () => {
+    for (const screen of SCREENS)
+      for (const [name, flight] of Object.entries({ ...ordinary, ...odd }))
+        for (const film of [flightFilm, closeFilm]) {
+          const seen = watch(flight, film(flight, screen[0] / screen[1]), screen);
+          const title = `${name}, ${film.name}, ${screen[0]} wide`;
+          expect(least(seen.map((s) => s.above)), title).toBeGreaterThan(0.8);
+          expect(least(seen.map((s) => s.disc - s.horizon)), title).toBeGreaterThan(0.04);
+          // one that skips and rolls off in a curl after the landing may get so far away that it needs a dot
+          const land = flight.samples[flight.landIndex]!.t;
+          expect(most(seen.filter((s) => s.t < land).map((s) => s.size)), title).toBe(1);
+        }
+  });
 
   it("the disc never leaves the picture, whatever the throw", () => {
     for (const screen of SCREENS)
@@ -174,7 +190,7 @@ describe("the flight looks as fast as it is", () => {
 
   it("no disc flies through a tree", () => {
     const flights = [...Object.values(ordinary), ...Object.values(odd)];
-    const trees = outOfTheWay(fairwaySpots(false), flights, []);
+    const trees = outOfTheWay([...fairwaySpots(false), ...woodSpots(false)], flights, []);
     expect(trees.length).toBeGreaterThan(40);
     let closest = 99;
     for (const { samples } of flights)

@@ -202,18 +202,18 @@ npm run dev
 ## How fast it looks (31 Dec 2026)
 The owner saw slow motion (P), yet 6.0 s of flight showed as 6.0 s (VER). The cause was the picture, not the clock. Big things look slow, and so does an empty field seen from high up (UNV, from work on size and speed and on racing games).
 
-Standard throw, slowest moment in the air, calculated from the camera path (INF). First version against the cameras of today:
+Standard throw, slowest moment in the air, calculated from the camera path (INF). First version against the cameras of today, which fly above the disc:
 
-| Measure | First | Goal | Flight | Tee | Close |
-|---|---|---|---|---|---|
-| Disc drawn, times real size | up to 9 | 2 or less | 2.0 | 2.0 | 1.0 |
-| Own widths per second across the view | 1.3 | 4 or more from the tee | 1.3 | 4.1 | 2.5 |
-| Ground passing under the camera, rad/s | 1.0 | 3 or more | 4.6 | stands still | 3.3 |
-| Trees passing per second | 0.5-1 | 5 or more | 5 or more | stands still | 5 or more |
+| Measure | First | Goal | Flight | Close |
+|---|---|---|---|---|
+| Disc drawn, times real size | up to 9 | 1 | 1 | 1 |
+| Ground passing under the camera, rad/s | 1.0 | 1.5 or more | 1.9 | 1.8 |
+| Trees passing per second | 0.5-1 | 5 or more | 5 or more | 5 or more |
 
-- `tests/unit/film.test.ts` holds the goals of the moving cameras for six ordinary throws on a desktop and a phone picture.
+- The goal for the ground was 3 rad/s while the camera stayed low. It flew **under** the disc for 85 % of the standard throw, up to 3.6 m, and showed its underside against the sky. The owner wants to look down on the disc (P), so the camera is higher and the ground passes more slowly. To make up for it the camera stays closer, 6 to 12 m instead of up to 33 m, and the disc needs no enlarging.
+- `tests/unit/film.test.ts` holds these goals for six ordinary throws on a desktop and a phone picture, and for ten throws that the camera is above the disc at every moment.
 - **Trees** make room for every flight shown. The simulator has no collisions, so no disc may pass through one.
-- **Known limits:** in the Flight view the disc flies straight away from you for the first 2 s and hardly moves across the picture. That is what a thrower sees. The ground and trees carry the speed. At 115 km/h the still Tee view has to draw the disc 2.7 times too big at the far end.
+- **Known limits:** in the Flight view the disc flies straight away from you for the first 2 s and hardly moves across the picture. That is what a thrower sees. The ground and trees carry the speed. The still Tee view has to draw a disc at the far end larger than it is, as a dot of 4 pixels.
 - **Other works read:** three open browser games (SeanHazley/disc-golf, Bynzski/disc-it, Zabonkybro/disc-golf, VER). All follow 5 to 9 m behind, low, with a 48 to 58 degree lens and trees close by. None states a licence, so ideas only, no code.
 
 ## Camera views (31 Dec 2026)
@@ -221,17 +221,26 @@ The owner asked for viewing angles like the best games and simulators (P). Measu
 
 | | Others | Flight view here |
 |---|---|---|
-| Start | on the throw line, eye height, 1-3 m behind the disc | 4 m behind, 1.9 m high |
-| Horizon at the start, from the top | 42-50 % | 42 % |
-| In flight | one move, 20-35 m behind, 3-5 m high | one move, up to 33 m behind, 2.6-3.2 m high |
-| Landing | about 10 m away, 3-4 m high, horizon 23-28 % | 10 m, 3.2 m, 20-23 % |
+| Start | on the throw line, eye height, 1-3 m behind the disc | 3 m behind, 1.9 m high |
+| Horizon at the start, from the top | 42-50 % | 37 % |
+| In flight | one move, 20-35 m behind, 3-5 m high | one move, 6-12 m behind, always 0.9-1.9 m **above the disc** (P) |
+| Landing | about 10 m away, 3-4 m high, horizon 23-28 % | about 7 m, 3 m, from 24 % |
 | Disc at rest, from the top | about 58 % | 57-59 % |
 
 - **Flight** (first choice): the view above. Two seconds after the disc has stopped it steps back and shows the whole path.
 - **Tee:** stands still behind and above the tee with the whole path in view.
-- **Close:** about 7.5 m behind the disc, to see wobble and tilt.
+- **Close:** about 8 m behind the disc and 1.7 m above it, to see wobble and tilt.
 - **Free:** turn, move and zoom yourself.
 - `tests/unit/film.test.ts` holds these numbers, and that no camera flies through a tree.
+
+## Screen (31 Dec 2026)
+Asked for by the owner (P):
+- **A phone held sideways comes first.** The picture with the numbers and buttons stands still at the left, the settings scroll beside it, and one button gives the whole screen to the picture. Upright still works.
+- **Numbers inside the picture**, so nobody scrolls to see them. A small strip leaves out the release height; it is in the settings and the table.
+- **Quiet lines.** 2.4 pixels, fading behind the disc, never drawn across any disc. The path a throw started as is hidden while the camera follows the disc.
+- **Five colours as far apart as possible**, checked for colour-blind eyes (difference of 10 or more on white, 8 or more on the field), each with a number and a dash pattern.
+- **Auto mode.** On: a new throw, a chosen throw and every change fly at once. Off: they wait for the Throw button.
+- **Aim.** Left and right turn the throw against the target line, up and down change the launch. The wind stays with the field, so aiming to the side also changes the wind on the disc.
 
 ## Graphics (31 Dec 2026)
 **Decision: stay with Three.js.** The plain look came from missing light, shadow and real surfaces, not from the engine. Unity, Unreal and Godot would add a large download or a server that streams pictures (UNV). WebGPU runs in the big browsers (VER) and Three.js can switch to it later, but nothing here needs it.

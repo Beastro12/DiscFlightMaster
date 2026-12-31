@@ -17,7 +17,7 @@ import {
 } from "three";
 import { type CameraMode, framed, type Run } from "../state/store";
 import type { Units } from "../state/units";
-import { CameraRig, EYE } from "./CameraRig";
+import { CameraRig, type Covered, EYE } from "./CameraRig";
 import { DISC_DIAMETER, type DiscGeometry, discGeometry, forgetStamps } from "./disc";
 import { addEnvironment, HAZE, reflections, skyTexture } from "./environment";
 import { enlarge } from "./film";
@@ -26,6 +26,7 @@ import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
 import { basket } from "./props";
 import { RunVisual } from "./RunVisual";
 import type { ScreenSprite } from "./sprites";
+import { HOLES } from "./Trail";
 import { SHADE_AREA, type Sight, Trees } from "./trees";
 
 export interface FieldState {
@@ -74,6 +75,8 @@ export class FieldScene {
   private readonly paint = new Vector4(25, 0, 0, 0);
   private reflected: Texture;
   private photo: HTMLImageElement | undefined;
+  /** where the discs are in the picture, pixels, and how much room each gets: no line is drawn there */
+  private readonly holes = Array.from({ length: HOLES }, () => new Vector3());
   private width = 1;
   private height = 1;
   private readonly probe = new Vector3();
@@ -118,7 +121,7 @@ export class FieldScene {
     this.rig = new CameraRig(canvas, options.onChange ?? (() => {}));
   }
 
-  resize(width: number, height: number, pixelRatio: number, covered = 0): void {
+  resize(width: number, height: number, pixelRatio: number, covered: Covered = { left: 0, below: 0 }): void {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.renderer.setPixelRatio(pixelRatio);
@@ -175,14 +178,24 @@ export class FieldScene {
       state.mode === "close" && !state.whole && !over && chased
         ? 0.92 * chased.position.clone().sub(camera.position).dot(camera.getWorldDirection(this.probe))
         : 3.2;
+    const chasing = !this.rig.resting && (state.mode === "flight" || state.mode === "close");
+    let hole = 0;
     for (const v of this.visuals.values()) {
       const big = v.run === state.active ? 1 : 0.85;
-      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, (at) => {
-        // Close to life size, because big things look slow. Position and tilt stay true.
+      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, chasing, (at) => {
+        // Life size, because big things look slow. Position and tilt stay true.
         const pixel = perPixel * Math.max(0.5, at.distanceTo(camera.position));
         return { scale: Math.max(1, enlarge(DISC_DIAMETER / pixel) * big), pixel };
       });
+      const at = this.probe.copy(v.position).project(camera);
+      const k = this.renderer.getPixelRatio();
+      this.holes[hole++]?.set(
+        ((at.x + 1) / 2) * this.width * k,
+        ((at.y + 1) / 2) * this.height * k,
+        at.z < 1 ? Math.max(5, 0.75 * v.wide) * k : 0,
+      );
     }
+    for (; hole < HOLES; hole++) this.holes[hole]!.z = 0;
     this.placeSprites(perPixel, state.mode);
     this.trees.update(this.renderer);
     this.renderer.render(this.scene, camera);
@@ -228,7 +241,7 @@ export class FieldScene {
         let v = this.visuals.get(run.entry.id);
         if (v?.run !== run) {
           v?.dispose();
-          v = new RunVisual(run, this.root, this.discs, this.blobMaterial);
+          v = new RunVisual(run, this.root, this.discs, this.blobMaterial, this.holes);
           this.visuals.set(run.entry.id, v);
         }
         v.setProminence(run === active, place);

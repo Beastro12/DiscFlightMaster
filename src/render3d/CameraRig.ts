@@ -23,6 +23,12 @@ const HEADROOM_PX = 68;
 const shot = (): Shot => ({ position: new Vector3(), target: new Vector3(), fov: 45 });
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Parts of the picture that lie under something else, css pixels. */
+export interface Covered {
+  left: number;
+  below: number;
+}
+
 /** What there is to see: the plan before a throw, the disc on its way, or everything at rest. */
 export type Phase = "plan" | "flight" | "rest";
 
@@ -48,8 +54,9 @@ export class CameraRig {
   private films: { flight?: Film; close?: Film; of?: Flight } = {};
   /** share of the picture height kept free at the top */
   private headroom = 0.12;
-  /** share of the picture width that is free */
+  /** share of the picture width and height that is free */
   private open = 1;
+  private openHigh = 1;
   private started = false;
   private frame = { azimuth: 0, elevation: 0, fov: 40 };
 
@@ -69,11 +76,12 @@ export class CameraRig {
     canvas.style.touchAction = "pan-y";
   }
 
-  /** `covered` is the width at the left edge that lies under something else. The scene is centred in the rest. */
-  setSize(width: number, height: number, covered: number): void {
+  /** `left` and `below` are the strips at those edges that lie under numbers. The scene is centred in the rest. */
+  setSize(width: number, height: number, { left, below }: Covered): void {
     this.camera.aspect = width / height;
-    this.open = (width - covered) / width;
-    this.camera.setViewOffset(width, height, -covered / 2, 0, width, height);
+    this.open = (width - left) / width;
+    this.openHigh = (height - below) / height;
+    this.camera.setViewOffset(width, height, -left / 2, below / 2, width, height);
     this.headroom = Math.min(0.3, HEADROOM_PX / height);
     this.films = {};
   }
@@ -173,8 +181,9 @@ export class CameraRig {
     high = Math.max(high + ((high - low) * this.headroom) / (1 - this.headroom), high + 3 * DEG, 5 * DEG);
     const wide =
       2 * Math.atan(Math.tan(((left - right) / 2) * 1.2 + 2 * DEG) / (this.camera.aspect * this.open));
-    const need = Math.max(high - low, wide) / DEG;
-    const fov = clamp(need, 20, 64);
+    const tall = 2 * Math.atan(Math.tan((high - low) / 2) / this.openHigh);
+    const need = Math.max(tall, wide) / DEG;
+    const fov = clamp(need, 20, 72);
     this.frame = { azimuth: (left + right) / 2, elevation: (high + low) / 2, fov };
   }
 

@@ -122,7 +122,7 @@ export function fairwaySpots(small: boolean): Spot[] {
 }
 
 /** The wood behind the fairway trees and all round the field, thick enough that nothing shows through. */
-function woodSpots(small: boolean): Spot[] {
+export function woodSpots(small: boolean): Spot[] {
   const rnd = random(23);
   const out: Spot[] = [];
   const step = small ? 11 : 8.5;
@@ -166,15 +166,34 @@ export function outOfTheWay(
   const path: [number, number][] = [];
   for (const { samples } of flights)
     for (let i = 0; i < samples.length; i += 25) path.push([samples[i]!.x, samples[i]!.y]);
+  // most trees of the wood are far from everything that happens: a box around it all saves the long comparison
+  const [low, high] = [
+    [1e9, 1e9],
+    [-1e9, -1e9],
+  ] as [[number, number], [number, number]];
+  for (const [x, y] of [...path, ...sights.flatMap((s) => s.map((p) => [p.x, p.y] as const))]) {
+    low[0] = Math.min(low[0], x);
+    low[1] = Math.min(low[1], y);
+    high[0] = Math.max(high[0], x);
+    high[1] = Math.max(high[1], y);
+  }
+  const far = (t: Spot) => {
+    const room = t.crown + 2.5;
+    return t.x < low[0] - room || t.x > high[0] + room || t.y < low[1] - room || t.y > high[1] + room;
+  };
   return spots.filter(
     (t) =>
-      path.every(([x, y]) => Math.hypot(t.x - x, t.y - y) > t.crown + 2.5) &&
-      sights.every(([e, d]) => {
-        const [dx, dy] = [d.x - e.x, d.y - e.y];
-        const f = Math.min(1, Math.max(0, ((t.x - e.x) * dx + (t.y - e.y) * dy) / (dx * dx + dy * dy || 1)));
-        const above = e.z + f * (d.z - e.z) > t.height + 0.5;
-        return above || Math.hypot(e.x + f * dx - t.x, e.y + f * dy - t.y) > t.crown + 0.6;
-      }),
+      far(t) ||
+      (path.every(([x, y]) => Math.hypot(t.x - x, t.y - y) > t.crown + 2.5) &&
+        sights.every(([e, d]) => {
+          const [dx, dy] = [d.x - e.x, d.y - e.y];
+          const f = Math.min(
+            1,
+            Math.max(0, ((t.x - e.x) * dx + (t.y - e.y) * dy) / (dx * dx + dy * dy || 1)),
+          );
+          const above = e.z + f * (d.z - e.z) > t.height + 0.5;
+          return above || Math.hypot(e.x + f * dx - t.x, e.y + f * dy - t.y) > t.crown + 0.6;
+        })),
   );
 }
 
@@ -378,6 +397,7 @@ export class Trees {
   readonly shade: WebGLRenderTarget;
   private readonly spots: Spot[];
   private readonly wood: Spot[];
+  private open: Spot[] = [];
   private readonly kinds: Kind[];
   private readonly under: Mesh<InstancedBufferGeometry, ShaderMaterial>[];
   private readonly shadeScene = new Scene();
@@ -390,6 +410,7 @@ export class Trees {
   constructor(root: Group, small: boolean, pictures: Pictures, sky: Texture) {
     this.spots = fairwaySpots(small);
     this.wood = woodSpots(small);
+    this.open = this.wood;
     const room = this.spots.length + this.wood.length;
     this.kinds = KINDS.map((kind) => {
       const map = pictures.load(kind.url, "rgb(0 0 0 / 0)", (t) => {
@@ -431,9 +452,13 @@ export class Trees {
   }
 
   arrange(flights: readonly Flight[], sights: readonly Sight[]): void {
+    const same = (a: Spot[], b: Spot[]) => a.length === b.length && a.every((s, i) => s === b[i]);
     const now = outOfTheWay(this.spots, flights, sights);
-    if (now.length === this.standing.length && now.every((s, i) => s === this.standing[i])) return;
+    // a throw that is aimed far to the side goes into the wood
+    const wood = outOfTheWay(this.wood, flights, sights);
+    if (same(now, this.standing) && same(wood, this.open)) return;
     this.standing = now;
+    this.open = wood;
     this.fill();
   }
 
@@ -464,7 +489,7 @@ export class Trees {
   }
 
   private fill(): void {
-    const wood = this.thinned ? this.wood.filter((_, i) => i % 2) : this.wood;
+    const wood = this.thinned ? this.open.filter((s) => s.shade < 0.5) : this.open;
     const all = this.fairwayShown ? [...this.standing, ...wood] : [...wood];
     // nearest first as seen from the tee, so that hidden trees cost little
     all.sort((a, b) => a.x - b.x);

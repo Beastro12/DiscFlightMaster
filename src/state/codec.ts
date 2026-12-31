@@ -27,10 +27,12 @@ export interface Decoded extends Shared {
   problems: string[];
 }
 
-const NUMBERS = [...THROW_FIELDS, ...AIR_FIELDS];
+/** In the order of the link. The aim came later: it stands last, and links without it are read as straight ahead. */
+const LATER = THROW_FIELDS.filter((f) => f.key === "aimDeg");
+const NUMBERS = [...THROW_FIELDS.filter((f) => f.key !== "aimDeg"), ...AIR_FIELDS, ...LATER];
 const short = (v: number) => String(Number(v.toFixed(4)));
 
-/** `v=1&u=m&f=name~disc~BR~speed~spin~launch~nose~hyzer~wobble~height~wind~from~elevation~temperature&f=...` */
+/** `v=1&u=m&f=name~disc~BR~speed~spin~launch~nose~hyzer~wobble~height~wind~from~elevation~temperature~aim&f=...` */
 export function encode(data: Shared): string {
   const parts = [`v=${VERSION}`, `u=${data.units === "metric" ? "m" : "i"}`];
   for (const f of data.flights.slice(0, MAX_FLIGHTS)) {
@@ -76,6 +78,8 @@ export function decode(hash: string): Decoded | null {
       problems.push(`Throw ${i + 1} in the link is damaged and was left out.`);
       return;
     }
+    if (p.length === 3 + NUMBERS.length - LATER.length)
+      p.push(...LATER.map((f) => short(DEFAULT_THROW[f.key])));
     if (p.length !== 3 + NUMBERS.length) {
       problems.push(`Throw ${i + 1} in the link is incomplete and was left out.`);
       return;
@@ -134,7 +138,9 @@ export function sanitise(input: unknown, index: number, problems: string[]): Sha
     throwType: f.throw?.throwType === "forehand" ? "forehand" : "backhand",
     hand: f.throw?.hand === "left" ? "left" : "right",
   };
-  for (const field of THROW_FIELDS) t[field.key] = read(f.throw, field, DEFAULT_THROW[field.key]);
+  for (const field of THROW_FIELDS)
+    if (field.key !== "aimDeg" || f.throw?.aimDeg !== undefined)
+      t[field.key] = read(f.throw, field, DEFAULT_THROW[field.key]);
   const air: AirInput = { ...DEFAULT_AIR };
   for (const field of AIR_FIELDS) air[field.key] = read(f.air, field, DEFAULT_AIR[field.key]);
   let discId = typeof f.discId === "string" ? f.discId : DEFAULT_DISC_ID;

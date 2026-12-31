@@ -46,3 +46,5 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 | One number mended four of five checks at once. The measurement had the other sign, and the throws kept out of the tuning got worse | A good fit is a clue, not a cause. Write down what would prove it wrong, and keep some measured throws out |
 | "Spin hardly changes lift and drag" taken over from the driver study, which had it from Frisbees. An explanation for the wobble struck out because of a Frisbee | Follow a claim to the disc it was measured on, also when it only rules something out |
 | Flight looked like slow motion with a correct clock: disc drawn up to 9 times too big, camera 10 m up, empty field | Measure what the eye sees, see "How fast it looks" in `docs/PLAN.md`. Never speed up the clock |
+| Camera kept low to look fast, so it flew under the disc for 85 % of the flight | When one goal of the picture is tuned, check the others: is the disc seen as a player wants to see it? |
+| A new input (aim) sent discs through trees that no throw had reached before | A new range for an input means checking everything that assumed the old one |

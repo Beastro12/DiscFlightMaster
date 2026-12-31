@@ -12,6 +12,7 @@ const flight = (name: string) => ({
   throw: {
     ...DEFAULT_THROW,
     hyzerDeg: -7.5,
+    aimDeg: 12.5,
     throwType: "forehand" as const,
     hand: "left" as const,
     wobbleDeg: 4,
@@ -48,6 +49,13 @@ describe("share link", () => {
     const d = decode(text)!;
     expect(d.flights[0]!.throw.speedMs).toBe(42);
     expect(d.problems.join(" ")).toMatch(/speed was out of range/);
+  });
+
+  it("still reads links from before the aim: straight ahead, and nothing to complain about", () => {
+    const d = decode("v=1&u=m&f=Old~destroyer~BR~26.8224~1100~9~0~4~2~1~3~90~100~20")!;
+    expect(d.problems).toEqual([]);
+    expect(d.flights[0]!.throw).toEqual({ ...DEFAULT_THROW, hyzerDeg: 4, wobbleDeg: 2 });
+    expect(d.flights[0]!.air).toEqual({ windMs: 3, windFromDeg: 90, elevationM: 100, temperatureC: 20 });
   });
 
   it("survives broken links", () => {

@@ -92,7 +92,7 @@ function Table({ title, rows, list, active }: { title: string; rows: Row[]; list
                 key={r.entry.id}
                 scope="col"
                 class={r === active && list.length > 1 ? "active" : ""}
-                style={{ "--run": r.style.color }}
+                style={{ "--run": r.style.color, "--on-run": r.style.ink }}
                 aria-label={`Throw ${r.entry.slot + 1}, ${r.entry.name}`}
                 title={r.entry.name}
               >
@@ -129,7 +129,7 @@ export function Results() {
   const u = units.value;
   const list = runs.value;
   return (
-    <section class="sign" aria-label="Results" style={{ "--run": style.color }}>
+    <section class="sign" aria-label="Results" style={{ "--run": style.color, "--on-run": style.ink }}>
       <div class="big">
         <p class="who">
           <span class="badge">{entry.slot + 1}</span> {entry.name}

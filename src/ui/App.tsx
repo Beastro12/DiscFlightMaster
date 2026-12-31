@@ -6,11 +6,13 @@ import { TopView } from "../render2d/TopView";
 import { Field3D } from "../render3d/Field3D";
 import {
   adjusting,
+  auto,
   backToMine,
   fieldReady,
   keepShared,
   mine,
   notices,
+  panel,
   playing,
   rewind,
   time,
@@ -31,7 +33,8 @@ export function App() {
   useEffect(() => {
     // Show the first throw once, unless the visitor asked for less motion. It waits for the photos of the field, but
     // not for long, and not when the visitor has already done something.
-    if (view.value !== "simulator" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (view.value !== "simulator" || !auto.value || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
     rewind();
     let waiting = true;
     const go = () => {
@@ -60,13 +63,16 @@ export function App() {
           <ValidationPage />
         </main>
       ) : (
-        <main class="sim">
+        <main class={panel.value ? "sim" : "sim wide"}>
           <section class="stage" aria-label="Flight">
-            <Field3D />
+            <div class="window">
+              <Field3D />
+              <ThrowCard />
+            </div>
             <Playback />
           </section>
-          <ThrowCard />
           <div class="controls">
+            <p class="turn">Turn your phone sideways to see the flight and the settings side by side.</p>
             <Flights />
             <Controls />
           </div>

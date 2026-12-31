@@ -32,10 +32,17 @@
 }
 @media (max-width: 1000px) {
   .field3d {
-    height: max(220px, 38vh);
+    height: max(280px, 46svh);
   }
+}
+@media (max-width: 1240px), (orientation: landscape) and (max-height: 500px) {
   .field3d-cameras {
+    z-index: 4;
     top: 8px;
     right: 8px;
+  }
+  .field3d-cameras .segmented button {
+    min-height: 36px;
+    padding: 0 9px;
   }
 }

@@ -37,6 +37,7 @@ export function flyPublishedThrow(disc: Disc, p: PublishedThrow): PublishedResul
       speedMs: p.speedMs,
       spinRpm: (p.spinRadS * 60) / (2 * Math.PI),
       launchDeg: p.launchDeg,
+      aimDeg: 0,
       noseDeg: p.noseDeg,
       hyzerDeg: p.hyzerDeg,
       wobbleDeg: 0,

@@ -35,7 +35,7 @@ function top(r: number): number {
 }
 
 /** Half a cross-section, from the centre of the top round the nose to the centre underneath. */
-function profile(): Ring[] {
+export function outline(): Ring[] {
   const out: Ring[] = [];
   for (let i = 0; i <= 10; i++) out.push([(PLATE * i) / 10, top((PLATE * i) / 10), 1]);
   for (let i = 1; i <= 12; i++) {
@@ -104,7 +104,7 @@ export interface DiscGeometry {
 }
 
 export function discGeometry(): DiscGeometry {
-  const rings = profile();
+  const rings = outline();
   return {
     body: lathe(rings, 96),
     stamp: stampGeometry(),

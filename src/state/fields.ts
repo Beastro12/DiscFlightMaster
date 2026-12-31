@@ -49,12 +49,23 @@ export const THROW_FIELDS = [
   {
     key: "launchDeg",
     label: "Launch",
-    hint: "Flight path above the horizon",
+    hint: "Aim up or down: flight path above the horizon",
     kind: "angle",
     min: -10,
     max: 45,
     slide: [-5, 25],
     step: 0.5,
+    digits: 1,
+  },
+  {
+    key: "aimDeg",
+    label: "Aim",
+    hint: "Aim left (negative) or right of the target line",
+    kind: "angle",
+    min: -90,
+    max: 90,
+    slide: [-30, 30],
+    step: 1,
     digits: 1,
   },
   {
@@ -164,6 +175,7 @@ export const DEFAULT_THROW: ThrowInput = {
   speedMs: 26.8224,
   spinRpm: 1100,
   launchDeg: 9,
+  aimDeg: 0,
   noseDeg: 0,
   hyzerDeg: 0,
   wobbleDeg: 0,
@@ -206,6 +218,12 @@ export function spinReading(rpm: number, type: ThrowInput["throwType"]): string 
   if (rpm < 1050) return "Fair";
   if (rpm < 1250) return "Good";
   return rpm < 1450 ? "Very good" : "Exceptional";
+}
+
+/** Which way the throw starts, in words. */
+export function aimReading(deg: number): string {
+  if (deg === 0) return "Straight at the target line";
+  return `Starts ${deg > 0 ? "right" : "left"} of the target line`;
 }
 
 /** Range from a coach (P): about +1 to -6 degrees is solid. */

@@ -1,4 +1,15 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, ShaderMaterial } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Mesh,
+  ShaderMaterial,
+  type Vector3,
+} from "three";
+
+/** Places for discs that no line may cover, one for each throw */
+export const HOLES = 5;
 
 const VERTEX = /* glsl */ `
 attribute vec3 tangent3;
@@ -19,7 +30,7 @@ void main() {
   vec3 across = cross(along, p.xyz);
   float len = length(across);
   float depth = max(-p.z, 0.0);
-  float w = clamp(0.1 / (pixel * max(depth, 0.1)), mix(2.2, 2.8, finished), width) * smoothstep(0.02, 0.1, age);
+  float w = clamp(0.1 / (pixel * max(depth, 0.1)), 1.3, width) * smoothstep(0.05, 0.25, age);
   if (len > 1e-6) p.xyz += across / len * side * 0.5 * max(w, 0.0) * pixel * depth;
   vSide = side;
   vAge = age;
@@ -32,16 +43,20 @@ uniform vec3 color;
 uniform float strength;
 uniform float finished;
 uniform float clear;
+uniform vec3 holes[${HOLES}];
 varying float vSide;
 varying float vAge;
 varying float vNear;
 void main() {
   if (vAge < 0.0) discard;
   float fresh = exp(-max(vAge - 0.1, 0.0) / 0.35);
-  // the throw's colour, lit up right behind the disc
-  vec3 c = mix(color, vec3(1.0), 0.35 * fresh * (1.0 - finished));
-  float a = strength * mix(0.82, 0.95, finished);
-  a *= 1.0 - smoothstep(0.45, 1.0, abs(vSide));
+  // a quiet line: clearest right behind the disc, then fading while the disc flies on. At rest the whole path shows.
+  vec3 c = mix(color, vec3(1.0), 0.25 * fresh * (1.0 - finished));
+  float a = strength * mix(0.22 + 0.36 * exp(-max(vAge, 0.0) / 0.9), 0.7, finished);
+  a *= 1.0 - smoothstep(0.35, 1.0, abs(vSide));
+  // and never across a disc: x, y and radius in pixels of the picture
+  for (int i = 0; i < ${HOLES}; i++)
+    if (holes[i].z > 0.0) a *= smoothstep(holes[i].z, 2.0 * holes[i].z, distance(gl_FragCoord.xy, holes[i].xy));
   // never a wall of colour in front of the camera, and no string between the disc and a camera behind it
   a *= smoothstep(clear * 0.72, clear, vNear);
   gl_FragColor = vec4(c, a);
@@ -54,7 +69,8 @@ void main() {
 export class Trail {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
 
-  constructor(times: readonly number[], points: readonly number[], color: string) {
+  /** `holes` is shared by all lines: where the discs are in the picture now. */
+  constructor(times: readonly number[], points: readonly number[], color: string, holes: readonly Vector3[]) {
     const n = times.length;
     const position = new Float32Array(n * 6);
     const tangent = new Float32Array(n * 6);
@@ -88,11 +104,12 @@ export class Trail {
         fragmentShader: FRAGMENT,
         uniforms: {
           now: { value: 0 },
-          width: { value: 6 },
+          width: { value: 2.4 },
           pixel: { value: 0.001 },
           strength: { value: 1 },
           finished: { value: 0 },
           clear: { value: 2.6 },
+          holes: { value: holes },
           color: { value: new Color(color) },
         },
         transparent: true,

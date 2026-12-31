@@ -2,6 +2,7 @@ import { DISCS } from "../data/discs";
 import { difference } from "../state/difference";
 import {
   type AirKey,
+  aimReading,
   fieldOf,
   noseReading,
   spinReading,
@@ -48,6 +49,7 @@ export function Controls() {
     t[key] === entry.start.throw[key] ? reading : `${reading}. Moves the curve, hardly the distance`;
   const readings: Partial<Record<ThrowKey, string>> = {
     spinRpm: weak("spinRpm", spinReading(t.spinRpm, t.throwType)),
+    aimDeg: aimReading(t.aimDeg),
     noseDeg: noseReading(t.noseDeg),
     // The model cannot show what a bad wobble costs, players can. See "why a bad wobble hardly shortens the flight" there.
     wobbleDeg:

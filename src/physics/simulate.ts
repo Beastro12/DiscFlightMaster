@@ -274,6 +274,13 @@ function release(input: ThrowInput, side: 1 | -1, inertiaRatio: number, start: n
   s[10] = rate * (ay * k - by * c);
   s[11] = rate * (az * k - bz * c);
   s[12] = spin;
+  // Aim turns the whole release about the vertical, velocity, disc and wobble together. Right is towards -y.
+  const [ca, sa] = [Math.cos(input.aimDeg * DEG), -Math.sin(input.aimDeg * DEG)];
+  for (const i of [3, 6, 9]) {
+    const [x, y] = [s[i]!, s[i + 1]!];
+    s[i] = ca * x - sa * y;
+    s[i + 1] = sa * x + ca * y;
+  }
   return s;
 }
 

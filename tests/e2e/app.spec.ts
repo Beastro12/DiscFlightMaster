@@ -110,6 +110,7 @@ test("compares five throws, keeps them after a reload and in a share link", asyn
     await set(page, "Hyzer", String((i + 1) * 5));
   }
   await expect(page.getByRole("button", { name: "Five throws is the limit" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "5 of 5" })).toBeDisabled();
   await page.getByRole("textbox", { name: "Name of this throw" }).fill("Big hyzer");
   const numbers = (p: Page) => p.locator(".sign tbody").allInnerTexts();
   const table = await numbers(page);
@@ -174,6 +175,34 @@ test("imports throws, keeps bad values out and compares with typed distances", a
     .fill("100");
   await page.keyboard.press("Tab");
   await expect(page.getByText(/You have 1 of the 10 throws needed/)).toBeVisible();
+});
+
+test("aim turns the flight against the target line", async ({ page }) => {
+  await expect(card(page, "Aim")).toHaveText("Straight");
+  const far = await cell(page, 0, "Carry");
+  await set(page, "Aim", "20");
+  await expect(card(page, "Aim")).toHaveText("20.0° right");
+  await expect(card(page, "Lands")).toHaveText(/ right$/);
+  expect(await cell(page, 0, "Carry")).toBe(far);
+  await set(page, "Aim", "-20");
+  await expect(card(page, "Lands")).toHaveText(/ left$/);
+  // and with the arrows on the picture
+  const arrow = (way: string) => page.getByRole("button", { name: `Aim ${way}`, exact: true });
+  await arrow("right").click();
+  await expect(number(page, "Aim")).toHaveValue("-19");
+  await arrow("up").click();
+  await expect(number(page, "Launch")).toHaveValue("9.5");
+  await arrow("down").press("Enter");
+  await expect(number(page, "Launch")).toHaveValue("9");
+  // held down it goes on, for as long as it is held
+  const aim = async () => Number(await number(page, "Aim").inputValue());
+  await arrow("left").hover();
+  await page.mouse.down();
+  await expect.poll(aim, { timeout: 15_000 }).toBeLessThan(-22);
+  await page.mouse.up();
+  const end = await aim();
+  await page.waitForTimeout(1000);
+  expect(await aim()).toBe(end);
 });
 
 test("wobble changes the flight", async ({ page }) => {
@@ -285,13 +314,12 @@ test("letting go of a slider throws again", async ({ browser, baseURL }) => {
   await page.context().close();
 });
 
-test("every input of every throw is on screen, and the card never covers the picture on a phone", async ({
-  page,
-}, info) => {
+test("every number of every throw is on screen, inside the picture", async ({ page }) => {
   await set(page, "Launch", "7.5");
   await set(page, "Wind speed", "12");
   await page.getByRole("button", { name: "Copy to a new throw" }).click();
   await set(page, "Nose", "-2.5");
+  await expect(card(page, "Aim")).toHaveCount(1);
   const names = ["Speed", "Spin", "Launch", "Nose", "Hyzer", "Wobble", "Height", "Wind", "Wind from"];
   for (const name of [...names, "Carry", "Lands", "Peak", "In the air"]) {
     await expect(card(page, name)).toHaveCount(1);
@@ -302,9 +330,75 @@ test("every input of every throw is on screen, and the card never covers the pic
   await expect(page.locator(".card")).toContainText("was 0.0°");
 
   await page.evaluate(() => scrollTo(0, 0));
-  const [box, picture] = await Promise.all([".card", ".field3d"].map((s) => page.locator(s).boundingBox()));
-  if (info.project.name === "phone") expect(box!.y).toBeGreaterThanOrEqual(picture!.y + picture!.height);
-  else expect(box!.y + box!.height).toBeLessThan(picture!.y + picture!.height);
+  await numbersInPicture(page);
+});
+
+/** The numbers lie on the picture, in the window, and leave most of the picture free. */
+async function numbersInPicture(page: Page) {
+  const [box, picture] = await Promise.all(
+    [".card .numbers", ".field3d"].map((s) => page.locator(s).boundingBox()),
+  );
+  expect(box!.y).toBeGreaterThanOrEqual(picture!.y);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(picture!.y + picture!.height + 1);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  expect(box!.width * box!.height).toBeLessThan(0.42 * picture!.width * picture!.height);
+}
+
+test.describe("a phone held sideways", () => {
+  test.use({ viewport: { width: 956, height: 440 } });
+  test("shows flight, numbers, buttons and settings at once, and the picture alone on request", async ({
+    page,
+  }) => {
+    await numbersInPicture(page);
+    const whole = async (name: string) =>
+      expect(page.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    for (const name of ["Throw", "New throw", "Auto", "Flight", "Free"]) await whole(name);
+    for (const name of ["Carry", "Nose", "Wind"]) await expect(card(page, name)).toBeInViewport({ ratio: 1 });
+    // the settings scroll beside the picture, which stays
+    await number(page, "Hyzer").scrollIntoViewIfNeeded();
+    await expect(number(page, "Hyzer")).toBeInViewport({ ratio: 1 });
+    await numbersInPicture(page);
+    await whole("Throw");
+    const wide = async () => (await page.locator(".field3d").boundingBox())!.width;
+    const beside = await wide();
+    expect(beside).toBeLessThan(700);
+    await page.getByRole("button", { name: "Settings beside the picture" }).click();
+    expect(await wide()).toBe(956);
+    await expect(number(page, "Hyzer")).toBeHidden();
+    await page.getByRole("button", { name: "Settings beside the picture" }).click();
+    expect(await wide()).toBe(beside);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(956);
+  });
+});
+
+test("auto mode throws a new throw at once, without it the Throw button does", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
+  await page.goto(baseURL!);
+  const [pause, auto] = ["Pause", "Auto"].map((name) => page.getByRole("button", { name, exact: true }));
+  const add = page.getByRole("button", { name: "New throw", exact: true });
+  await pause!.click();
+  await expect(auto!).toHaveAttribute("aria-pressed", "true");
+  await add.click();
+  await expect(pause!).toBeVisible();
+  await expect(throwsShown(page)).toHaveCount(2);
+  await expect(page.locator(".card .badge")).toHaveText("2");
+
+  await auto!.click();
+  await expect(auto!).toHaveAttribute("aria-pressed", "false");
+  await add.click();
+  await set(page, "Hyzer", "20");
+  await expect(page.getByRole("button", { name: "Throw", exact: true })).toBeVisible();
+  await expect(clock(page)).toHaveValue("0");
+  await page.getByRole("button", { name: "Throw", exact: true }).click();
+  await expect(pause!).toBeVisible();
+  // remembered, and nothing flies on its own
+  await page.reload();
+  await expect(auto!).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Throw", exact: true })).toBeVisible();
+  await page.context().close();
 });
 
 test("four cameras to choose from, the flight camera first", async ({ page }) => {

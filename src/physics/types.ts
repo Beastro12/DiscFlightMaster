@@ -49,6 +49,8 @@ export interface ThrowInput {
   spinRpm: number;
   /** flight path above the horizon at release */
   launchDeg: number;
+  /** direction of the throw against the target line (x), positive to the right. The wind stays fixed to the field */
+  aimDeg: number;
   /** disc plane against the flight path, nose up positive */
   noseDeg: number;
   /** outer edge down is positive (hyzer), negative is anhyzer, for every hand and throw type */

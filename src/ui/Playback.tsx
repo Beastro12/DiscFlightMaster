@@ -1,15 +1,39 @@
-import { difference } from "../state/difference";
+import { MAX_FLIGHTS } from "../state/codec";
 import { sampleAt } from "../state/sampling";
-import { activeRun, duration, playing, rate, seek, time, togglePlay, units } from "../state/store";
+import {
+  activeRun,
+  auto,
+  duration,
+  entries,
+  newThrow,
+  panel,
+  playing,
+  rate,
+  seek,
+  time,
+  togglePlay,
+  units,
+} from "../state/store";
 import { show } from "../state/units";
 import { Segmented } from "./Segmented";
 
 /** seconds per slider step */
 const STEP = 0.01;
+const RATES: readonly (readonly [string, string])[] = [
+  ["1", "1×"],
+  ["0.5", "½×"],
+  ["0.1", "⅒×"],
+];
+/** The next speed, for the one button that a phone has room for. */
+const nextRate = () => {
+  const i = RATES.findIndex(([r]) => Number(r) === rate.value);
+  rate.value = Number(RATES[(i + 1) % RATES.length]![0]);
+};
 
 /** Play, scrub and speed. Also reads out the disc at this moment, in text. */
 export function Playback() {
-  const { flight, start } = activeRun.value;
+  const { flight } = activeRun.value;
+  const full = entries.value.length >= MAX_FLIGHTS;
   const now = sampleAt(flight, time.value);
   const land = flight.samples[flight.landIndex]!.t;
   const phase =
@@ -24,6 +48,24 @@ export function Playback() {
     <div class="playback">
       <button type="button" class="primary play" onClick={togglePlay}>
         {playing.value ? "Pause" : "Throw"}
+      </button>
+      <button
+        type="button"
+        class="new"
+        disabled={full}
+        title={full ? "Five throws is the limit. Remove one first" : "Adds a copy of this throw"}
+        onClick={newThrow}
+      >
+        {full ? "5 of 5" : "New throw"}
+      </button>
+      <button
+        type="button"
+        class="auto"
+        aria-pressed={auto.value}
+        title="On: a new throw and every change fly at once. Off: they wait for the Throw button"
+        onClick={() => (auto.value = !auto.value)}
+      >
+        Auto
       </button>
       <input
         type="range"
@@ -43,17 +85,33 @@ export function Playback() {
       <Segmented
         label="Playback speed"
         value={String(rate.value)}
-        options={[
-          ["1", "1×"],
-          ["0.5", "½×"],
-          ["0.1", "⅒×"],
-        ]}
+        options={RATES}
         onChange={(r) => (rate.value = Number(r))}
       />
-      <p class="short-result">
-        <strong>{show("distance", units.value, flight.summary.carryM)}</strong>
-        {start && difference(start.summary, flight.summary, units.value)}
-      </p>
+      <button
+        type="button"
+        class="rate"
+        aria-label={`Playback speed ${RATES.find(([r]) => Number(r) === rate.value)?.[1]}`}
+        onClick={nextRate}
+      >
+        {RATES.find(([r]) => Number(r) === rate.value)?.[1]}
+      </button>
+      <button
+        type="button"
+        class="side"
+        aria-expanded={panel.value}
+        aria-label="Settings beside the picture"
+        onClick={() => (panel.value = !panel.value)}
+      >
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <path
+            d="M3 6h7m4 0h3M3 14h3m4 0h7M12 3.5v5M8 11.5v5"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
       <dl class="now">
         <div>
           <dt>Time</dt>

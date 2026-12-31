@@ -30,7 +30,7 @@ describe("the lift correction", () => {
 describe("agreement with the separate Python model", () => {
   cross.forEach((c, i) => {
     it(`case ${i} (${c.disc})`, () => {
-      const k = c.case as unknown as ThrowInput & AirInput;
+      const k = { aimDeg: 0, ...c.case } as unknown as ThrowInput & AirInput;
       const f = simulate(k, { ...DISCS[c.disc]!, adjust: c.adjust }, k, {
         skip: false,
         windProfile: { kind: "uniform" },

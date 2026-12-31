@@ -32,6 +32,30 @@ describe("same input, same flight", () => {
   });
 });
 
+describe("aim", () => {
+  const t = { hyzerDeg: 10, wobbleDeg: 5, noseDeg: 2 };
+  it("turns the whole flight and changes nothing else", () => {
+    const straight = fly(destroyer, t, {}, { skip: true });
+    const right = fly(destroyer, { ...t, aimDeg: 25 }, {}, { skip: true });
+    const [c, s] = [Math.cos((25 * Math.PI) / 180), Math.sin((25 * Math.PI) / 180)];
+    expect(right.samples.length).toBe(straight.samples.length);
+    for (let i = 0; i < straight.samples.length; i += 50) {
+      const [a, b] = [straight.samples[i]!, right.samples[i]!];
+      expect(b.x).toBeCloseTo(a.x * c + a.y * s, 6);
+      expect(b.y).toBeCloseTo(a.y * c - a.x * s, 6);
+      expect(b.z).toBeCloseTo(a.z, 6);
+    }
+    expect(right.summary.carryM).toBeCloseTo(straight.summary.carryM, 6);
+    expect(right.samples[20]!.y).toBeLessThan(0);
+  });
+  it("leaves the wind with the field: aiming 90 degrees right turns a wind from the right into a headwind", () => {
+    const head = fly(destroyer, t, { windMs: 5, windFromDeg: 0 });
+    const aimed = fly(destroyer, { ...t, aimDeg: 90 }, { windMs: 5, windFromDeg: 90 });
+    expect(aimed.summary.carryM).toBeCloseTo(head.summary.carryM, 6);
+    expect(aimed.summary.apexM).toBeCloseTo(head.summary.apexM, 6);
+  });
+});
+
 describe("trends", () => {
   const right = (rpm: number) => fly(destroyer, { spinRpm: rpm, noseDeg: -3 }).summary.maxRightM;
   it("more spin gives less turn", () => {
