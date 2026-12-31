@@ -1,6 +1,6 @@
 // The model against what is known about real discs. Run: node scripts/run.mjs scripts/reality.ts
 // Sources and grades: docs/CALCULATIONS.md. "MISMATCH" is a finding to explain, not a test to silence.
-import { destroyer } from "../src/data/discs";
+import { destroyer, wraith } from "../src/data/discs";
 import { type AirInput, simulate, type ThrowInput } from "../src/physics";
 import { DEFAULT_AIR, DEFAULT_THROW, STARTER_THROW } from "../src/state/fields";
 
@@ -66,22 +66,26 @@ const rhythm = (spinRpm: number) => {
 const [slow, quick] = [rhythm(1168), rhythm(1360)];
 check("wobble rhythm of a filmed drive, 37.1 to 40.0 per second", slow < 40 && quick > 37.1, `${slow.toFixed(1)} to ${quick.toFixed(1)} per second at 1,168 to 1,360 rpm`);
 
-// Weizman 2020: a Frisbee with sensors, 3.9 to 6.1 turns per second, left the hand 17 to 26 degrees off and ended 0.5
-// to 4 degrees off. Its torques fell within about a second. The release speed is not given: 8 to 14 m/s assumed.
-const frisbee = { ...destroyer, massKg: 0.21, diameterM: 0.27, heightM: 0.03, inertiaPerMass: { axial: 0.002 / 0.21, transverse: 0.001 / 0.21 } };
-const settle = [8, 11, 14].flatMap((speedMs) =>
-  [3.9, 6.1].flatMap((turns) =>
-    [17, 26].map((wobbleDeg) => {
-      const run = simulate({ ...DEFAULT_THROW, speedMs, spinRpm: turns * 60, wobbleDeg }, frisbee, DEFAULT_AIR, { skip: false });
-      return { quarter: run.samples.find((s) => s.wobbleDeg < wobbleDeg / 4)?.t ?? 99, end: run.samples[run.landIndex]!.wobbleDeg };
-    }),
-  ),
-);
-const span = (v: number[]) => `${Math.min(...v).toFixed(1)} to ${Math.max(...v).toFixed(1)}`;
+// Lee 2018: a golf driver (Surf, 21.5 cm, 160 g and a 15 g sensor under it), nine throws of 70 to 80 m, about 1,000 rpm.
+// It lost 2.6 to 3.1 % of its spin per second. Release speeds are not given: every throw here that flies as far and as long.
+const surf = { ...wraith, massKg: 0.175, diameterM: 0.215 };
+const loss: number[] = [];
+for (let speedMs = 17; speedMs <= 25; speedMs++)
+  for (const launchDeg of [8, 11, 14, 17, 20])
+    for (const noseDeg of [-2, 2, 6])
+      for (const hyzerDeg of [0, 15]) {
+        const run = simulate({ ...DEFAULT_THROW, speedMs, launchDeg, noseDeg, hyzerDeg, spinRpm: 1003 }, surf, DEFAULT_AIR, { skip: false });
+        const [a, b] = [run.samples[0]!, run.samples[run.landIndex]!];
+        const far = Math.hypot(b.x, b.y);
+        if (far < 70 || far > 80 || b.t < 3.6 || b.t > 5.3) continue;
+        loss.push((200 * (Math.abs(a.spin) - Math.abs(b.spin))) / (Math.abs(a.spin) + Math.abs(b.spin)) / b.t);
+      }
+loss.sort((a, b) => a - b);
+const middle = loss[loss.length >> 1]!;
 check(
-  "Frisbee with sensors: wobble settles within about 1 s",
-  settle.every((s) => s.quarter < 1.1),
-  `down to a quarter after ${span(settle.map((s) => s.quarter))} s, ${span(settle.map((s) => s.end))} degrees left at landing (measured 0.5 to 4)`,
+  "spin loss of a golf driver with a sensor, 2.8 % per second: within a third",
+  Math.abs(middle / 2.77 - 1) < 1 / 3,
+  `${middle.toFixed(1)} % per second, ${loss[0]!.toFixed(1)} to ${loss.at(-1)!.toFixed(1)} over ${loss.length} throws`,
 );
 
 // After landing: no long crawl. A disc on grass is not seen creeping at walking pace for seconds (own judgement).

@@ -406,6 +406,7 @@ export function adjustJson(r: FitResult): string {
       sources: {
         adjust: {
           tag: "INF",
+          on: ["Destroyer"],
           text: `Fitted to ${r.fitted.count} field throws. Mean miss at the landing point on ${r.heldBack.count} held-back throws: ${m(r.heldBack.afterM)}, before the fit ${m(r.heldBack.beforeM)}`,
         },
       },

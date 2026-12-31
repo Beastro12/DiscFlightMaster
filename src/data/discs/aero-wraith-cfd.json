@@ -8,6 +8,7 @@
   "reference": "Area pi d^2/4 and length d. Nose-up moment is positive.",
   "source": {
     "tag": "VER",
+    "on": ["Wraith"],
     "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0)"
   }
 }

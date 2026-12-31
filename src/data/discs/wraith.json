@@ -23,43 +23,53 @@
   "sources": {
     "flightNumbers": {
       "tag": "UNV",
+      "on": ["Wraith"],
       "text": "Manufacturer rating, from memory"
     },
     "massKg": {
       "tag": "INF",
+      "on": ["Wraith"],
       "text": "Typical weight; the published throws do not enter it here"
     },
     "diameterM": {
       "tag": "VER",
+      "on": ["Wraith"],
       "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0)"
     },
     "heightM": {
       "tag": "VER",
+      "on": ["Wraith"],
       "text": "Kamaruddin 2011, PhD thesis, University of Manchester, tables 4.1 and 5.6"
     },
     "inertiaPerMass": {
       "tag": "VER",
+      "on": ["Wraith"],
       "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0)"
     },
     "aero": {
       "tag": "VER",
-      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0)"
+      "on": ["Wraith"],
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). Calculated for a disc that does not spin. What spin changes on a golf driver is not known"
     },
     "adjust": {
       "tag": "VER",
+      "on": ["Wraith"],
       "text": "No adjustment"
     },
     "pitchDamping": {
       "tag": "INF",
+      "on": [],
       "text": "Calculated with an unsteady vortex lattice for a thin circular wing at the wobble frequency (scripts/wobble_damping.py). Not measured on a golf disc."
     },
     "spinDecay": {
       "tag": "INF",
-      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad."
+      "on": [],
+      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad. Checked on nine throws of another golf driver (Surf, 160 g, with a 15 g sensor; Lee 2018): it lost 2.8 % per second, the model 2.2 %"
     },
     "spinRoll": {
       "tag": "UNV",
-      "text": "Not known for a driver, set to 0. A Frisbee in a wind tunnel has it (Potts and Crowther, printed in Hummel 2003), but that value does not fit three measured driver throws, see docs/CALCULATIONS.md"
+      "on": [],
+      "text": "Not known for any golf disc, set to 0. See \"Roll from spin\" in docs/CALCULATIONS.md"
     }
   }
 }

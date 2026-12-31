@@ -2,6 +2,8 @@
 export type SourceTag = "VER" | "INF" | "UNV" | "P";
 export interface Source {
   tag: SourceTag;
+  /** the golf discs it was measured on or calculated for by name. Empty: no golf disc, own estimate or unknown */
+  on: string[];
   text: string;
 }
 

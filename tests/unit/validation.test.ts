@@ -63,6 +63,20 @@ describe("disc files", () => {
         expect(d.sources[key]?.text, `${d.id}.${key}`).toBeTruthy();
   });
 
+  // Another golf disc may stand in where the disc itself has no data. Adding one here is a decision: say in
+  // docs/DATA_CATALOGUE.md what it gives. Frisbees, Ultimate discs and balls never belong in this list.
+  const GOLF_DISCS = ["Destroyer", "Wraith", "Flick"];
+  it("name the golf disc behind every number, and nothing but golf discs", () => {
+    for (const d of Object.values(DISCS)) {
+      for (const [key, s] of Object.entries({ ...d.sources, table: d.aero.source })) {
+        for (const disc of s.on) expect(GOLF_DISCS, `${d.id}.${key}`).toContain(disc);
+        // a number no golf disc stands behind is an estimate or unknown, never "checked at the source"
+        if (s.on.length === 0) expect(["INF", "UNV"], `${d.id}.${key}`).toContain(s.tag);
+      }
+      expect(JSON.stringify(d), d.id).not.toMatch(/frisbee|ultimate|football|golf ball/i);
+    }
+  });
+
   it("have equally long, ordered tables", () => {
     for (const { aero } of Object.values(DISCS)) {
       expect(new Set([aero.alphaDeg.length, aero.CL.length, aero.CD.length, aero.CM.length]).size).toBe(1);

@@ -11,6 +11,8 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 - Measured, else calculated with a method checked on a known answer, else openly unknown with its effect on the flight. Never picked because it looks right.
 - Zero is also a value. "Left out" needs a size estimate before it counts as harmless.
 - One target cannot fix several unknowns. Check a tuning at 45, 60 and 70+ mph, with wind, spin and nose changes, not at one point.
+- Only golf discs in the source data. A Frisbee, an Ultimate disc or a ball may test the engine, never set or support a number of a golf disc. Name the disc behind every number (`on` in `src/data/discs`).
+- Another golf disc may stand in only where it gives something this disc has no data for. No gain, no wider net.
 - Tag claims: VER checked at the source, INF calculated or concluded, UNV second-hand, P project owner.
 
 ## Before showing anything
@@ -42,4 +44,5 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 | Clock said to hold on slow devices, then froze on one that needed over a second per picture | Try a claim at its worst case before making it |
 | Grass shook under a moving camera: it was one rectangle of 3 km, and the graphics chip rounds places on it to 7 cm. Judged on a sheet of still frames, so not seen | Measure how far things move between two pictures that follow each other |
 | One number mended four of five checks at once. The measurement had the other sign, and the throws kept out of the tuning got worse | A good fit is a clue, not a cause. Write down what would prove it wrong, and keep some measured throws out |
+| "Spin hardly changes lift and drag" taken over from the driver study, which had it from Frisbees. An explanation for the wobble struck out because of a Frisbee | Follow a claim to the disc it was measured on, also when it only rules something out |
 | Flight looked like slow motion with a correct clock: disc drawn up to 9 times too big, camera 10 m up, empty field | Measure what the eye sees, see "How fast it looks" in `docs/PLAN.md`. Never speed up the clock |

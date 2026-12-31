@@ -1,6 +1,8 @@
 # Data catalogue
 
 What was found, how good it is, and what we use. Tags: **VER** read at the source · **UNV** second-hand or abstract only.
+**Golf discs only.** A number in the model may come from the disc itself, or from another golf disc where that gives something the disc itself has no data for. The disc is always named. Frisbees, Ultimate discs and balls are listed apart at the end and set nothing on a disc.
+
 Grades: **A** measured, method documented · **B** measured, limited · **C** anecdotal or second-hand · **D** not usable here.
 
 ## Aerodynamics
@@ -10,12 +12,7 @@ Grades: **A** measured, method documented · **B** measured, limited · **C** an
 | shotshaper, github.com/kegiljarhus/shotshaper, GPL-3.0, commit c99e7a5, VER | The tables behind that paper, −90 to 90°, inertia, 3 measured tracks | A | Tables, inertia, validation throws. No code copied |
 | Kamaruddin 2011, PhD, University of Manchester, VER | Wind tunnel, 7 golf discs without spin, −5 to 15° | A | Plausible range for the moment curve. No open licence: numbers cited only |
 | Kamaruddin et al. 2018, accepted manuscript, VER | Driver trims at 4°; side force and roll about 0 without spin | A | Side force set to 0 |
-| Hummel 2003, MSc, UC Davis, VER | Frisbee coefficients and rate damping from one 15 m throw | B/C | Structure of the damping terms; its filmed throw is a known answer for the engine, its simulation is met within 8 cm |
-| Potts and Crowther 2002, as printed in Hummel 2003, VER | Frisbee wind tunnel tables, roll moment against spin | B | Roll from spin pushes a Frisbee's nose down. Tried on a driver and rejected: does not fit three measured throws |
-| Lee et al. 2018, Sensors 18:3564, CC BY 4.0, VER | Spin decay of a real driver disc, plot only | B | Not used yet; plot needs digitising |
-| Sasakawa and Sakurai 2008, Sports Biomechanics 7(3), as printed in Leppilahti 2019, VER for the print | Frisbee forehands for distance: release values and distance of a skilled and a beginner group | B | Known answer for the engine on 50 m flights |
-| Weizman, Tan, Fuss 2020, doi 10.3390/proceedings2020049066, VER | Wobble 17-26° at release settles in about 1 s on a slow Frisbee, 0.5-4° left; spin decays faster while wobbling | C | Check of the wobble damping |
-| Immonen 2022, Lorenz 2005/2007, Lissaman and Hubbard 2010 | Shape studies, instrumented Frisbee, range limits | C | Background |
+| Lee et al. 2018, Sensors 18:3564, CC BY 4.0, VER | Spin of a real golf driver in flight (Surf, 21.5 cm, 160 g, 15 g sensor under it), nine throws of 70-80 m, figure 11a measured in pixels: 2.6-3.1 % lost per second. Its other coefficients come from Frisbees and calculations: not used | B | Check of our spin loss |
 
 Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 
@@ -29,8 +26,6 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 | Wraith | 0.143 | 0.040 | 0.055 | −0.020 | 0.006 | 4° |
 | Quarter K | 0.138 | 0.039 | 0.065 | −0.038 | 0.005 | 7° |
 
-**Conflict on record:** Hummel's text and printed code treat spin decay differently. At 60 mph that means about 10 s or 69 s for the spin to fall by two thirds. We use our own skin-friction estimate instead.
-
 ## Disc geometry
 | Source | What it gives | Grade |
 |---|---|---|
@@ -40,26 +35,39 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 | Source | What it gives | Grade | Used for |
 |---|---|---|---|
 | Giljarhus 2022, three Wraith throws, VER | Release values and measured tracks: 24.2-24.7 m/s, 128-148 rad/s, 4.8 m/s tailwind | A, but only 3 throws | Validation |
-| Koch et al. 2024, doi 10.1063/5.0229599, UNV (news summary; paper not opened) | Advanced players about 57 mph and 1,100 rpm; novices 45 mph and 750 rpm | B | Default spin |
-| Kallio and Merelä 2025, Finnish Disc Golf Association, VER | Release speed of 21 competitive players, backhand and forehand, with run-up and from the knees. Sensor in the disc, ±3 km/h | B | Realistic speeds. No distances measured. Not used for tuning |
+| Koch et al. 2024, doi 10.1063/5.0229599, disc VER (abstract), numbers UNV (news summary) | **Midrange** (Discraft Buzzz), not a driver. Advanced players about 57 mph and 1,100 rpm; novices 45 mph and 750 rpm | C | Comparison only. The spin of the test throw, 1,100 rpm, lies inside Immonen's backhands and the owner's drives |
+| Kallio and Merelä 2025, Finnish Disc Golf Association, VER | **Driver** (Discraft Force, 177 g with sensor). Release speed of 21 competitive players, backhand and forehand, with run-up and from the knees. Sensor in the disc, ±3 km/h | B | Realistic speeds. No distances measured. Not used for tuning |
 | Merelä 2023, coursework at XAMK, VER | Review of throwing technique and skill learning, in Finnish. No flight data | C | Background |
-| Leppilahti 2019, BSc, University of Jyväskylä, VER | Ten cameras, eight players who throw 120 m by their own word: 35.7 ± 3 m/s and 21.0 ± 3 turns/s, best 41.2 m/s and 24.2 | C | Not used: the best is 92 mph, above the radar record. Tervonen 2025 calls the difference surprising as well |
-| Tervonen 2025, BSc, University of Jyväskylä, VER | Ten players, 27.1-35.8 m/s, sensor checked against video within 5 % | B | Realistic speeds |
-| Immonen 2016, MSc, University of Eastern Finland, VER | Speed and spin of 44 throws by five throwers, filmed at 240 pictures per second. No distances | B | Realistic pairs of speed and spin |
+| Leppilahti 2019, BSc, University of Jyväskylä, VER | **Driver** (Prodigy D4, 179 g with markers). Ten cameras, eight players who throw 120 m by their own word: 35.7 ± 3 m/s and 21.0 ± 3 turns/s, best 41.2 m/s and 24.2 | C | Not used: the best is 92 mph, above the radar record. Tervonen 2025 calls the difference surprising as well |
+| Tervonen 2025, BSc, University of Jyväskylä, VER | **Driver** (Discraft Undertaker, 175 g). Ten players, 27.1-35.8 m/s, sensor checked against video within 5 % | B | Realistic speeds |
+| Immonen 2016, MSc, University of Eastern Finland, VER | **Golf disc, model not named**, with a small light on it. Speed and spin of 44 throws by five throwers, filmed at 240 pictures per second. No distances | B | Realistic pairs of speed and spin |
 | Pozzy 2001, Disc Golf World News no. 57, UNV (quoted by Kallio and Merelä) | 1 km/h more gives about 1.4 m | C | Comparison only; may be the radar study below |
 | Radar study from 2000, UNV (second-hand) | About +7.2 ft per mph from 45 to 70 mph, mostly speed-9 discs | C | Comparison only |
 | Forum post, one player, two cameras, 2003, VER as a post | 31.1 m/s to 155 yd; sidearm 22 m/s to 105 yd | C | Comparison only |
 | 2002 Pro Worlds distance check, VER | Average 378 ft for 36 players, 14 of them rollers, no speeds | B− | Comparison only |
 
-## Ground and film
+## Film
 | Source | What it gives | Grade | Used for |
 |---|---|---|---|
-| FIFA natural pitch rating system, table of qualities, VER | A football rolls 4-10 m on an excellent natural pitch, 3-15 m on a poor one | A | Rolling resistance |
-| Penn State soccer ball roll report, VER | About 6 m and 10.5 m on two artificial pitches | A | Comparison only |
 | Film of a drive from the side, 120 pictures per second, one experienced player, VER (own measurement) | Eight pictures of free flight: 38.6 wobbles per second, 5.4°. A second drive: about 96 km/h, path rising 6°, hardly any wobble; speed within about 10 % | B | Check of the wobble rhythm |
+
+## Not golf discs: kept apart
+These may test the engine on a known answer. They never set or support a number of a golf disc.
+
+| Source | Object | What it gives | Used for |
+|---|---|---|---|
+| Hummel 2003, MSc, UC Davis, VER | Frisbee | Coefficients and damping from one 15 m throw. Its text and its printed code treat spin loss differently | Its filmed throw and its simulation test the engine |
+| Potts and Crowther 2002, as printed in Hummel 2003, VER | Frisbee | Wind tunnel tables, roll against spin | Tests the engine. Tried on a driver, does not fit, not used |
+| Sasakawa and Sakurai 2008, as printed in Leppilahti 2019, VER for the print | Frisbee | Release values and distance of two groups, 30 and 51 m | Tests the engine |
+| Weizman, Tan, Fuss 2020, doi 10.3390/proceedings2020049066, VER | Frisbee | Wobble of 17-26° settles in about 1 s at 4-6 turns per second | Nothing. An earlier check with it is withdrawn |
+| Immonen 2022, Lorenz 2005/2007, Lissaman and Hubbard 2010 | Mostly Frisbees | Shape studies, sensors, range limits | Background |
+| FIFA natural pitch rating, table of qualities, VER | Football | Rolls 4-10 m on excellent grass, 3-15 m on poor grass | **Rolling resistance of the ground, the one stand-in left.** Nothing measured with golf discs was found. Acts only after landing |
+| Penn State ball roll report, VER | Football | About 6 m and 10.5 m on two artificial pitches | Comparison only |
 
 ## Gaps
 - No published aerodynamics for the Destroyer.
+- No measured lift, drag, side force or roll of any **spinning** golf disc.
+- No measurement of how fast a golf disc's wobble settles.
 - No open table pairing **measured** release speed with **measured** distance.
 - No measured turn, fade, flight time or height for a Destroyer.
 - No friction, bounce or skip data for golf discs on grass.

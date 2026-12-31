@@ -15,15 +15,15 @@ The rule for every number that affects a flight:
 | Equations of motion | Re-derived independently, agree to millimetres | Checked | Done |
 | Inertia | Wraith shape, computed from its 3D scan | Calculated for a Wraith | Recompute for Destroyer dimensions |
 | Lift, drag, pitch moment without spin | Published Wraith CFD, lift ×1.13 | Calculated, checked in a wind tunnel; lift **fitted to 3 measured throws** | More measured throws |
-| Lift, drag, moment **with spin** | Assumed equal to no spin | **Unknown** | Own CFD failed its check. Needs a wind tunnel, a much larger calculation or measured throws |
+| Lift, drag, moment **with spin** | Assumed equal to no spin | **Unknown for a driver.** Only shown on Frisbees, see "A Frisbee is not a driver" | Own CFD failed its check. Needs a wind tunnel, a much larger calculation or measured throws |
 | **Rolling moment from spin** | 0 | **Unknown for a driver, large effect.** A Frisbee's value is known and does not fit driver throws, see "Roll from spin" | Measured throws, or a driver spinning in a wind tunnel |
 | **Side force from spin** | 0 | **Unknown, large effect** | Same |
-| Wobble damping | −0.21 | Calculated, solver checked, **agrees with a Frisbee with sensors and a filmed drive**, see below | A film of the first second of flight |
+| Wobble damping | −0.21 | Calculated, solver checked, rhythm agrees with a filmed drive. **How fast it dies out was never measured on a golf disc**, see below | A film of the first second of flight |
 | Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 10°, up to 12° can be typed. Open question: 10° should hurt more than it does now, see below |
-| Spin loss | −1.9e-5 s/rad | Calculated by hand | Digitise the published plot of a real driver |
+| Spin loss | −1.9e-5 s/rad | Calculated by hand, **checked on another golf driver**, see "Spin loss" | Done, small effect |
 | Wind with height | Standard profile over short grass | Calculated | Done |
 | Landing, skip, roll | Rigid-body collision | Calculated | Done |
-| Rolling on grass | 0.15 | **Calculated** from footballs on real pitches, see below | Filmed landings |
+| Rolling on grass | 0.15 | **Stand-in**: from footballs, not from discs. Acts only after landing, see below | Filmed landings |
 | Grass bounce 0.25, friction 0.5 | Picked | **Guess** | Cannot be calculated: needs a drop test and a slide test, or filmed landings |
 | **Stability shift for the Destroyer** | +0.015 | **Estimated** from reviews, capped by the most stable driver in the wind tunnel | Measured throws with release data |
 
@@ -39,6 +39,23 @@ Before calculating a spinning disc, the method had to reproduce the published Wr
 | 10° | 1.75 million | 0.494 / 0.560 **fail** | 0.114 / 0.128 **fail** | 0.037 / 0.036 ok |
 
 A finer mesh did not close the gap. So nothing from this calculation is used, and the forces caused by spin stay unknown.
+
+## A Frisbee is not a driver (P, 31 Dec 2026)
+Frisbees, Ultimate and disc golf are very different things, and nothing that is only close to disc golf belongs in the source data (P). The numbers agree: a Frisbee is 27 cm wide with a deep, blunt rim and flies at about 14 m/s; a driver is 21 cm with a sharp wing and flies at about 27 m/s. The front is pushed up from 9° on a Frisbee (VER, Hummel 2003) and from about 4° on a driver (VER, Kamaruddin 2018).
+
+**Rule:** a number comes from the disc itself, or from another golf disc where that gives something the disc itself has no data for (P). Frisbees and balls may test the engine, never set or support a number of a golf disc. Every number in `src/data/discs` names the golf disc behind it, the app shows it, and a test refuses anything else.
+
+Where the model leaned on something else:
+
+| Place | Leaned on | Now |
+|---|---|---|
+| Lift, drag and moment do not change with spin | Giljarhus 2022 calculated its drivers without spin, because of tests and a calculation on Frisbee-like discs (VER, pages 1 and 3) | **Still in the model: nothing better exists.** Named in the data files and in the app. Lift ×1.13 comes from three thrown, spinning drivers, so it may hide part of the error (INF) |
+| Wobble dies out within a second | A Frisbee with sensors | Damping is calculated, not taken from it. **Check withdrawn**: it flew a Frisbee's body with a driver's airflow, so it showed nothing about either |
+| "A real wobble does not last longer than in the model" | The same Frisbee | **Withdrawn, open again**, see "Open question" |
+| Default spin 1,100 rpm | A midrange (Koch 2024), called "advanced players" here | Now backed by measured golf disc backhands (Immonen 2016) and the owner's drives |
+| Rolling on grass | Footballs | Kept as a named stand-in: no golf disc data found, and it does not touch the flight |
+| Spin lost to wobble | The same Frisbee | Only used to estimate a size, then left out |
+| Roll from spin | A Frisbee in a wind tunnel | Tried, does not fit, not used |
 
 ## Roll from spin: measured on a Frisbee, does not fit a driver (31 Dec 2026)
 **The clue.** A small roll from spin of −0.0025 to −0.005 (nose pushed up) mends four of five mismatches in the reality check at once. Written down beforehand, what would prove it wrong: a measured force with the other sign, or the laser-measured throws ending up shorter than today.
@@ -117,15 +134,22 @@ They lean to the sign of the clue, but only by about 1.5 sigma: three throws, on
 
 - Nose, launch and hyzer decide the flight. **Spin and wobble move the curve, hardly the distance.**
 - The rows at 115 km/h jump because the disc turns over there. That is the known weak spot at high speed, not a finding.
-- Spin: wind tunnel tests on Frisbees found lift and drag independent of spin (Potts and Crowther, UNV, quoted by later papers). So little extra distance from spin is expected. The missing side forces are the unknown part, up to about 20 m sideways.
+- Spin: wind tunnel tests on Frisbees found lift and drag independent of spin (Potts and Crowther, UNV, quoted by later papers). For a driver this is an assumption, not a finding. The missing side forces are a further unknown, up to about 20 m sideways.
 
-## Wobble against two measurements (31 Dec 2026)
+## Spin loss: checked on a golf driver (31 Dec 2026)
+Lee 2018 put a 15 g sensor under a golf driver (Surf, 21.5 cm, 160 g) and threw it 70-80 m, nine times. Figure 11a, measured in pixels: 5,650-6,250 °/s at release, **2.77 % lost per second** (2.57-3.10) (VER). The model with that weight and width, all throws that fly as far and as long: **2.2 %** (1.7-2.4) (INF).
+
+- Right size, about a fifth low. The sensor under the disc brakes too, so a clean disc loses less than measured. How much less is not known.
+- Matching the measurement exactly needs −2.45e-5. That changes a 60 mph drive by 0.3 m and a 75 mph drive by 1.5 m, and none of the mismatches. **So the number stays.**
+
+## Wobble against a filmed drive (31 Dec 2026)
 | Check | Measured | Model (INF) |
 |---|---|---|
 | **Rhythm.** Film of a drive, 120 pictures per second, eight pictures in free flight. Tilt seen from the side: 8.5, −0.5, 3.8, 7.7, 0.0, 2.3, 7.8° | 38.6 wobbles per second (37.1-40.0), size 5.4° (4.7-6.1) | 38.1-44.4 at the 1,168-1,360 rpm this player throws. Spin of that throw not known; the film says about 1,160 |
-| **Decay.** Frisbee with sensors, 17-26° at release (Weizman 2020, VER, times read by an assistant) | Torques fall within about 1 s, 0.5-4° left at the end | A quarter left after 0.4-0.8 s, 0.2-5.1° left. Release speed not given, 8-14 m/s assumed |
 
-**Spin lost to wobble: left out, too small.** The same study shows spin falling faster while the disc wobbles: 0.31-1.12 turns/s² at first, 0.01-0.11 once settled (VER, search excerpt of the paper). Carried over to a driver with 10° wobble (INF): 7 rpm after one second, no change in distance. Worst case, all assumptions against us: 80 rpm, 0.8 m shorter, 3 m sideways.
+**How fast it settles: calculated, not measured on any golf disc.**
+
+**Spin lost to wobble: left out, not known for a golf disc.** Only a size estimate exists, from a Frisbee whose spin fell faster while it wobbled (Weizman 2020). Carried over to a driver with 10° wobble (INF): 7 rpm after one second, no change in distance. Worst case, all assumptions against us: 80 rpm, 0.8 m shorter, 3 m sideways.
 
 The film is too short (0.05 s) to measure the decay: anything from none to 12 per second fits, the model has about 4 per second.
 
@@ -139,9 +163,9 @@ The film is too short (0.05 s) to measure the decay: anything from none to 12 pe
 
 ## Open question: why a bad wobble hardly shortens the flight
 By the owner's scale 10° is really bad (P). The model says 10° takes away most of the fade but hardly any distance (INF). The reason is known: in the model a wobble dies out within a few tenths of a second, so its extra drag acts only briefly. Possible explanations, none confirmed:
-- ~~the real wobble lasts longer~~: unlikely since the two measurements above. It may still drag more than steady tables show;
+- **the real wobble lasts longer.** Open again: it had been called unlikely partly because of a Frisbee. Distance lost by 10° against 2.5° in the model (INF), 60 mph flat and the first throw of the app: damping as calculated 0 m, a quarter of it 2-4 m, a tenth 4-8 m, almost none 11-15 m. A film of the first two seconds of a badly wobbling drive would settle it;
 - a bad wobble comes with a bad release, so the lost speed and spin do most of the damage;
-- ~~the wobble eats spin~~: calculated, at most 0.8 m;
+- the wobble eats spin: at most 0.8 m if a driver behaves like a Frisbee, which is not known;
 - ~~the measured number is defined differently from ours~~: ruled out. A forum post describes the measured wobble as the half-angle of the cone, the same as here (UNV, search summary). The same thread rates 3 or less great, 4-5 good, 10 or more poor, which agrees with the owner.
 
 The number is not adjusted to fit until one of these is shown. Until then the app says next to the wobble slider that real throws lose more than shown.
@@ -162,9 +186,9 @@ Those were the settings before 31 Dec 2026. With the present ones: 50 mph ends 5
 | Input | Found | Grade |
 |---|---|---|
 | Speed | Most players 45-70 mph; radar record 89.5 mph (2013); a 103 mph claim is unofficial | UNV |
-| Speed, competitive players | Backhand with run-up: men (PDGA rating 1000 ± 19) 119 ± 7 km/h, women (931 ± 31) 93 ± 6. Forehand 110 ± 8 and 83 ± 8. From the knees 82 % and 87 % of that (Kallio and Merelä 2025). Ten men who throw over 110 m by their own word: 98-129 km/h, mean 111 (Tervonen 2025) | VER |
-| Speed against spin | 24 backhands of five throwers: 20-28.5 m/s with 720-1,310 rpm, 1.2-1.7 m per turn. 20 forehands: 19-30 m/s with 580-960 rpm, 1.3-2.3 m per turn (Immonen 2016). The app's first throw has 1.27 m per turn | VER |
-| Spin | Novices about 750 rpm, advanced about 1,100 rpm (Koch 2024, news summary). An old forum figure of 2,300 rpm is a calculation, not a measurement. Experienced player: about 1,300 rpm backhand is very good, 1,400 a stretch goal, forehand 730-790 rpm | UNV, P |
+| Speed, competitive players | Backhand with run-up: men (PDGA rating 1000 ± 19) 119 ± 7 km/h, women (931 ± 31) 93 ± 6. Forehand 110 ± 8 and 83 ± 8. From the knees 82 % and 87 % of that (Kallio and Merelä 2025). Ten men who throw over 110 m by their own word: 98-129 km/h, mean 111 (Tervonen 2025). Both with golf drivers | VER |
+| Speed against spin | 24 backhands of five throwers: 20-28.5 m/s with 720-1,310 rpm, 1.2-1.7 m per turn. 20 forehands: 19-30 m/s with 580-960 rpm, 1.3-2.3 m per turn (Immonen 2016, golf disc, model not named). The app's first throw has 1.27 m per turn | VER |
+| Spin | With a midrange: novices about 750 rpm, advanced about 1,100 rpm (Koch 2024, news summary). An old forum figure of 2,300 rpm is a calculation, not a measurement. Experienced player: about 1,300 rpm backhand is very good, 1,400 a stretch goal, forehand 730-790 rpm | UNV, P |
 | Nose | Slightly down for distance; nose up stalls and fades early. A coach calls +1° to −6° a solid range; consistency matters more than extreme nose-down | UNV, P |
 | Launch, hyzer | No measured range found | Gap |
 | Wobble | Under 3° great, 5° bad, 10° really bad | P, agrees with a forum post |

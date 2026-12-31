@@ -46,7 +46,7 @@ No code, algorithm, scraped throws or simulator output from TechDisc is used her
 | Kamaruddin 2011, wind tunnel, VER | Wraith trim 4°, Flick (12/3/1/5) trim 1°, lift and drag values | No open licence: we cite numbers, never copy the document |
 | PDGA approval, VER | Destroyer dimensions and weight | No aerodynamics |
 | Hummel 2003, VER | Damping structure | Frisbee. Its text and code disagree on spin decay (about 10 s vs 69 s at 60 mph) |
-| Koch 2024, via a news summary, UNV | Advanced players about 57 mph, 1,100 rpm | Paper itself not opened |
+| Koch 2024, via a news summary, UNV | Advanced players about 57 mph, 1,100 rpm, with a midrange (Buzzz) | Paper itself not opened |
 
 ### What fit, what did not, what changes
 | Finding | Course change |

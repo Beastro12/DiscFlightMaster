@@ -119,7 +119,7 @@ for (const [cl, cd] of [[1, 1], [1.1, 1], [1.15, 1], [1.2, 1], [1.1, 0.9], [1.13
   console.log(`lift ${cl} drag ${cd}: ${line(cl, cd)}`);
 
 // Which roll from spin do the three throws allow? Same covariance for every value, so that the chi2 values compare.
-// A Frisbee in a wind tunnel has about +0.002 to +0.01, see "Roll from spin" in docs/CALCULATIONS.md.
+// Not known for any golf disc, see "Roll from spin" in docs/CALCULATIONS.md.
 console.log("\nroll from spin: chi2 with the best lift and drag, table trusted to 10 %");
 for (const roll of [-0.01, -0.0075, -0.005, -0.0025, 0, 0.0025, 0.005, 0.0075]) {
   let best = { chi: Number.POSITIVE_INFINITY, cl: 0, cd: 0 };

@@ -195,7 +195,10 @@ export function wobbleReading(deg: number): string {
   return "Really bad";
 }
 
-/** Backhand and forehand spin are judged separately. From the owner's numbers and coach (P) and Koch 2024 (UNV). */
+/**
+ * Backhand and forehand spin are judged separately. From the owner's numbers and coach (P) and Immonen 2016 (golf disc,
+ * VER). The beginner end is from Koch 2024, thrown with a midrange (UNV).
+ */
 export function spinReading(rpm: number, type: ThrowInput["throwType"]): string {
   if (type === "forehand")
     return rpm < 700 ? "Low for a forehand" : rpm < 1000 ? "Typical forehand" : "High for a forehand";

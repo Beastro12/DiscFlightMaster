@@ -78,6 +78,7 @@ export function Sources() {
             <tr>
               <th scope="col">What</th>
               <th scope="col">Value</th>
+              <th scope="col">Golf disc</th>
               <th scope="col">How sure</th>
               <th scope="col">Source</th>
             </tr>
@@ -87,6 +88,7 @@ export function Sources() {
               <tr key={key}>
                 <th scope="row">{VALUES[key]?.[0] ?? key}</th>
                 <td>{VALUES[key]?.[1](destroyer) ?? ""}</td>
+                <td>{s.on.join(", ") || "None"}</td>
                 <td>
                   <span class={`sure ${s.tag}`}>{TAGS[s.tag]}</span>
                 </td>
@@ -109,20 +111,19 @@ export function Sources() {
           says about {per(secondHand)}. That report is not confirmed.
         </li>
         <li>
-          <b>Skip.</b> We found no measurements of how discs bounce on grass. The collision is calculated, but
-          bounce and friction of the grass are assumptions. How easily it rolls comes from footballs on real
-          pitches.
+          <b>Skip.</b> We found no measurements of golf discs on grass. The collision is calculated, but
+          bounce and friction are assumptions, and how easily it rolls comes from footballs. Trust the landing
+          point, not the metres after it.
         </li>
         <li>
-          <b>Spin.</b> Wind tunnel tests on Frisbees found that spin hardly changes lift and drag, so it adds
-          little distance here. A spinning disc also gets a side force and a rolling push from the air. They
-          are left out and may move the landing by 20 m. The rolling push was measured on a Frisbee, but with
-          that value three measured driver throws fit much worse. We found no published value for a driver.
+          <b>Spin.</b> We found no measurement of lift, drag or side force on a spinning golf driver. The
+          tables of this disc were calculated without spin, and we assume spin does not change them. Spin also
+          causes a side force and a rolling push. Both are left out and may move the landing by 20 m.
         </li>
         <li>
-          <b>Wobble.</b> Its rhythm fits a filmed throw, and it settles within a second, as it does on a
-          Frisbee with sensors. So a bad wobble costs the model fade but hardly any distance. Players see it
-          as really bad, and we have not found out why, so do not trust the distance here.
+          <b>Wobble.</b> Its rhythm fits a filmed drive. How fast it settles is calculated and was never
+          measured on a golf disc. In the model a bad wobble costs fade but hardly any distance. Players see
+          it as really bad, and we have not found out why, so do not trust the distance here.
         </li>
         <li>
           <b>Wind</b> follows the standard profile over short grass. The speed you enter is the wind at 2 m.

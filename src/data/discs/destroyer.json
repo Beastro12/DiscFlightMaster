@@ -23,43 +23,53 @@
   "sources": {
     "flightNumbers": {
       "tag": "P",
+      "on": ["Destroyer"],
       "text": "Chosen as the target disc"
     },
     "massKg": {
       "tag": "VER",
+      "on": ["Destroyer"],
       "text": "PDGA approved disc listing, Destroyer, approved 26 Jun 2007: maximum 175.1 g"
     },
     "diameterM": {
       "tag": "VER",
+      "on": ["Destroyer"],
       "text": "PDGA approved disc listing, Destroyer, approved 26 Jun 2007: 21.1 cm"
     },
     "heightM": {
       "tag": "VER",
+      "on": ["Destroyer"],
       "text": "PDGA approved disc listing, Destroyer, approved 26 Jun 2007: 1.4 cm"
     },
     "inertiaPerMass": {
       "tag": "INF",
+      "on": ["Wraith"],
       "text": "Wraith value. Own estimate from PDGA geometry (axial 7.0-8.1e-3, transverse 3.5-4.0e-3 m2) brackets it"
     },
     "aero": {
       "tag": "VER",
-      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0)"
+      "on": ["Wraith"],
+      "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). Calculated for a disc that does not spin. What spin changes on a golf driver is not known"
     },
     "adjust": {
       "tag": "INF",
+      "on": ["Wraith", "Flick"],
       "text": "Lift fitted to three measured Wraith throws: 1.13 +- 0.07 (scripts/tune_wraith.ts); drag came out unchanged. Moment shift: as stable as the most stable driver in the wind tunnel (Flick) allows, chosen on player reviews, not on Destroyer measurements. See docs/PHYSICS.md"
     },
     "pitchDamping": {
       "tag": "INF",
+      "on": [],
       "text": "Calculated with an unsteady vortex lattice for a thin circular wing at the wobble frequency (scripts/wobble_damping.py). Not measured on a golf disc."
     },
     "spinDecay": {
       "tag": "INF",
-      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad."
+      "on": [],
+      "text": "Own skin-friction estimate at 22 m/s, range -1.1e-5 to -2.8e-5 s/rad. Checked on nine throws of another golf driver (Surf, 160 g, with a 15 g sensor; Lee 2018): it lost 2.8 % per second, the model 2.2 %"
     },
     "spinRoll": {
       "tag": "UNV",
-      "text": "Not known for a driver, set to 0. A Frisbee in a wind tunnel has it (Potts and Crowther, printed in Hummel 2003), but that value does not fit three measured driver throws, see docs/CALCULATIONS.md"
+      "on": [],
+      "text": "Not known for any golf disc, set to 0. See \"Roll from spin\" in docs/CALCULATIONS.md"
     }
   }
 }
