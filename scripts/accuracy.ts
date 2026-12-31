@@ -34,7 +34,8 @@ const DISC: Unknown[] = [
   { name: "turn and fade, level", sigma: 0.005, shift: (d) => ({ disc: bend("CM", d, 0) }) },
   // between drivers: 0.006 per degree for the Wraith, 0.008 for the Flick
   { name: "turn and fade, growth with angle", sigma: 0.25, shift: (d) => ({ disc: bend("CM", 0, d) }) },
-  { name: "roll from spin", sigma: 0.0007, shift: (d) => ({ disc: { ...destroyer, spinRoll: d } }) },
+  // own airflow calculation: from 0.0027 at 0° to −0.0004 at 10° nose up. As one number for a drive about 0.002
+  { name: "roll from spin", sigma: 0.002, shift: (d) => ({ disc: { ...destroyer, spinRoll: d } }) },
   {
     name: "damping of the tilt",
     sigma: 0.3,

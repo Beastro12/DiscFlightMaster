@@ -50,7 +50,30 @@ A finer mesh did not close the gap. So nothing from this calculation is used, an
 
 The growth agrees, the level does not (INF). It may be good for the difference between two shapes. That needs its own test first, see `docs/ACCURACY.md`. Still nothing from it is used.
 
-First run with a spinning disc, 5° nose up, rim speed 0.45 of the flight speed: lift 0.286 (still 0.280), drag 0.066 (0.063), moment 0.009 (0.010), side force 0.001, roll −0.0003 (INF).
+### Forces from spin, calculated (31 Dec 2026)
+The same Wraith shape, spinning. Change against the still disc (INF). Roll in the units of `spinRoll`: positive pushes the nose **down**.
+
+| Nose up | Rim speed / flight speed | Lift | Drag | Moment | Roll |
+|---|---|---|---|---|---|
+| 0° | 0.45 | +0.002 | +0.001 | −0.0007 | **+0.0027** |
+| 5° | 0.45 | +0.006 | +0.003 | −0.0014 | +0.0007 |
+| 10° | 0.45 | +0.005 | +0.003 | −0.0013 | −0.0004 |
+| 5° | 0.80 | +0.010 | +0.005 | −0.0027 | +0.0009 |
+
+The runs were not fully settled: lift still moved by 0.002 to 0.003 in the last steps, so the changes in lift are good to about half their size. Roll was steady to about 5 %.
+
+Spin loss from the same runs: −1.5e-5 to −1.6e-5 s/rad at 26.9 m/s. The model uses −1.9e-5, estimated another way at 22 m/s. They agree within the stated range.
+
+Flown in a copy of the engine, forecast written first: 3 to 7 m longer at 97 km/h. Result: **13 m longer**, 9 m of it from the roll. The forecast was too low.
+
+| Test, rule set before | Without | With | Speaks |
+|---|---|---|---|
+| Three measured Wraith throws, chi² must drop clearly | 10.5 | 11.2 (roll alone 12.6) | against |
+| Laser-measured hyzer throws, 122-125 m, no wind | 110 m | 119 m | for |
+| The same, 4 m/s headwind | 94 m | 115 m | for |
+| 70 mph flat should fade back | 16 m right | 31 m right, 34 m shorter | against |
+
+**Verdict: open. Not used.** The first test failed by the rule. The sign is the one measured on a Frisbee and the opposite of what the Wraith throws prefer. An earlier version of `docs/ACCURACY.md` called this roll "probably not what the model lacks" after one run at 5°, where it is smallest. That was too early.
 
 ## A Frisbee is not a driver (P, 31 Dec 2026)
 Frisbees, Ultimate and disc golf are very different things, and nothing that is only close to disc golf belongs in the source data (P). The numbers agree: a Frisbee is 27 cm wide with a deep, blunt rim and flies at about 14 m/s; a driver is 21 cm with a sharp wing and flies at about 27 m/s. The front is pushed up from 9° on a Frisbee (VER, Hummel 2003) and from about 4° on a driver (VER, Kamaruddin 2018).

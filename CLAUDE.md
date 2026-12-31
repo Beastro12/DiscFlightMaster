@@ -49,3 +49,5 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 | Flight looked like slow motion with a correct clock: disc drawn up to 9 times too big, camera 10 m up, empty field | Measure what the eye sees, see "How fast it looks" in `docs/PLAN.md`. Never speed up the clock |
 | Camera kept low to look fast, so it flew under the disc for 85 % of the flight | When one goal of the picture is tuned, check the others: is the disc seen as a player wants to see it? |
 | A new input (aim) sent discs through trees that no throw had reached before | A new range for an input means checking everything that assumed the old one |
+| The same new input broke the fit script, which then printed only NaN. `scripts/` was not in the type check. It is now | Every folder with code belongs in the checks. After a new input, run every script once |
+| "Roll from spin is not the cause", written after one of four calculations, at the angle where it is smallest | Wait for the whole range before writing a verdict |

@@ -31,6 +31,7 @@ function land(d: Disc, p: PublishedThrow, s: Shift, wind: number, windTurn: numb
       speedMs: p.speedMs + s.speed,
       spinRpm: (p.spinRadS * 60) / (2 * Math.PI),
       launchDeg: p.launchDeg + s.launch,
+      aimDeg: 0,
       noseDeg: p.noseDeg + s.nose,
       hyzerDeg: p.hyzerDeg + s.hyzer,
       wobbleDeg: 0,
