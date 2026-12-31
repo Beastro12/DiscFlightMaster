@@ -1,0 +1,40 @@
+# How to work on this project
+
+Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data in `src/data`, views in `src/render2d`, `src/render3d`, `src/ui`. Read `docs/CALCULATIONS.md` before touching anything that affects a flight.
+
+## Before starting on any subject
+1. **Research it.** What do players, makers and studies already know? What values are normal, good, bad, impossible?
+2. **Write down what the result should look like** before calculating: sign, size, and what happens at the extremes.
+3. **Say what would prove it wrong.** Then look for that first.
+
+## Every number
+- Measured, else calculated with a method checked on a known answer, else openly unknown with its effect on the flight. Never picked because it looks right.
+- Zero is also a value. "Left out" needs a size estimate before it counts as harmless.
+- One target cannot fix several unknowns. Check a tuning at 45, 60 and 70+ mph, with wind, spin and nose changes, not at one point.
+- Tag claims: VER checked at the source, INF calculated or concluded, UNV second-hand, P project owner.
+
+## Before showing anything
+- Run `node scripts/run.mjs scripts/reality.ts`: the model against known disc behaviour. A mismatch is reported first, not buried.
+- Ask: would a player who has thrown 10,000 discs laugh at this? Check slider ranges, defaults, words and pictures with that eye.
+- Look at the real thing: watch the animation as a user does, not only still frames or passing tests.
+- Passing tests show that the code does what was written, not that it is right.
+
+## When the owner corrects something
+- The remark is one case of a wider fault. Name the fault, search everywhere for the same one, fix all of them, add a check.
+- Field experience outranks the model. If they disagree, find out why. Do not bend a number to agree, and do not wave the experience away.
+
+## Mechanics
+- `npm run check` and `npm run e2e` must pass **before** a push; chain them so that a failure stops the push.
+- Order of work: settle the flight variables first, then the animation.
+- Do not use the TechDisc service, its data or its simulator. See `docs/PLAN.md`.
+- Commits and docs are public: no personal details.
+
+## Mistakes already made here
+| Mistake | Lesson |
+|---|---|
+| Wobble slider to 25° when 10° is already terrible | Look up realistic ranges first |
+| Disc tuned to one distance, turned over at 70 mph | Check known behaviour over the whole range |
+| Spin side forces set to 0 and called small | Estimate the effect on the landing, not the size of the number |
+| Damping guessed, then guessed again | Calculate, and check the method on a known answer |
+| Disc drawn like a flat token on a rail | Judge the motion, not the feature list |
+| Pushed with a failing test | Let the check gate the push |

@@ -58,3 +58,10 @@ So the model is probably not stable enough at high speed. The next tuning has to
 | Nose | Slightly down for distance; nose up stalls and fades early. No measured pro range found | UNV |
 | Launch, hyzer | No measured range found | Gap |
 | Wobble | Under 3° great, 5° bad, 10° really bad | P, agrees with a forum post |
+
+## Reality check
+`node scripts/run.mjs scripts/reality.ts` compares the model with known disc behaviour. On 31 Dec 2026 it found five mismatches:
+- 70 mph and 75 mph flat, distance falling above 70 mph, and a 10 mph headwind: **one cause, too little stability at high airspeed**.
+- 10° wobble costs no distance: cause still open.
+
+Hypothesis for the next tuning (INF, not in use): shift +0.015 with 10 % less drag gives 348 ft at 60 mph, 399 at 65 and 464 at 70 mph with 38 ft of turn and a finish 12 ft left. It still turns over at 75 mph. It waits for the spin forces, because they change stability too.
