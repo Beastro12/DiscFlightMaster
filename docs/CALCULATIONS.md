@@ -66,17 +66,27 @@ So the model is probably not stable enough at high speed. The next tuning has to
 
 Hypothesis for the next tuning (INF, not in use): shift +0.015 with 10 % less drag gives 348 ft at 60 mph, 399 at 65 and 464 at 70 mph with 38 ft of turn and a finish 12 ft left. It still turns over at 75 mph. It waits for the spin forces, because they change stability too.
 
-Check against an experienced player's own release averages (P, INF): with launch 6-12° and hyzer 0-10° the model carries 105-134 m where the player reports 101-130 m. The reported session distances come from a simulator, so this is a plausibility check, not proof, and they are not used for tuning.
+## First measured distances (P, corrected 31 Dec 2026)
+An earlier version of this section used 125-130 m as range-finder data. That was wrong: those figures were eyeballed or best throws. The measured data is:
 
-## First measured distances (P, 31 Dec 2026)
-An experienced player measured controlled backhand drives with a **range finder**: 125-130 m at 103-105 km/h, about 1,300 rpm, nose −1 to −3°, wobble 2-5°. Not recorded: disc, launch, hyzer, wind, side offset.
+**Four Destroyers of three stabilities, hyzer, into a headwind of unknown speed: 122-125 m by laser range finder.** Release values were not recorded for these throws. The same player's sensor averages from another day: about 99 km/h, 1,300 rpm, nose 0°, launch 9°, hyzer 6-15°, wobble 4.6°.
 
-Model over those releases, with launch 6-12° and hyzer 0-10° filled in (INF), distance to where the disc rests:
-
-| Settings | Median | 10 to 90 % |
+Model with those releases, distance to rest (INF):
+| Headwind | Median | 10 to 90 % |
 |---|---|---|
-| In use | 129 m | 115-142 m |
-| Shift 0.015, drag ×0.9 | 128 m | 117-141 m |
-| Shift 0.018, drag ×0.8, lift ×0.95 | 126 m | 118-133 m |
+| 0 m/s | 110 m | 101-118 m |
+| 2 m/s | 105 m | 92-118 m |
+| 4 m/s | 94 m | 77-116 m |
 
-The distance agrees, for all three. So it supports lift and drag together, but **cannot tell which stability is right**: the three differ in where they land sideways (middle value 3, 17 and 25 m left). Side offset with a known disc, launch and hyzer is what decides.
+**The model is short by roughly 10 %.** The three published Wraith throws are also 10-13 % short. Two independent measured sets with the same error point at lift or drag, not at stability.
+
+Tested so far (INF):
+| Idea | Wraith throws | Hyzer, 0-2 m/s | Verdict |
+|---|---|---|---|
+| Lift from the wind tunnel instead of CFD | −10 to −13 % | 113-114 m | Does not explain it |
+| Lift and drag from the wind tunnel | −13 to −16 % | 101-106 m | Worse |
+| 12 % less drag | −3 to −9 % | 113-118 m | Helps both, but no reason known: the wind tunnel shows more drag, not less |
+
+Next: the CFD with a spinning disc shows whether spin changes lift or drag. Nothing is retuned before that.
+
+Direction checks that hold: +1.9 m per km/h near 90 km/h, longer with nose down than nose level, shorter with nose up and wobble.
