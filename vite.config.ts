@@ -4,7 +4,18 @@ import { defineConfig } from "vitest/config";
 // `base: "./"` keeps asset links relative, so the build works on GitHub Pages under any repo name.
 export default defineConfig(({ mode }) => ({
   base: "./",
-  plugins: mode === "single" ? [viteSingleFile()] : [],
+  // The single file stands alone: no links to the icon and manifest beside it.
+  plugins:
+    mode === "single"
+      ? [
+          {
+            name: "no-side-files",
+            transformIndexHtml: (html: string) =>
+              html.replace(/^.*<link rel="(manifest|apple-touch-icon)".*\n/gm, ""),
+          },
+          viteSingleFile(),
+        ]
+      : [],
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   build: {
     outDir: mode === "single" ? "dist-single" : "dist",

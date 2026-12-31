@@ -317,3 +317,17 @@ test("four cameras to choose from, the flight camera first", async ({ page }) =>
     await expect(buttons.filter({ hasText: name })).toHaveAttribute("aria-pressed", "true");
   }
 });
+
+test("can be saved to a phone's home screen", async ({ page, request }) => {
+  const href = async (rel: string) =>
+    page.locator(`link[rel="${rel}"]`).evaluate((l: HTMLLinkElement) => l.href);
+  const manifestUrl = await href("manifest");
+  const manifest = await (await request.get(manifestUrl)).json();
+  expect(manifest.display).toBe("standalone");
+  expect(new URL(manifest.start_url, manifestUrl).pathname).toBe(new URL(page.url()).pathname);
+  const icons = manifest.icons.map((i: { src: string }) => new URL(i.src, manifestUrl).href);
+  for (const url of [await href("apple-touch-icon"), ...icons]) {
+    const picture = await request.get(url);
+    expect(picture.headers()["content-type"], url).toBe("image/png");
+  }
+});

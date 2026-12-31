@@ -39,7 +39,7 @@ npm run dev
 `npm run check` runs types, lint, unit tests and the build. `npm run e2e` drives the built app in Chromium (first time: `npx playwright install chromium`).
 
 ## Add a disc
-Add a JSON file in `src/data/discs/`, with a source for every number, and list it in `src/data/discs/index.ts`.
+Add a JSON file in `src/data/discs/`, with a source for every number and the golf disc it comes from, and list it in `src/data/discs/index.ts`.
 
 ## Documents
 [Plan](docs/PLAN.md) · [Physics](docs/PHYSICS.md) · [Data catalogue](docs/DATA_CATALOGUE.md) · [Third-party data](NOTICE.md)
