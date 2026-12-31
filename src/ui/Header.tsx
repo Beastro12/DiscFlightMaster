@@ -22,8 +22,8 @@ export function Header() {
     <header class="top">
       <h1>
         <svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true">
-          <ellipse cx="17" cy="10" rx="16" ry="7.5" transform="rotate(-12 17 10)" fill="var(--disc)" />
-          <ellipse cx="17" cy="9" rx="9.5" ry="3.8" transform="rotate(-12 17 9)" fill="var(--sign)" />
+          <ellipse cx="17" cy="10" rx="16" ry="7" transform="rotate(-12 17 10)" fill="#d99a0b" />
+          <ellipse cx="17" cy="9" rx="12" ry="4.6" transform="rotate(-12 17 9)" fill="#ffe58a" />
         </svg>
         DiscFlightMaster
       </h1>
