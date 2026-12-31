@@ -145,15 +145,29 @@ export interface Scale {
 }
 export const toPx = (s: Scale, x: number, v: number): Pt => [s.ox + x * s.sx, s.oy - v * s.sv];
 
-const MIN_RANGE_M = 10;
+/**
+ * The pictures cover 100, 150, 200 m and so on. A picture that zooms to fit every flight draws them all equally
+ * long. With steps, a longer throw is a longer line, and the scale only jumps when a flight leaves the picture.
+ */
+const RANGE_M = 50;
+const HEIGHTS_M = [10, 15, 20, 30, 45, 60, 90, 130];
+/** next whole multiple of `by`, at least `least` */
+const upTo = (v: number, by: number, least = 0) => Math.max(least, Math.ceil(v / by - 1e-9) * by);
+const rangeOf = (e: Extent) => ({
+  behind: upTo(-e.x0, RANGE_M / 2),
+  ahead: upTo(e.x1, RANGE_M, 2 * RANGE_M),
+});
 
-/** A true map: one scale for both directions, everything inside, left side of the thrower up. */
+/** A true map: one scale for both directions, the tee line across the middle, left side of the thrower up. */
 export function mapScale(e: Extent, box: Box, pad: { x0: number; x1: number; y: number }): Scale {
   const w = Math.max(1, box.right - box.left - pad.x0 - pad.x1);
   const h = Math.max(1, box.bottom - box.top - 2 * pad.y);
-  const s = Math.min(w / Math.max(MIN_RANGE_M, e.x1 - e.x0), h / Math.max(1, e.y1 - e.y0));
-  const middle = (e.y0 + e.y1) / 2;
-  return { ox: box.left + pad.x0 - e.x0 * s, oy: (box.top + box.bottom) / 2 + middle * s, sx: s, sv: s };
+  const aside = Math.max(e.y1, -e.y0);
+  let { behind, ahead } = rangeOf(e);
+  // far to the side of a wide, low picture needs a longer range too
+  while ((aside * w) / (behind + ahead) > h / 2) ahead += RANGE_M;
+  const s = w / (behind + ahead);
+  return { ox: box.left + pad.x0 + behind * s, oy: (box.top + box.bottom) / 2, sx: s, sv: s };
 }
 
 const MAX_STRETCH = 5;
@@ -169,12 +183,13 @@ export function sideScale(
 ): Scale & { stretch: number } {
   const w = Math.max(1, box.right - box.left - pad.x0 - pad.x1);
   const h = Math.max(1, box.bottom - box.top - pad.top);
-  const z = Math.max(1, e.z1);
-  const s = Math.min(w / Math.max(MIN_RANGE_M, e.x1 - e.x0), h / z);
+  const z = HEIGHTS_M.find((m) => m >= e.z1) ?? e.z1;
+  const { behind, ahead } = rangeOf(e);
+  const s = Math.min(w / (behind + ahead), h / z);
   const fits = Math.floor(h / (z * s) + 1e-9);
   const wanted = Math.ceil((0.5 * h) / (z * s) - 1e-9);
   const stretch = Math.max(1, Math.min(wanted, fits, MAX_STRETCH));
-  return { ox: box.left + pad.x0 - e.x0 * s, oy: box.bottom, sx: s, sv: s * stretch, stretch };
+  return { ox: box.left + pad.x0 + behind * s, oy: box.bottom, sx: s, sv: s * stretch, stretch };
 }
 
 // --- label placement ---

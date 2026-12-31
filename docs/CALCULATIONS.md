@@ -19,7 +19,7 @@ The rule for every number that affects a flight:
 | **Rolling moment from spin** | 0 | **Unknown, large effect** | Same |
 | **Side force from spin** | 0 | **Unknown, large effect** | Same |
 | Wobble damping | −0.21 | Calculated, solver checked | Compare with CFD of a rocking disc if feasible |
-| Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 12°. Open question: 10° should hurt more than it does now, see below |
+| Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 10°, up to 12° can be typed. Open question: 10° should hurt more than it does now, see below |
 | Spin loss | −1.9e-5 s/rad | Calculated by hand | Digitise the published plot of a real driver |
 | Wind with height | Standard profile over short grass | Calculated | Done |
 | Landing, skip, roll | Rigid-body collision | Calculated | Done |

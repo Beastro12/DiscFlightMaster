@@ -183,13 +183,69 @@ test("numbers with a thousands separator are read, others are refused in words",
 test("a first visit shows a realistic throw, and forehand changes the spin", async ({ browser, baseURL }) => {
   const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await page.goto(baseURL!);
-  await expect(number(page, "Speed")).toHaveValue("100");
-  await expect(number(page, "Spin")).toHaveValue("1300");
+  await expect(number(page, "Speed")).toHaveValue("97");
+  await expect(number(page, "Spin")).toHaveValue("1270");
   await page.getByRole("button", { name: "Forehand" }).click();
   await expect(number(page, "Spin")).toHaveValue("750");
   await page.getByRole("button", { name: "Free" }).click();
   await page.locator(".field3d canvas").focus();
   await page.keyboard.press("ArrowLeft");
   await expect(clock(page)).toHaveAttribute("aria-valuetext", /0\.0 seconds/);
+  await page.context().close();
+});
+
+/** Width on the map of the active flight, in pixels. */
+const drawn = (page: Page) =>
+  page
+    .locator('svg[aria-label^="Flight path from above"] .trace .ahead')
+    .first()
+    .evaluate((p: SVGPathElement) => p.getBBox().width);
+const ghosts = (page: Page) => page.locator(".maps .ghost");
+
+test("a change shows the starting flight, the difference and a way back", async ({ page }) => {
+  await expect(ghosts(page)).toHaveCount(0);
+  const reset = page.getByRole("button", { name: "Reset", exact: true });
+  await expect(reset).toBeDisabled();
+  await set(page, "Speed", "110");
+  await set(page, "Nose", "3");
+  await set(page, "Wind speed", "10");
+  await expect(ghosts(page)).toHaveCount(2);
+  await expect(page.locator(".change p")).toHaveText(/^[+\u2212]\d+\sm, \d+\sm further (left|right)/);
+  // one value back, then all of them, also after a reload
+  await page.getByRole("button", { name: "Reset nose to 0 °" }).click();
+  await expect(number(page, "Nose")).toHaveValue("0");
+  await page.reload();
+  await reset.click();
+  await expect(number(page, "Speed")).toHaveValue("96.6");
+  await expect(number(page, "Wind speed")).toHaveValue("0");
+  await expect(ghosts(page)).toHaveCount(0);
+  await expect(carry(page)).toContainText("107 m");
+});
+
+test("a faster throw is drawn longer, not zoomed to the same size", async ({ page }) => {
+  await set(page, "Speed", "80");
+  const slow = await drawn(page);
+  await set(page, "Speed", "100");
+  expect((await drawn(page)) / slow).toBeGreaterThan(1.35);
+});
+
+test("a value outside the slider can still be typed", async ({ page }) => {
+  await set(page, "Speed", "99.4");
+  await expect(number(page, "Speed")).toHaveValue("99.4");
+  await set(page, "Wobble", "11");
+  await expect(number(page, "Wobble")).toHaveValue("11");
+});
+
+test("letting go of a slider throws again", async ({ browser, baseURL }) => {
+  const page = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
+  await page.goto(baseURL!);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await clock(page).press("End");
+  const slider = page.getByRole("slider", { name: "Speed", exact: true });
+  await slider.focus();
+  await slider.press("ArrowRight");
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect.poll(async () => Number(await clock(page).inputValue())).toBeLessThan(3);
+  await expect(number(page, "Speed")).toHaveValue("98");
   await page.context().close();
 });

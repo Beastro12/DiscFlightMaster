@@ -1,11 +1,12 @@
 import { DISCS } from "../data/discs";
 import type { FlightSummary } from "../physics";
+import { difference } from "../state/difference";
 import { activeRun, runs, units } from "../state/store";
 import { show, showSide } from "../state/units";
 
 /** Results of the selected throw as a tee sign, then every throw side by side. */
 export function Results() {
-  const { entry, flight, style } = activeRun.value;
+  const { entry, flight, start, style } = activeRun.value;
   const s = flight.summary;
   const u = units.value;
   const rows: [string, (s: FlightSummary) => string][] = [
@@ -27,6 +28,7 @@ export function Results() {
           {show("distance", u, s.carryM)}
           <small>carry to first ground contact</small>
         </p>
+        {start && <p class="versus">{difference(start.summary, s, u)}</p>}
         {!flight.landed && (
           <p class="warn">Still in the air after 30 seconds, so these numbers stop there.</p>
         )}

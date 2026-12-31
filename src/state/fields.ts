@@ -1,7 +1,7 @@
 import type { AirInput, ThrowInput } from "../physics";
 import type { Kind } from "./units";
 
-/** Allowed range of every number a user can set. SI units. Used by the controls, the URL reader and storage. */
+/** Every number a user can set. SI units. `min` and `max` are what is allowed: controls, links and storage use them. */
 export interface Field {
   key: string;
   label: string;
@@ -9,11 +9,20 @@ export interface Field {
   kind: Kind;
   min: number;
   max: number;
+  /** What the slider covers: throws that players really make. Anything else that is allowed can be typed. */
+  slide: readonly [number, number];
   /** slider step in the shown unit */
   step: number;
   digits: number;
 }
 
+const KMH = 1 / 3.6;
+
+/**
+ * Slider ends. Speed: the fastest throw reported is 144 km/h (UNV). Spin: forehands from about 500 rpm, hard throwers
+ * report up to 2,000 (UNV). Launch, nose and hyzer: about three times the spread of an experienced player's drives
+ * (P), plus room for spike hyzers and anhyzers. Wobble: 10 degrees is really bad and more is not seen (P).
+ */
 export const THROW_FIELDS = [
   {
     key: "speedMs",
@@ -22,8 +31,9 @@ export const THROW_FIELDS = [
     kind: "speed",
     min: 5,
     max: 42,
+    slide: [50 * KMH, 145 * KMH],
     step: 1,
-    digits: 0,
+    digits: 1,
   },
   {
     key: "spinRpm",
@@ -32,6 +42,7 @@ export const THROW_FIELDS = [
     kind: "spin",
     min: 100,
     max: 2500,
+    slide: [400, 2000],
     step: 10,
     digits: 0,
   },
@@ -42,6 +53,7 @@ export const THROW_FIELDS = [
     kind: "angle",
     min: -10,
     max: 45,
+    slide: [-5, 25],
     step: 0.5,
     digits: 1,
   },
@@ -52,6 +64,7 @@ export const THROW_FIELDS = [
     kind: "angle",
     min: -15,
     max: 20,
+    slide: [-8, 10],
     step: 0.5,
     digits: 1,
   },
@@ -62,8 +75,9 @@ export const THROW_FIELDS = [
     kind: "angle",
     min: -60,
     max: 80,
+    slide: [-30, 50],
     step: 1,
-    digits: 0,
+    digits: 1,
   },
   {
     key: "wobbleDeg",
@@ -72,6 +86,7 @@ export const THROW_FIELDS = [
     kind: "angle",
     min: 0,
     max: 12,
+    slide: [0, 10],
     step: 0.1,
     digits: 1,
   },
@@ -82,6 +97,7 @@ export const THROW_FIELDS = [
     kind: "height",
     min: 0.2,
     max: 3,
+    slide: [0.5, 2],
     step: 0.1,
     digits: 1,
   },
@@ -95,8 +111,9 @@ export const AIR_FIELDS = [
     kind: "speed",
     min: 0,
     max: 20,
+    slide: [0, 50 * KMH],
     step: 1,
-    digits: 0,
+    digits: 1,
   },
   {
     key: "windFromDeg",
@@ -105,6 +122,7 @@ export const AIR_FIELDS = [
     kind: "angle",
     min: 0,
     max: 359,
+    slide: [0, 355],
     step: 5,
     digits: 0,
   },
@@ -115,6 +133,7 @@ export const AIR_FIELDS = [
     kind: "height",
     min: -400,
     max: 4500,
+    slide: [0, 3000],
     step: 50,
     digits: 0,
   },
@@ -125,6 +144,7 @@ export const AIR_FIELDS = [
     kind: "temperature",
     min: -30,
     max: 50,
+    slide: [-10, 40],
     step: 1,
     digits: 0,
   },
@@ -147,16 +167,18 @@ export const DEFAULT_THROW: ThrowInput = {
   hand: "right",
   heightM: 1,
 };
-/** What a visitor sees first: a typical good drive of an experienced player, rounded sensor averages (P). */
+/** Standard throw, what a visitor sees first: rounded medians of 129 backhand drives of an experienced player (P). */
 export const STARTER_THROW: ThrowInput = {
   ...DEFAULT_THROW,
-  speedMs: 100 / 3.6,
-  spinRpm: 1300,
-  hyzerDeg: 10,
+  speedMs: 97 * KMH,
+  spinRpm: 1270,
+  launchDeg: 5.5,
+  noseDeg: 0.5,
+  hyzerDeg: 8.5,
   wobbleDeg: 4.5,
 };
 /** Forehands spin much slower: 730-790 rpm measured for the same player (P). */
-export const TYPICAL_SPIN = { backhand: 1300, forehand: 750 } as const;
+export const TYPICAL_SPIN = { backhand: 1270, forehand: 750 } as const;
 
 export const DEFAULT_AIR: AirInput = { windMs: 0, windFromDeg: 0, elevationM: 0, temperatureC: 15 };
 

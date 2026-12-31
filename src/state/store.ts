@@ -1,7 +1,15 @@
 import { batch, computed, effect, signal } from "@preact/signals";
 import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
 import { type AirInput, type Flight, simulate, type ThrowInput } from "../physics";
-import { type Decoded, decode, encode, MAX_FLIGHTS, type SharedFlight, sanitise } from "./codec";
+import {
+  type Decoded,
+  decode,
+  encode,
+  MAX_FLIGHTS,
+  type Settings,
+  type SharedFlight,
+  sanitise,
+} from "./codec";
 import { DEFAULT_AIR, STARTER_THROW, TYPICAL_SPIN } from "./fields";
 import type { Units } from "./units";
 
@@ -14,12 +22,16 @@ export interface Entry extends SharedFlight {
   /** 0-4, picks colour and line pattern. Stays with the throw when others are removed. */
   slot: number;
   visible: boolean;
+  /** the values it had when it was made, opened or copied. Reset goes back to them. */
+  start: Settings;
 }
 
 /** A throw with its computed flight and its drawing style. This is all the views need. */
 export interface Run {
   entry: Entry;
   flight: Flight;
+  /** the flight with the starting values, or null while nothing has been changed */
+  start: Flight | null;
   style: Style;
 }
 
@@ -56,13 +68,35 @@ export const time = signal(0);
 export const playing = signal(false);
 export const rate = signal(1);
 
+/** true while a slider is held. The 3D view then shows the whole path instead of the part already flown. */
+export const adjusting = signal(false);
+
+const same = <T extends object>(a: T, b: T): boolean =>
+  (Object.keys(a) as (keyof T)[]).every((k) => a[k] === b[k]);
+export const isChanged = ({ throw: t, air, start }: Entry): boolean =>
+  !same(t, start.throw) || !same(air, start.air);
+
 const cache = new WeakMap<Entry, Run>();
+const startFlights = new WeakMap<Settings, Flight>();
+function startFlight({ start, discId }: Entry): Flight {
+  let f = startFlights.get(start);
+  if (!f) {
+    f = simulate(start.throw, DISCS[discId]!, start.air);
+    startFlights.set(start, f);
+  }
+  return f;
+}
 export const runs = computed<Run[]>(() =>
   entries.value.map((entry) => {
     let run = cache.get(entry);
     if (!run) {
       const disc = DISCS[entry.discId]!;
-      run = { entry, flight: simulate(entry.throw, disc, entry.air), style: STYLES[entry.slot]! };
+      run = {
+        entry,
+        flight: simulate(entry.throw, disc, entry.air),
+        start: isChanged(entry) ? startFlight(entry) : null,
+        style: STYLES[entry.slot]!,
+      };
       cache.set(entry, run);
     }
     return run;
@@ -74,18 +108,24 @@ export const visibleRuns = computed(() =>
 export const activeRun = computed(
   () => runs.value.find((r) => r.entry.id === activeId.value) ?? runs.value[0]!,
 );
+/** Every flight a picture has to hold: the shown ones and the one the active throw started as. */
+export const framed = (list: readonly Run[], active: Run): Flight[] => [
+  ...list.map((r) => r.flight),
+  ...(active.start ? [active.start] : []),
+];
 /** end of the longest visible flight, ground time included */
 export const duration = computed(() =>
   Math.max(0.1, ...visibleRuns.value.map((r) => r.flight.samples[r.flight.samples.length - 1]!.t)),
 );
 
 let nextId = 1;
+const copyOf = ({ throw: t, air }: Settings): Settings => ({ throw: { ...t }, air: { ...air } });
 const freeSlot = (list: Entry[]) => STYLES.findIndex((_, i) => !list.some((e) => e.slot === i));
 
 function toEntries(list: SharedFlight[]): Entry[] {
   const out: Entry[] = [];
   for (const f of list.slice(0, MAX_FLIGHTS))
-    out.push({ ...f, id: nextId++, slot: freeSlot(out), visible: true });
+    out.push({ ...f, start: f.start ?? copyOf(f), id: nextId++, slot: freeSlot(out), visible: true });
   return out;
 }
 
@@ -134,8 +174,8 @@ export function addFlight(from?: SharedFlight): boolean {
   const entry: Entry = {
     name: from ? from.name : `Throw ${freeSlot(entries.value) + 1}`,
     discId: base.discId,
-    throw: { ...base.throw },
-    air: { ...base.air },
+    ...copyOf(base),
+    start: copyOf(base),
     id: nextId++,
     slot: freeSlot(entries.value),
     visible: true,
@@ -158,8 +198,32 @@ export function removeFlight(id: number): void {
   });
 }
 
+/** Back to the values this throw started with. */
 export function resetActive(): void {
-  change(activeId.value, (e) => ({ ...e, throw: { ...STARTER_THROW }, air: { ...DEFAULT_AIR } }));
+  change(activeId.value, (e) => ({ ...e, ...copyOf(e.start) }));
+}
+/** The same values as on a first visit. Counts as a change, so a reset still brings the old values back. */
+export function setStandardThrow(): void {
+  change(activeId.value, (e) => ({ ...e, ...copyOf({ throw: STARTER_THROW, air: DEFAULT_AIR }) }));
+}
+
+/** Call while a slider moves. Playing on would hide what the slider does. */
+export function holdForChange(): void {
+  if (adjusting.value) return;
+  batch(() => {
+    adjusting.value = true;
+    playing.value = false;
+  });
+}
+/** Call when a value has been set: throws again, so the change is seen. Not for people who asked for less motion. */
+export function replay(): void {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  batch(() => {
+    adjusting.value = false;
+    if (calm) return;
+    time.value = 0;
+    playing.value = true;
+  });
 }
 
 export function seek(t: number): void {
@@ -176,7 +240,13 @@ export function togglePlay(): void {
 
 const snapshot = () => ({
   units: units.value,
-  flights: entries.value.map(({ name, discId, throw: t, air }) => ({ name, discId, throw: t, air })),
+  flights: entries.value.map(({ name, discId, throw: t, air, start }) => ({
+    name,
+    discId,
+    throw: t,
+    air,
+    start,
+  })),
 });
 export const shareHash = computed(() => encode(snapshot()));
 
@@ -247,7 +317,13 @@ function readStorage(key = STORAGE_KEY): Decoded | null {
     const raw = JSON.parse(text) as { units?: unknown; flights?: unknown };
     if (!Array.isArray(raw.flights) || raw.flights.length === 0) return null;
     const problems: string[] = [];
-    const flights = raw.flights.slice(0, MAX_FLIGHTS).map((f, i) => sanitise(f, i, problems));
+    const flights = raw.flights.slice(0, MAX_FLIGHTS).map((f, i): SharedFlight => {
+      const now = sanitise(f, i, problems);
+      const before = (f as { start?: object } | null)?.start;
+      if (!before) return now;
+      const { throw: t, air } = sanitise({ ...before, discId: now.discId }, i, []);
+      return { ...now, start: { throw: t, air } };
+    });
     return { flights, units: raw.units === "imperial" ? "imperial" : "metric", problems };
   } catch {
     return null;

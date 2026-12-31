@@ -79,6 +79,16 @@
   stroke-width: 2;
   stroke-dasharray: none;
 }
+.ghost {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 5;
+}
+.ghost circle {
+  fill: var(--paper);
+  stroke-dasharray: none;
+}
 .tag circle {
   fill: var(--paper);
   stroke-width: 2;

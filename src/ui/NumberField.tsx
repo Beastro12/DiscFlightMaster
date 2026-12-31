@@ -1,31 +1,34 @@
 import { useId, useRef, useState } from "preact/hooks";
 import { parseNumber } from "../data/validation/csv";
 import { clampTo, type Field } from "../state/fields";
-import { units } from "../state/store";
+import { adjusting, holdForChange, replay, units } from "../state/store";
 import { quantity } from "../state/units";
 
 interface Props {
   field: Field;
   value: number;
+  /** the value this throw started with */
+  start: number;
   onChange: (si: number) => void;
   /** plain-language reading of the value, such as "headwind" */
   reading?: string;
 }
 
 /** Slider and number box for one value. Works in the shown unit, stores SI. */
-export function NumberField({ field, value, onChange, reading }: Props) {
+export function NumberField({ field, value, start, onChange, reading }: Props) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const q = quantity(field.kind, units.value);
   const imperialHeight = field.kind === "height" && units.value === "imperial";
   const step = imperialHeight ? field.step * (field.step >= 10 ? 4 : 2.5) : field.step;
-  const min = Math.ceil(q.toShown(field.min) / step) * step;
-  const max = Math.floor(q.toShown(field.max) / step) * step;
-  const shown = Number(q.toShown(value).toFixed(field.digits)) + 0;
+  const [low, high] = field.slide.map((si) => Math.round(q.toShown(si) / step) * step) as [number, number];
+  const round = (si: number) => Number(q.toShown(si).toFixed(field.digits)) + 0;
+  const shown = round(value);
   const [note, setNote] = useState<string | null>(null);
   // a drag can fire several times per picture; one flight per picture is enough
   const waiting = useRef<{ frame: number; value: number } | null>(null);
   const drag = (si: number) => {
+    holdForChange();
     if (waiting.current) {
       waiting.current.value = si;
       return;
@@ -37,6 +40,7 @@ export function NumberField({ field, value, onChange, reading }: Props) {
     });
     waiting.current = { frame, value: si };
   };
+  const release = () => adjusting.value && replay();
   const commit = (text: string) => {
     setDraft(null);
     if (Number(text) === shown) return; // nothing changed, so keep the exact value behind the rounded one
@@ -47,13 +51,39 @@ export function NumberField({ field, value, onChange, reading }: Props) {
     }
     const si = clampTo(field, q.toSi(n.value));
     const limited = Math.abs(q.toShown(si) - n.value) > 1e-6;
-    setNote(limited ? `Limited to ${Number(q.toShown(si).toFixed(field.digits))} ${q.unit}` : null);
+    setNote(limited ? `Limited to ${round(si)} ${q.unit}` : null);
     onChange(si);
+    replay();
   };
   return (
     <div class="number">
       <span class="what">
-        <label for={id}>{field.label}</label>
+        <span class="name">
+          <label for={id}>{field.label}</label>
+          {value !== start && (
+            <button
+              type="button"
+              class="undo"
+              aria-label={`Reset ${field.label.toLowerCase()} to ${round(start)} ${q.unit}`}
+              title="Back to the starting value"
+              onClick={() => {
+                setNote(null);
+                onChange(start);
+                replay();
+              }}
+            >
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                <path
+                  d="M3 2v4h4M3.4 6A5.5 5.5 0 1 1 2.6 9.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+              </svg>
+              {round(start)}
+            </button>
+          )}
+        </span>
         <span id={`${id}-hint`} class="hint">
           {note ?? reading ?? field.hint}
         </span>
@@ -91,11 +121,14 @@ export function NumberField({ field, value, onChange, reading }: Props) {
         type="range"
         aria-label={field.label}
         aria-valuetext={`${shown} ${q.unit}${reading ? `, ${reading}` : ""}`}
-        min={min}
-        max={max}
+        min={low}
+        max={high}
         step={step}
         value={shown}
         onInput={(e) => drag(clampTo(field, q.toSi(e.currentTarget.valueAsNumber)))}
+        onChange={release}
+        onPointerUp={release}
+        onBlur={release}
       />
     </div>
   );

@@ -10,6 +10,8 @@ const EYE = new Vector3(-24, 0, 7.5);
 /** seconds for a camera move to cover about two thirds of the way */
 const EASE_S = 0.28;
 const MIN_HEIGHT = 0.5;
+/** the tee view widens in steps of this angle */
+const STEP = 4 * DEG;
 /** room for the camera buttons above the highest flight, css pixels */
 const HEADROOM_PX = 68;
 
@@ -100,13 +102,13 @@ export class CameraRig {
   }
   private reanchor = false;
 
-  /** Works out a tee view that holds all the given flights. */
-  fit(runs: readonly Run[]): void {
+  /** Works out a tee view that holds all the given flights. It changes in steps, so small changes keep the picture. */
+  fit(flights: readonly Flight[]): void {
     let left = 0;
     let right = 0;
     let low = Math.atan2(-EYE.z, -EYE.x);
     let high = low;
-    for (const { flight } of runs) {
+    for (const flight of flights) {
       const step = Math.max(1, Math.floor(flight.samples.length / 150));
       for (let i = 0; i < flight.samples.length; i += step) {
         const s = flight.samples[i]!;
@@ -119,7 +121,10 @@ export class CameraRig {
         high = Math.max(high, el);
       }
     }
-    low -= 2 * DEG; // some grass below the tee pad
+    left = Math.ceil(left / STEP) * STEP;
+    right = Math.floor(right / STEP) * STEP;
+    low = Math.floor(low / STEP) * STEP - 2 * DEG; // some grass below the tee pad
+    high = Math.ceil(high / STEP) * STEP;
     high = Math.max(high + ((high - low) * this.headroom) / (1 - this.headroom), high + 3 * DEG, 5 * DEG);
     const wide = 2 * Math.atan(Math.tan(((left - right) / 2) * 1.2 + 2 * DEG) / this.camera.aspect);
     const need = Math.max(high - low, wide) / DEG;

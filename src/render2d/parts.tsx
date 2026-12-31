@@ -96,6 +96,21 @@ export function Path({ trace, active }: { trace: Trace; active: boolean }) {
   );
 }
 
+/** The flight this throw started as: thin and dashed, so a change can be seen against it. */
+export function Ghost({ d, color, at }: { d: string; color: string; at?: Pt }) {
+  return (
+    <g class="ghost" stroke={color}>
+      <path d={d} />
+      {at && <circle cx={at[0].toFixed(1)} cy={at[1].toFixed(1)} r={3.5} />}
+    </g>
+  );
+}
+/** The starting flight of a run up to its landing, as a run of its own so it can be traced like any other. */
+export function ghostOf(run: Run, project: (s: Sample) => Pt): { d: string; at: Pt } | null {
+  if (!run.start) return null;
+  const { air } = traceOf({ ...run, flight: run.start }, project);
+  return { d: air.d, at: air.pts[air.pts.length - 1]! };
+}
 /** The throw's number in a ring of its colour. */
 export function Tag({ run, at }: { run: Run; at: Pt }) {
   return (
@@ -106,8 +121,8 @@ export function Tag({ run, at }: { run: Run; at: Pt }) {
   );
 }
 
-/** Height of the two maps, so they line up side by side. */
-export const mapHeight = (width: number) => Math.round(Math.min(340, Math.max(230, width * 0.56)));
+/** Height of the two maps, so they line up side by side. Holds 45 m to each side when 150 m long. */
+export const mapHeight = (width: number) => Math.round(Math.min(420, Math.max(240, width * 0.66)));
 export const MAP_MARGIN = { left: 36, right: 12, top: 8, bottom: 26 };
 /** Room for the tee mark and for the numbers beside a landing. */
 export const MAP_PAD = { x0: 16, x1: 34 };

@@ -335,6 +335,39 @@ legend {
 .number label {
   font-weight: 600;
 }
+.number .name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+.undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-color: var(--line);
+  border-radius: 13px;
+  background: var(--wash);
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* what the changes did, and the way back */
+.change {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.change p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 600 20px / 1.25 var(--display);
+}
 .number .box {
   display: flex;
   align-items: center;
@@ -465,6 +498,11 @@ input[type="range"] {
   display: block;
   font: 400 15px / 1.4 var(--body);
 }
+.sign .versus {
+  margin-top: 8px;
+  color: var(--disc);
+  font: 600 20px / 1.25 var(--display);
+}
 .sign .est,
 .sign .warn {
   margin-top: 6px;
@@ -508,6 +546,22 @@ input[type="range"] {
   border-bottom: 1px solid var(--line);
 }
 
+@media (min-width: 1001px) {
+  /* the settings scroll on their own, so the flight stays in sight while they change it */
+  .controls {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100vh;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .change {
+    position: sticky;
+    top: -16px;
+    z-index: 2;
+  }
+}
 @media (max-width: 1000px) {
   .sim {
     grid-template-columns: minmax(0, 1fr);

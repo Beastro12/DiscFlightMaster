@@ -14,7 +14,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import type { CameraMode, Run } from "../state/store";
+import { type CameraMode, framed, type Run } from "../state/store";
 import type { Units } from "../state/units";
 import { CameraRig } from "./CameraRig";
 import { DISC_DIAMETER, type DiscGeometry, discGeometry, forgetStamps } from "./disc";
@@ -32,6 +32,8 @@ export interface FieldState {
   time: number;
   /** flight time covered by one picture, for motion blur of the spin. 0 or absent for a sharp still. */
   exposure?: number;
+  /** show the whole path instead of the part already flown */
+  whole?: boolean;
 }
 
 export interface FieldOptions {
@@ -89,7 +91,7 @@ export class FieldScene {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
     this.rig.setSize(this.width, this.height);
-    if (this.shown) this.rig.fit(this.shown.runs);
+    if (this.shown) this.rig.fit(framed(this.shown.runs, this.shown.active));
   }
 
   nudge(around: number, up: number, zoom: number): void {
@@ -115,7 +117,7 @@ export class FieldScene {
     const perPixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / this.height;
     for (const v of this.visuals.values()) {
       const big = v.run === state.active ? 1 : 0.85;
-      v.update(state.time, state.exposure ?? 0, perPixel, (at) => {
+      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, (at) => {
         // Life size close to the camera. A real 21 cm disc is one or two pixels wide at 100 m, so far discs are
         // enlarged, but they still get clearly smaller with distance. Position and tilt stay true.
         const pixel = perPixel * Math.max(0.5, at.distanceTo(camera.position));
@@ -171,7 +173,7 @@ export class FieldScene {
         }
         v.setProminence(run === active, place);
       });
-      this.rig.fit(runs);
+      this.rig.fit(framed(runs, active));
       this.rig.hold();
       this.shown = { runs, active };
       this.units = null;

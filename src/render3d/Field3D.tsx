@@ -1,7 +1,17 @@
 import { effect } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Run } from "../state/store";
-import { activeRun, type CameraMode, camera, playing, rate, time, units, visibleRuns } from "../state/store";
+import {
+  activeRun,
+  adjusting,
+  type CameraMode,
+  camera,
+  playing,
+  rate,
+  time,
+  units,
+  visibleRuns,
+} from "../state/store";
 import { show, showSide, type Units } from "../state/units";
 import { Segmented } from "../ui/Segmented";
 import { FieldScene } from "./FieldScene";
@@ -104,6 +114,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
         time: time.peek(),
         // a film camera keeps the shutter open for about half of each picture
         exposure: playing.peek() ? rate.peek() * 0.01 : 0,
+        // before the throw the path is shown as a plan, and while a slider moves it has to be seen changing
+        whole: adjusting.peek() || (!playing.peek() && time.peek() === 0),
       },
       dt,
       !calm.matches,
@@ -123,7 +135,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   size.observe(canvas);
 
   const stop = effect(() => {
-    void [visibleRuns.value, activeRun.value, units.value, camera.value, time.value, playing.value];
+    void [visibleRuns.value, activeRun.value, units.value, camera.value];
+    void [time.value, playing.value, adjusting.value];
     request();
   });
 

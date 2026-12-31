@@ -1,4 +1,5 @@
 import { DISCS } from "../data/discs";
+import { difference } from "../state/difference";
 import {
   AIR_FIELDS,
   type AirKey,
@@ -8,7 +9,16 @@ import {
   type ThrowKey,
   wobbleReading,
 } from "../state/fields";
-import { activeRun, resetActive, setAir, setThrow, setThrowType } from "../state/store";
+import {
+  activeRun,
+  replay,
+  resetActive,
+  setAir,
+  setStandardThrow,
+  setThrow,
+  setThrowType,
+  units,
+} from "../state/store";
 import { shortcuts } from "./keys";
 import { NumberField } from "./NumberField";
 import { Segmented } from "./Segmented";
@@ -32,7 +42,7 @@ export function windReading(speed: number, from: number): string {
 }
 
 export function Controls() {
-  const { entry } = activeRun.value;
+  const { entry, start, flight } = activeRun.value;
   const t = entry.throw;
   const air = entry.air;
   const disc = DISCS[entry.discId]!;
@@ -46,12 +56,48 @@ export function Controls() {
       key={key}
       field={field(key)}
       value={t[key]}
+      start={entry.start.throw[key]}
       reading={readings[key]}
       onChange={(v) => setThrow({ [key]: v })}
     />
   );
+  const airNumber = (key: AirKey, reading?: string) => (
+    <NumberField
+      key={key}
+      field={airField(key)}
+      value={air[key]}
+      start={entry.start.air[key]}
+      reading={reading}
+      onChange={(v) => setAir({ [key]: v })}
+    />
+  );
   return (
     <form class="panel" onSubmit={(e) => e.preventDefault()} aria-label={`Settings for ${entry.name}`}>
+      <div class="change">
+        <p aria-live="polite">
+          {start ? difference(start.summary, flight.summary, units.value) : "Nothing changed yet"}
+        </p>
+        <button
+          type="button"
+          disabled={!start}
+          onClick={() => {
+            resetActive();
+            replay();
+          }}
+        >
+          Reset
+        </button>
+        <button
+          type="button"
+          title="A typical drive of an experienced player"
+          onClick={() => {
+            setStandardThrow();
+            replay();
+          }}
+        >
+          Standard throw
+        </button>
+      </div>
       <div class="styles">
         <Segmented
           label="Throw type"
@@ -60,7 +106,10 @@ export function Controls() {
             ["backhand", "Backhand"],
             ["forehand", "Forehand"],
           ]}
-          onChange={(throwType) => setThrowType(throwType)}
+          onChange={(throwType) => {
+            setThrowType(throwType);
+            replay();
+          }}
         />
         <Segmented
           label="Throwing hand"
@@ -69,7 +118,10 @@ export function Controls() {
             ["right", "Right hand"],
             ["left", "Left hand"],
           ]}
-          onChange={(hand) => setThrow({ hand })}
+          onChange={(hand) => {
+            setThrow({ hand });
+            replay();
+          }}
         />
       </div>
       <fieldset>
@@ -80,31 +132,11 @@ export function Controls() {
       </fieldset>
       <fieldset>
         <legend>Wind and air</legend>
-        <NumberField
-          field={airField("windMs")}
-          value={air.windMs}
-          onChange={(windMs) => setAir({ windMs })}
-        />
-        <NumberField
-          field={airField("windFromDeg")}
-          value={air.windFromDeg}
-          reading={windReading(air.windMs || 1, air.windFromDeg)}
-          onChange={(windFromDeg) => setAir({ windFromDeg })}
-        />
-        <NumberField
-          field={airField("elevationM")}
-          value={air.elevationM}
-          onChange={(elevationM) => setAir({ elevationM })}
-        />
-        <NumberField
-          field={airField("temperatureC")}
-          value={air.temperatureC}
-          onChange={(temperatureC) => setAir({ temperatureC })}
-        />
+        {airNumber("windMs")}
+        {airNumber("windFromDeg", windReading(air.windMs || 1, air.windFromDeg))}
+        {airNumber("elevationM")}
+        {airNumber("temperatureC")}
       </fieldset>
-      <button type="button" onClick={resetActive}>
-        Reset this throw
-      </button>
       <label class="check">
         <input
           type="checkbox"

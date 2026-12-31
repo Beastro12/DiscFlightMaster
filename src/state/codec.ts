@@ -6,12 +6,17 @@ import type { Units } from "./units";
 export const MAX_FLIGHTS = 5;
 const VERSION = "1";
 
-/** What is stored and shared: inputs only. The flight is always computed again. */
-export interface SharedFlight {
-  name: string;
-  discId: string;
+/** Every number behind one flight, apart from the disc. */
+export interface Settings {
   throw: ThrowInput;
   air: AirInput;
+}
+/** What is stored and shared: inputs only. The flight is always computed again. */
+export interface SharedFlight extends Settings {
+  name: string;
+  discId: string;
+  /** what this throw started with. Kept in this browser, not put in a link. */
+  start?: Settings;
 }
 export interface Shared {
   flights: SharedFlight[];

@@ -2,10 +2,20 @@ import { computed } from "@preact/signals";
 import { useEffect, useMemo, useRef } from "preact/hooks";
 import type { Sample } from "../physics";
 import { sampleAt } from "../state/sampling";
-import { activeRun, duration, playing, type Run, seek, time, units, visibleRuns } from "../state/store";
+import {
+  activeRun,
+  duration,
+  framed,
+  playing,
+  type Run,
+  seek,
+  time,
+  units,
+  visibleRuns,
+} from "../state/store";
 import { quantity, show, type Units } from "../state/units";
 import { type Box, niceStep, type Pt, placeOnLines, ticks, tickText, zeroAxis } from "./geometry";
-import { activeLast, Figure, nameOf, numberOf, Path, Tag, traceOf } from "./parts";
+import { activeLast, Figure, Ghost, ghostOf, nameOf, numberOf, Path, Tag, traceOf } from "./parts";
 
 interface Measure {
   title: string;
@@ -22,7 +32,9 @@ const MEASURES: Measure[] = [
 
 /** Speed, spin and height against time. Click or drag to move the time. */
 export function Charts() {
-  const shared = { list: visibleRuns.value, active: activeRun.value, u: units.value, end: duration.value };
+  // the time axis grows in steps too, so a longer flight is a longer line
+  const end = Math.max(8, Math.ceil(duration.value / 2) * 2);
+  const shared = { list: visibleRuns.value, active: activeRun.value, u: units.value, end };
   return (
     <div class="charts">
       <div class="charts-row">
@@ -95,13 +107,12 @@ function Chart(props: { measure: Measure; width: number; list: Run[]; active: Ru
     const box: Box = { left: 44, top: 24, right: width - 12, bottom: HEIGHT - 26 };
     const q = quantity(measure.kind, u);
     let max = 0;
-    for (const r of list) for (const s of r.flight.samples) max = Math.max(max, measure.read(s));
+    for (const f of framed(list, active)) for (const s of f.samples) max = Math.max(max, measure.read(s));
     const axis = zeroAxis(q.toShown(max), 4);
     const x = (t: number) => box.left + (t / end) * (box.right - box.left);
     const y = (shown: number) => box.bottom - (shown / axis.top) * (box.bottom - box.top);
-    const traces = activeLast(list, active).map((r) =>
-      traceOf(r, (s): Pt => [x(s.t), y(q.toShown(Math.max(0, measure.read(s))))]),
-    );
+    const project = (s: Sample): Pt => [x(s.t), y(q.toShown(Math.max(0, measure.read(s))))];
+    const traces = activeLast(list, active).map((r) => traceOf(r, project));
     const tStep = niceStep((end * 44) / (box.right - box.left));
     return {
       box,
@@ -109,6 +120,7 @@ function Chart(props: { measure: Measure; width: number; list: Run[]; active: Ru
       x,
       y,
       traces,
+      ghost: ghostOf(active, project),
       tags: placeOnLines(
         traces.map((t) => t.air.pts),
         0.6,
@@ -156,6 +168,7 @@ function Chart(props: { measure: Measure; width: number; list: Run[]; active: Ru
           </g>
         )}
         <Cursor box={box} end={end} />
+        {c.ghost && <Ghost {...c.ghost} color={active.style.color} />}
         {c.traces.map((t) => (
           <Path key={t.run.entry.id} trace={t} active={t.run === active} />
         ))}

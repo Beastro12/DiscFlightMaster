@@ -1,5 +1,5 @@
 import { useMemo } from "preact/hooks";
-import { activeRun, type Run, units, visibleRuns } from "../state/store";
+import { activeRun, framed, type Run, units, visibleRuns } from "../state/store";
 import { quantity, show, type Units } from "../state/units";
 import {
   type Box,
@@ -13,7 +13,19 @@ import {
   tickText,
   toPx,
 } from "./geometry";
-import { activeLast, Figure, MAP_MARGIN, MAP_PAD, mapHeight, nameOf, Path, Tag, traceOf } from "./parts";
+import {
+  activeLast,
+  Figure,
+  Ghost,
+  ghostOf,
+  MAP_MARGIN,
+  MAP_PAD,
+  mapHeight,
+  nameOf,
+  Path,
+  Tag,
+  traceOf,
+} from "./parts";
 import { DistanceLabels, SAME_SCALE } from "./TopView";
 
 const boxOf = (width: number): Box => ({
@@ -29,7 +41,8 @@ const SIDE_PAD = { ...MAP_PAD, top: 34 };
 /** Distance against height. Height is stretched when needed, and the picture says by how much. */
 export function SideView() {
   const list = visibleRuns.value;
-  const extent = useMemo(() => extentOf(list.map((r) => r.flight)), [list]);
+  const active = activeRun.value;
+  const extent = useMemo(() => extentOf(framed(list, active)), [list, active]);
   const scaleAt = (width: number) => sideScale(extent, boxOf(width), SIDE_PAD);
   const note = (width: number) => {
     const { stretch } = scaleAt(width);
@@ -37,9 +50,7 @@ export function SideView() {
   };
   return (
     <Figure title="From the side" note={note}>
-      {(width) => (
-        <SideMap width={width} extent={extent} list={list} active={activeRun.value} u={units.value} />
-      )}
+      {(width) => <SideMap width={width} extent={extent} list={list} active={active} u={units.value} />}
     </Figure>
   );
 }
@@ -62,6 +73,7 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
     const box = boxOf(width);
     const scale = sideScale(extent, box, SIDE_PAD);
     const traces = activeLast(list, active).map((r) => traceOf(r, (s) => toPx(scale, s.x, s.z)));
+    const ghost = ghostOf(active, (s) => toPx(scale, s.x, s.z));
     const { apexT, apexM } = active.flight.summary;
     const top = active.flight.samples.find((s) => s.t === apexT)!;
     const peak = toPx(scale, top.x, apexM);
@@ -76,6 +88,7 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
       box,
       stretch: scale.stretch,
       traces,
+      ghost,
       peak,
       label,
       tags: placeOnLines(
@@ -118,6 +131,7 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
             </text>
           ))}
       </g>
+      {m.ghost && <Ghost {...m.ghost} color={active.style.color} />}
       {m.traces.map((t) => (
         <Path key={t.run.entry.id} trace={t} active={t.run === active} />
       ))}

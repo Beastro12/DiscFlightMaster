@@ -1,5 +1,5 @@
 import { useMemo } from "preact/hooks";
-import { activeRun, type Run, units, visibleRuns } from "../state/store";
+import { activeRun, framed, type Run, units, visibleRuns } from "../state/store";
 import { quantity, show, showSide, type Units } from "../state/units";
 import {
   type Box,
@@ -13,7 +13,19 @@ import {
   tickText,
   toPx,
 } from "./geometry";
-import { activeLast, Figure, MAP_MARGIN, MAP_PAD, mapHeight, nameOf, Path, Tag, traceOf } from "./parts";
+import {
+  activeLast,
+  Figure,
+  Ghost,
+  ghostOf,
+  MAP_MARGIN,
+  MAP_PAD,
+  mapHeight,
+  nameOf,
+  Path,
+  Tag,
+  traceOf,
+} from "./parts";
 
 export const SAME_SCALE = "Same scale both ways";
 
@@ -46,8 +58,9 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
       right: width - MAP_MARGIN.right,
       bottom: height - MAP_MARGIN.bottom,
     };
-    const scale = mapScale(extentOf(list.map((r) => r.flight)), box, { ...MAP_PAD, y: 26 });
+    const scale = mapScale(extentOf(framed(list, active)), box, { ...MAP_PAD, y: 26 });
     const traces = activeLast(list, active).map((r) => traceOf(r, (s) => toPx(scale, s.x, s.y)));
+    const ghost = ghostOf(active, (s) => toPx(scale, s.x, s.y));
     const lands: Pt[] = traces.map((t) => pointAt(t.ground, 0));
     const tags = placeBeside(
       lands,
@@ -62,6 +75,7 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
     return {
       box,
       traces,
+      ghost,
       lands,
       tags,
       step,
@@ -115,6 +129,7 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
         </text>
       </g>
       <line class="tee" x1={tee} x2={tee} y1={y(0) - 7} y2={y(0) + 7} />
+      {m.ghost && <Ghost {...m.ghost} color={active.style.color} />}
       {m.traces.map((t) => (
         <Path key={t.run.entry.id} trace={t} active={t.run === active} />
       ))}
