@@ -9,7 +9,6 @@ import {
   InstancedBufferGeometry,
   Mesh,
   NoColorSpace,
-  PlaneGeometry,
   RepeatWrapping,
   ShaderMaterial,
   SRGBColorSpace,
@@ -249,13 +248,14 @@ vec3 variety(vec3 c, vec2 p, vec3 far, vec3 near, float rough) {
 }`;
 
 const GROUND_VERTEX = /* glsl */ `
-varying vec2 at;
+varying vec2 off;
 void main() {
-  at = position.xy;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  off = position.xy;
+  gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition.xy + position.xy, 0.0, 1.0);
 }`;
 const GROUND_FRAGMENT = /* glsl */ `
-varying vec2 at;
+/** from the point below the camera, in metres */
+varying vec2 off;
 uniform sampler2D lawn;
 uniform sampler2D rough;
 uniform vec4 paint;
@@ -279,7 +279,8 @@ float painted(vec2 p) {
   return max(a, middle);
 }
 void main() {
-  vec3 to = vec3(at, 0.0) - cameraPosition;
+  vec2 at = cameraPosition.xy + off;
+  vec3 to = vec3(off, -cameraPosition.z);
   float d = length(to);
   vec3 far = texture2D(patches, at / 97.0).rgb;
   vec3 near = texture2D(patches, at.yx / 17.3 + 0.37).rgb;
@@ -294,9 +295,35 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/**
+ * Flat ground around the point below the camera, in pieces that are small where they are near. A graphics chip rounds
+ * places inside a triangle in proportion to its size. On two triangles of 3 km the grass stood still for a few pictures
+ * and then jumped 7 cm, which looked as if the ground shook.
+ */
+export function groundPieces(): BufferGeometry {
+  const around = 32;
+  const points = [0, 0, 0];
+  const faces: number[] = [];
+  let ring = 0;
+  for (let r = 0.5; r <= 2048; r *= 2, ring++) {
+    for (let i = 0; i < around; i++) {
+      const a = (i / around) * 2 * Math.PI;
+      points.push(r * Math.cos(a), r * Math.sin(a), 0);
+      const next = (i + 1) % around;
+      const [c, d] = [1 + ring * around + i, 1 + ring * around + next];
+      if (ring === 0) faces.push(0, c, d);
+      else faces.push(c - around, c, d, c - around, d, d - around);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(points), 3));
+  g.setIndex(faces);
+  return g;
+}
+
 function addGround(root: Group, field: Field, paint: Vector4): void {
   const ground = new Mesh(
-    new PlaneGeometry(3000, 3000),
+    groundPieces(),
     new ShaderMaterial({
       vertexShader: GROUND_VERTEX,
       fragmentShader: GROUND_FRAGMENT,
@@ -305,6 +332,8 @@ function addGround(root: Group, field: Field, paint: Vector4): void {
     }),
   );
   ground.renderOrder = ORDER.ground;
+  // it moves with the camera, so it is always in view
+  ground.frustumCulled = false;
   root.add(ground);
 }
 

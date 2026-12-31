@@ -238,6 +238,7 @@ The owner asked for viewing angles like the best games and simulators (P). Measu
 
 - **Trees** are scanned models, photographed from 16 sides with sun, sky and their own shadows already on them. See `scripts/pictures`. A model has up to four million triangles, its picture sixteen.
 - **Ground:** scanned grass, fairway and rough, with the shadow of every tree and of the disc where the sun puts them. Lines are painted on the grass.
+- **Steady ground:** measured on 249 pictures of a flight against the place the ground should have. It jumped by 14 pixels (median) while it was one big rectangle, now by 0.08 (VER). `tests/unit/ground.test.ts` guards the cause.
 - **Sky** is a photo. Its sun, the light, the shadows and the haze all agree.
 - **Size:** 2.4 MB of pictures. The first throw waits for them, at most 4 s.
 - **Speed:** without a graphics card one desktop picture takes about 0.28 s, against 0.17 s before (VER here). On a real graphics chip it is not measured (UNV). The app lowers sharpness by itself when pictures come too slowly, and draws a still picture sharp again.
