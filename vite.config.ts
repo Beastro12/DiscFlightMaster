@@ -10,5 +10,7 @@ export default defineConfig(({ mode }) => ({
     outDir: mode === "single" ? "dist-single" : "dist",
     chunkSizeWarningLimit: 900,
   },
-  test: { include: ["tests/unit/**/*.test.ts"] },
+  // Some tests fit a disc with hundreds of flights. They check that the answer is right, not how
+  // fast it comes: the same test took 4.1 s and 6.0 s on two GitHub machines, and the default is 5 s.
+  test: { include: ["tests/unit/**/*.test.ts"], testTimeout: 30_000 },
 }));

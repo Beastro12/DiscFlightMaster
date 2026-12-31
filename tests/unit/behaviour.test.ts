@@ -218,5 +218,5 @@ describe("extreme inputs", () => {
               Number.isFinite(last.x + last.y + last.z + last.spin + mean([last.nx, last.ny, last.nz])),
             ).toBe(true);
           }
-  }, 30_000);
+  });
 });
