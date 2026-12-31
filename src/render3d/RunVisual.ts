@@ -1,15 +1,8 @@
-import {
-  CircleGeometry,
-  type Color,
-  type Group,
-  Mesh,
-  type MeshBasicMaterial,
-  Quaternion,
-  Vector3,
-} from "three";
+import { CircleGeometry, Color, type Group, Mesh, type MeshBasicMaterial, Quaternion, Vector3 } from "three";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { DISCS, flightNumbers } from "../data/discs";
 import type { Flight } from "../physics";
 import { sampleAt } from "../state/sampling";
 import type { Run } from "../state/store";
@@ -106,7 +99,7 @@ export class RunVisual {
     holes: readonly Vector3[],
   ) {
     const { samples, landIndex } = run.flight;
-    const { bright: color } = run.style;
+    const { bright: color, ink } = run.style;
     this.end = samples[samples.length - 1]!.t;
     const path = pathOf(run.flight, PATH_STEP);
     this.points = path.points;
@@ -121,7 +114,9 @@ export class RunVisual {
     this.blob.frustumCulled = false;
     this.blob.renderOrder = ORDER.groundShadow + 1;
     const number = String(run.entry.slot + 1);
-    this.disc = discModel(discs, color, number);
+    // sun and sky wash the colour out, so the plastic is deeper than the line
+    const plastic = `#${new Color(color).lerp(new Color(run.style.color), 0.55).getHexString()}`;
+    this.disc = discModel(discs, plastic, ink, flightNumbers(DISCS[run.entry.discId]!));
     this.badge = landingBadge(number, color, ORDER.badges);
     this.ghost = run.start && ghostLine(run.start, color);
     if (this.ghost) root.add(this.ghost);

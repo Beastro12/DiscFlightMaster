@@ -158,13 +158,15 @@ export function flightFilm(flight: Flight, aspect: number): Film {
   });
 }
 
-/** Close: right behind the disc and a little above it, all the way. */
+/** Close: right behind the disc and above it, all the way. Rises and falls with it, so it aims at the disc as it is. */
 export function closeFilm(flight: Flight, aspect: number): Film {
   const tall = aspect < 1.2;
   const lens = tall ? 66 : 58;
-  const base = tall ? 9 : 7.5;
+  // near enough to see the stamp turn, the wobble and the tilt
+  const base = tall ? 1.4 : 1.15;
+  const clear = tall ? 0.75 : 0.62;
   const land = flight.samples[flight.landIndex]!;
-  const quick = 5;
+  const quick = 7;
   const s0 = during(flight, 0);
   const early = during(flight, 0.35);
   const heading = new Chase(Math.atan2(early.y - s0.y, early.x - s0.x), 1.8);
@@ -172,16 +174,16 @@ export function closeFilm(flight: Flight, aspect: number): Film {
   const y = new Chase(s0.y, quick);
   x.v = s0.vx;
   y.v = s0.vy;
-  const rise = above(flight, s0.z + 1.7, 5);
-  const el = new Chase(-10 * DEG, 6);
+  const rise = above(flight, s0.z + clear, quick);
+  const el = new Chase(Math.atan2(-clear, base) + 0.02 * lens * DEG, 8);
   return record(endOf(flight), (t) => {
     const ahead = during(flight, t + 1.85 / quick);
     // a disc that rolls in a curl would swing the camera round, so the direction stays as it was at landing
     const s = during(flight, Math.min(t + 0.3, land.t));
     const h = heading.to(Math.hypot(s.vx, s.vy) > 1 ? Math.atan2(s.vy, s.vx) : heading.x);
     const [px, py] = [x.to(ahead.x), y.to(ahead.y)];
-    const up = rise(t, 1.7);
-    const disc = Math.atan2(during(flight, t + 0.1).z - up, base);
+    const up = rise(t, clear);
+    const disc = Math.atan2(during(flight, t).z - up, base);
     const e = el.to(disc + 0.02 * lens * DEG);
     const [c, n] = [Math.cos(h), Math.sin(h)];
     const position = new Vector3(px - c * base, py - n * base, up);

@@ -427,8 +427,21 @@ input[type="range"] {
   min-height: 44px;
   display: flex;
   align-items: center;
+  gap: 10px;
   font-weight: 600;
   cursor: pointer;
+}
+.disc-face {
+  flex: none;
+}
+.disc > .disc-face {
+  display: block;
+  margin: 4px auto 12px;
+}
+.disc-text {
+  font: 700 44px var(--display);
+  letter-spacing: 8px;
+  text-anchor: middle;
 }
 .disc p {
   margin: 0;

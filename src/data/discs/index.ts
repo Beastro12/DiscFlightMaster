@@ -19,3 +19,7 @@ export const wraith = load(wraithJson as unknown as DiscFile);
 /** To add a disc: add its JSON file next to this one, load it above and list it here. */
 export const DISCS: Record<string, Disc> = { destroyer, wraith };
 export const DEFAULT_DISC_ID = "destroyer";
+
+/** "12 · 5 · −1 · 3", as on the stamp of the disc. */
+export const flightNumbers = (disc: Disc): string =>
+  disc.flightNumbers.map((n) => String(n).replace("-", "\u2212")).join(" \u00b7 ");

@@ -1,4 +1,4 @@
-import { DISCS } from "../data/discs";
+import { DISCS, flightNumbers } from "../data/discs";
 import { difference } from "../state/difference";
 import {
   type AirKey,
@@ -20,6 +20,7 @@ import {
   setThrowType,
   units,
 } from "../state/store";
+import { DiscFace } from "./DiscFace";
 import { shortcuts } from "./keys";
 import { NumberField } from "./NumberField";
 import { Segmented } from "./Segmented";
@@ -40,7 +41,7 @@ export function windReading(speed: number, from: number): string {
 }
 
 export function Controls() {
-  const { entry, start, flight } = activeRun.value;
+  const { entry, start, flight, style } = activeRun.value;
   const t = entry.throw;
   const air = entry.air;
   const disc = DISCS[entry.discId]!;
@@ -151,8 +152,10 @@ export function Controls() {
       </label>
       <details class="disc">
         <summary>
+          <DiscFace color={style.color} ink={style.ink} size={44} />
           Disc: {disc.name}, {Math.round(disc.massKg * 1000)} g
         </summary>
+        <DiscFace color={style.color} ink={style.ink} size={220} numbers={flightNumbers(disc)} />
         <p>{disc.note}</p>
       </details>
     </form>

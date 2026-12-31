@@ -18,6 +18,7 @@ Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data
 ## Before showing anything
 - Run `node scripts/run.mjs scripts/reality.ts`: the model against known disc behaviour. A mismatch is reported first, not buried.
 - Ask: would a player who has thrown 10,000 discs laugh at this? Check slider ranges, defaults, words and pictures with that eye.
+- Design in rounds: the idea in one sentence, a sketch, what is wrong with it in writing, the next round. Judge it at the size and place where it is seen. Never show the first thing that works (P).
 - Look at the real thing: watch the animation as a user does, not only still frames or passing tests.
 - Passing tests show that the code does what was written, not that it is right.
 

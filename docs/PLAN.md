@@ -229,7 +229,7 @@ The owner asked for viewing angles like the best games and simulators (P). Measu
 
 - **Flight** (first choice): the view above. Two seconds after the disc has stopped it steps back and shows the whole path.
 - **Tee:** stands still behind and above the tee with the whole path in view.
-- **Close:** about 8 m behind the disc and 1.7 m above it, to see wobble and tilt.
+- **Close:** about 1.3 m behind the disc and 0.6 m above it, to see the stamp turn, wobble and tilt.
 - **Free:** turn, move and zoom yourself.
 - `tests/unit/film.test.ts` holds these numbers, and that no camera flies through a tree.
 
@@ -239,6 +239,8 @@ Asked for by the owner (P):
 - **Numbers inside the picture**, so nobody scrolls to see them. A small strip leaves out the release height; it is in the settings and the table.
 - **Quiet lines.** 2.4 pixels, fading behind the disc, never drawn across any disc. The path a throw started as is hidden while the camera follows the disc.
 - **Five colours as far apart as possible**, checked for colour-blind eyes (difference of 10 or more on white, 8 or more on the field), each with a number and a dash pattern.
+- **The disc carries its own stamp, the flying disc golf master (P).** He sits cross-legged on his disc and makes one hover over each hand; basket chains close the ring between "DISC FLIGHT MASTER" and the flight numbers. Drawn for this app, not a maker's art. One drawing in `src/ui/emblem.ts` for the disc in flight, the disc card, the logo and the icons (`scripts/icon.ts`). Small sizes show only his head. It keeps to what disc makers ask of a hot stamp (UNV, several makers' guides): under half of the plate covered, no solid spot wider than 13 mm, no line under 0.7 mm. The first full drawing had 26 % and 7 mm (INF). Light foil on dark plastic, dark foil on light plastic.
+- **The drawn disc has the PDGA sizes of a Destroyer:** 21.1 cm wide, 1.4 cm high, rim 2.2 cm wide and 1.2 cm deep. At 175 g that shape needs plastic of 1.11 g/cm³, and it turns 5 % more easily than the value the flight uses, 7.06 against 7.47 × 10⁻³ m² (INF). `tests/unit/disc.test.ts` holds this.
 - **Auto mode.** On: a new throw, a chosen throw and every change fly at once. Off: they wait for the Throw button.
 - **Aim.** Left and right turn the throw against the target line, up and down change the launch. The wind stays with the field, so aiming to the side also changes the wind on the disc.
 

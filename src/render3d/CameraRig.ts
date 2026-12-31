@@ -27,6 +27,14 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export interface Covered {
   left: number;
   below: number;
+  /** too small to move the picture for, but no sign is put behind them */
+  buttons: readonly Box[];
+}
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 /** What there is to see: the plan before a throw, the disc on its way, or everything at rest. */

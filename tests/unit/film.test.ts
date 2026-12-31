@@ -149,7 +149,9 @@ describe("the flight looks as fast as it is", () => {
         for (const film of [flightFilm, closeFilm]) {
           const seen = watch(flight, film(flight, screen[0] / screen[1]), screen);
           const title = `${name}, ${film.name}, ${screen[0]} wide`;
-          expect(least(seen.map((s) => s.above)), title).toBeGreaterThan(0.8);
+          // right behind the disc the angle counts, further back the height
+          if (film === flightFilm) expect(least(seen.map((s) => s.above)), title).toBeGreaterThan(0.8);
+          else expect(least(seen.map((s) => s.above / s.gap)), title).toBeGreaterThan(Math.sin(Math.PI / 12));
           expect(least(seen.map((s) => s.disc - s.horizon)), title).toBeGreaterThan(0.04);
           // one that skips and rolls off in a curl after the landing may get so far away that it needs a dot
           const land = flight.samples[flight.landIndex]!.t;
@@ -163,7 +165,9 @@ describe("the flight looks as fast as it is", () => {
         for (const film of [flightFilm, closeFilm]) {
           const land = flight.samples[flight.landIndex]!.t;
           const seen = watch(flight, film(flight, screen[0] / screen[1]), screen);
-          expect(most(seen.filter((s) => s.t < land).map((s) => s.off))).toBeLessThan(0.92);
+          expect(most(seen.filter((s) => s.t < land).map((s) => s.off))).toBeLessThan(
+            film === flightFilm ? 0.92 : 0.75,
+          );
         }
   });
 

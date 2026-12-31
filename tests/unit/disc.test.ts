@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { destroyer } from "../../src/data/discs";
 import { DISC_DIAMETER, DISC_HEIGHT, outline } from "../../src/render3d/disc";
+import { HEAD, type Layer, MASTER } from "../../src/ui/emblem";
 
 // The disc on the screen against the measurements of the real one: PDGA listing of the Destroyer, 26 Jun 2007.
 describe("the drawn disc has the measurements of a Destroyer", () => {
@@ -40,5 +41,19 @@ describe("the drawn disc has the measurements of a Destroyer", () => {
     expect(density).toBeLessThan(1250);
     expect(axial / volume / destroyer.inertiaPerMass.axial).toBeGreaterThan(0.92);
     expect(axial / volume / destroyer.inertiaPerMass.axial).toBeLessThan(1.08);
+  });
+});
+
+describe("the stamp", () => {
+  const radii = (layers: readonly Layer[]) =>
+    layers.flatMap(({ d }) =>
+      [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => Math.hypot(Number(x), Number(y))),
+    );
+
+  it("is drawn from whole shapes that stay on the plate, the master clear of the ring round him", () => {
+    for (const { d } of MASTER) expect(d).toMatch(/^(M(-?[\d.]+ -?[\d.]+L?)+Z)+$/);
+    expect(Math.max(...radii(MASTER))).toBeLessThan(234);
+    expect(Math.max(...radii(MASTER.slice(0, -1)))).toBeLessThan(200);
+    expect(HEAD.length).toBeGreaterThan(15);
   });
 });

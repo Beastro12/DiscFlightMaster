@@ -95,11 +95,16 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   /** what the numbers cover: a card at the left of a wide window, a strip at the lower edge of a small one */
   const numbers = document.querySelector<HTMLElement>(".card .numbers");
   const covered = (): Covered => {
-    if (!numbers) return { left: 0, below: 0 };
-    const [a, b] = [numbers.getBoundingClientRect(), canvas.getBoundingClientRect()];
+    const b = canvas.getBoundingClientRect();
+    const buttons = [...document.querySelectorAll(".aim button, .field3d .segmented")].map((button) => {
+      const r = button.getBoundingClientRect();
+      return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
+    });
+    if (!numbers) return { left: 0, below: 0, buttons };
+    const a = numbers.getBoundingClientRect();
     return a.width < b.width / 2
-      ? { left: a.right - b.left, below: 0 }
-      : { left: 0, below: b.bottom - a.top };
+      ? { left: a.right - b.left, below: 0, buttons }
+      : { left: 0, below: b.bottom - a.top, buttons };
   };
   let wasPlaying = false;
   /** pixel ratio of the picture as it is now */

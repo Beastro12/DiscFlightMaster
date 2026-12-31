@@ -17,7 +17,7 @@ import {
 } from "three";
 import { type CameraMode, framed, type Run } from "../state/store";
 import type { Units } from "../state/units";
-import { CameraRig, type Covered, EYE } from "./CameraRig";
+import { type Box, CameraRig, type Covered, EYE } from "./CameraRig";
 import { DISC_DIAMETER, type DiscGeometry, discGeometry, forgetStamps } from "./disc";
 import { addEnvironment, HAZE, reflections, skyTexture } from "./environment";
 import { enlarge } from "./film";
@@ -78,6 +78,7 @@ export class FieldScene {
   /** where the discs are in the picture, pixels, and how much room each gets: no line is drawn there */
   private readonly holes = Array.from({ length: HOLES }, () => new Vector3());
   private width = 1;
+  private buttons: readonly Box[] = [];
   private height = 1;
   private readonly probe = new Vector3();
 
@@ -121,7 +122,13 @@ export class FieldScene {
     this.rig = new CameraRig(canvas, options.onChange ?? (() => {}));
   }
 
-  resize(width: number, height: number, pixelRatio: number, covered: Covered = { left: 0, below: 0 }): void {
+  resize(
+    width: number,
+    height: number,
+    pixelRatio: number,
+    covered: Covered = { left: 0, below: 0, buttons: [] },
+  ): void {
+    this.buttons = covered.buttons;
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.renderer.setPixelRatio(pixelRatio);
@@ -272,7 +279,7 @@ export class FieldScene {
 
   /** Sizes labels and badges for the screen and stacks badges that share a spot. */
   private placeSprites(perPixel: number, mode: CameraMode): void {
-    const taken: Box[] = [];
+    const taken: Box[] = [...this.buttons];
     const place = (item: ScreenSprite, at: Vector3): Box | null => {
       item.sprite.scale.set(item.width * perPixel, item.height * perPixel, 1);
       const p = this.probe.copy(at).project(this.rig.camera);
@@ -358,12 +365,6 @@ function bakeReflections(renderer: WebGLRenderer, sky?: HTMLImageElement): Textu
   return texture;
 }
 
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 const overlap = (a: Box, b: Box, gap: number) =>
   a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 

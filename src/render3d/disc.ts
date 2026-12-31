@@ -13,6 +13,7 @@ import {
   SRGBColorSpace,
   Vector2,
 } from "three";
+import { MASTER, RING, STAMP_NAME } from "../ui/emblem";
 import { makeCanvas } from "./light";
 
 export const DISC_DIAMETER = 0.211;
@@ -114,38 +115,42 @@ export function discGeometry(): DiscGeometry {
 
 const STAMP_PX = 512;
 
-/** Hot stamp: the throw's number between two uneven wings, so every turn of the disc can be seen. */
-function stamp(text: string): HTMLCanvasElement {
+/** Hot stamp: the master between his name and the flight numbers. */
+function stamp(numbers: string): HTMLCanvasElement {
   const [canvas, ctx] = makeCanvas(STAMP_PX, STAMP_PX);
   ctx.translate(STAMP_PX / 2, STAMP_PX / 2);
-  ctx.strokeStyle = "#fff";
   ctx.fillStyle = "#fff";
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.arc(0, 0, 240, 0, 2 * Math.PI);
-  ctx.stroke();
-  for (const [from, to, outer, inner] of [
-    [-0.75, 1.05, 218, 150],
-    [2.55, 3.95, 204, 164],
-  ] as const) {
-    ctx.beginPath();
-    ctx.arc(0, 0, outer, from, to);
-    ctx.arc(
-      14 * Math.cos((from + to) / 2),
-      14 * Math.sin((from + to) / 2),
-      inner,
-      to - 0.35,
-      from + 0.12,
-      true,
-    );
-    ctx.closePath();
-    ctx.fill();
+  ctx.lineJoin = "round";
+  for (const { d, gap, cut } of MASTER) {
+    const shape = new Path2D(d);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineWidth = 2 * gap;
+    if (gap) ctx.stroke(shape);
+    ctx.fill(shape);
+    ctx.globalCompositeOperation = "source-over";
+    if (!cut) ctx.fill(shape);
   }
-  ctx.font = '700 210px "Barlow Condensed", "Arial Narrow", sans-serif';
+  ctx.font = '700 44px "Barlow Condensed", "Arial Narrow", sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, 0, 10);
+  curved(ctx, STAMP_NAME, RING, 8, true);
+  curved(ctx, numbers, RING, 8, false);
   return canvas;
+}
+
+/** Letters on a circle, read from outside at the top and from inside at the bottom. */
+function curved(ctx: CanvasRenderingContext2D, text: string, r: number, gap: number, above: boolean): void {
+  const letters = Array.from(text);
+  const wide = letters.map((c) => ctx.measureText(c).width + gap);
+  let at = -wide.reduce((a, b) => a + b, 0) / 2;
+  letters.forEach((c, i) => {
+    const angle = ((at + wide[i]! / 2) / r) * (above ? 1 : -1);
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.fillText(c, 0, above ? -r : r);
+    ctx.restore();
+    at += wide[i]!;
+  });
 }
 
 /** The stamp as an eye or a camera sees it while the disc turns through `angle` during one exposure. */
@@ -174,7 +179,7 @@ function smear(source: HTMLCanvasElement, angle: number, copies: number): HTMLCa
 
 const DEG = Math.PI / 180;
 const SOFT = 28 * DEG;
-/** sharp, softly smeared and fully smeared stamp, made once per number */
+/** sharp, softly smeared and fully smeared stamp, made once per kind of disc */
 const stamps = new Map<string, HTMLCanvasElement[]>();
 function stampSet(text: string): HTMLCanvasElement[] {
   let set = stamps.get(text);
@@ -197,7 +202,8 @@ export interface DiscModel {
   dispose(): void;
 }
 
-export function discModel(geometry: DiscGeometry, color: string, text: string): DiscModel {
+/** `ink` is the foil of the stamp: light on dark plastic, dark on light plastic. */
+export function discModel(geometry: DiscGeometry, color: string, ink: string, numbers: string): DiscModel {
   const group = new Group();
   // premium plastic: coloured body under a glossy skin
   const plastic = new MeshPhysicalMaterial({
@@ -221,8 +227,8 @@ export function discModel(geometry: DiscGeometry, color: string, text: string): 
   const shell = new Mesh(geometry.shell, edge);
   group.add(shell, body);
 
-  const foil = new Color("#f4f7f5");
-  const prints = stampSet(text).map((canvas) => {
+  const foil = new Color(ink);
+  const prints = stampSet(numbers).map((canvas) => {
     const map = new CanvasTexture(canvas);
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = 8;

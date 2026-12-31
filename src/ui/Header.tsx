@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { playing, shareHash, units, view } from "../state/store";
+import { DiscFace } from "./DiscFace";
 import { Segmented } from "./Segmented";
 
 export function Header() {
@@ -21,10 +22,7 @@ export function Header() {
   return (
     <header class="top">
       <h1>
-        <svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true">
-          <ellipse cx="17" cy="10" rx="16" ry="7" transform="rotate(-12 17 10)" fill="#d99a0b" />
-          <ellipse cx="17" cy="9" rx="12" ry="4.6" transform="rotate(-12 17 9)" fill="#ffe58a" />
-        </svg>
+        <DiscFace color="#d9142b" ink="#ffffff" size={36} />
         DiscFlightMaster
       </h1>
       <nav aria-label="Pages">
