@@ -1,5 +1,7 @@
 # DiscFlightMaster: plan
 
+> This is the plan the project started with. The numbers in it were replaced on 31 Dec 2026: see [PHYSICS.md](PHYSICS.md) for the settings in use. 60 mph = 350 ft is a result now, not a target.
+
 Claim tags: **VER** checked at the source · **INF** my calculation or conclusion · **UNV** not confirmed · **P** project owner decided.
 
 ## Context

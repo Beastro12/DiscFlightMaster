@@ -37,7 +37,8 @@ RK4 with a fixed 1 ms step. The table lookups are linear.
 | Quantity | Destroyer | Basis |
 |---|---|---|
 | CL, CD, CM against α | Wraith tables | VER, Giljarhus et al. 2022 / shotshaper |
-| Moment shift | +0.012 | INF, see calibration |
+| Lift | ×1.13 | INF, fitted to three measured Wraith throws |
+| Moment shift | +0.015 | INF, see calibration |
 | Mass, diameter, height | 175 g, 21.1 cm, 1.4 cm | VER, PDGA listing |
 | Iz/m, It/m | 7.465e-3, 3.755e-3 m² | VER for the Wraith; own Destroyer estimate brackets it (INF) |
 | Cmq | −0.21 | INF, calculated: unsteady vortex lattice for a thin circular wing at the wobble frequency, `scripts/wobble_damping.py`. Its steady lift slope is 1.85 against the exact 1.79 |
@@ -45,20 +46,19 @@ RK4 with a fixed 1 ms step. The table lookups are linear.
 | Side force, roll from spin | 0 | About 0 without spin (VER, Kamaruddin). No driver data with spin |
 
 ## Calibration
-Target (P): 60 mph carries about 350 ft on flat ground without wind. **This is a design target. No measured source found confirms it.**
+Done in this order on 31 Dec 2026, measurements first.
 
-Reference throw: 60 mph, 1,100 rpm, launch 9°, nose 0°, hyzer 0°, released 1 m up. Result (INF): carry **347 ft**, 12 ft right, then finishing 34 ft left, 29 ft high, 7.3 s.
+**1. Lift and drag, from three measured Wraith throws** (`node scripts/run.mjs scripts/tune_wraith.ts`). Landing point and flight time of each throw are weighed by how uncertain the release and wind were. The throws alone cannot separate more lift from more drag, so the published table is trusted to 10 %, its own distance from the wind tunnel. Result (INF): **lift ×1.13 ± 0.07, drag ×1.00 ± 0.08**. This is a correction fitted to three throws. The cause is not known; missing spin effects are one candidate.
 
-One target cannot fix three unknowns. `node scripts/run.mjs scripts/calibrate.ts` lists other settings that also give 340-360 ft:
+**2. Stability of the Destroyer.** No measurement exists. Reviews (UNV) ask for a shift of about +0.018. That puts the zero-moment angle near 0°, more stable than the Flick (12/3/1/5), the most stable driver in the wind tunnel data at 1° (VER). A Destroyer is not more stable than a Flick, so the shift stops at that limit: **+0.015, zero-moment angle 0.9°**.
 
-| Moment shift | Drag | Lift | 50 mph | 60 mph | 70 mph |
-|---|---|---|---|---|---|
-| 0.009 | ×1 | ×0.9 | 243 ft | 344 ft, ends 5 ft left | 387 ft, turns over |
-| **0.012** | **×1** | **×1** | **252 ft** | **347 ft, ends 34 ft left** | **483 ft, turns over late** |
-| 0.012 | ×0.85 | ×0.9 | 255 ft | 357 ft, ends 44 ft left | 501 ft, ends right |
-| 0.015 | ×0.85 | ×1 | 261 ft | 358 ft, ends 69 ft left | 484 ft, ends 4 ft left |
+**3. 60 mph is a result, no longer a target.** Reference throw: 60 mph, 1,100 rpm, launch 9°, nose 0°, hyzer 0°, released 1 m up. Carry **352 ft**, 5 ft right, finishing 61 ft left, 33 ft high, 7.5 s (INF).
 
-The setting in use changes only one number and puts the zero-moment angle at 2.0°. Wind tunnel values are 4° for the Wraith and 1° for the more stable Flick (VER, Kamaruddin 2011), so 2° is a sensible place for a Destroyer (INF).
+| Shift, lift ×1.13 | Zero-moment angle | 60 mph | 70 mph |
+|---|---|---|---|
+| 0.012 | 2.0° | 378 ft, ends 16 ft left | 463 ft, turns over |
+| **0.015** | **0.9°** | **352 ft, ends 61 ft left** | **488 ft, ends 51 ft right** |
+| 0.018 | −0.1° | 334 ft, ends 80 ft left | about 430 ft, ends 65 ft left |
 
 ## Validation
 Three measured Wraith throws (VER, Giljarhus et al. 2022), flown with the published release values:
@@ -71,15 +71,16 @@ Three measured Wraith throws (VER, Giljarhus et al. 2022), flown with the publis
 
 - The tracks are cut at touchdown. Earlier versions counted the slide as flight.
 - **The model flies too short and lands too early.** With the stated uncertainty of the release values, 5 to 20 % short is plausible. All three throws come from one day and one thrower.
-- More lift fits better than less drag: lift ×1.1 gives −5, −8 and 0 % and shortens the time error to 0.4-0.9 s. Not in use, because the reason is not known yet.
+- With the lift correction the same throws are off by −4, −6 and +4 %, land 0.8, 0.8 and 0.2 s early, and 9, 10 and 4 m apart. The goals were 5 % and 0.5 s, so **distance nearly passes and time does not**. No believable mix of lift and drag meets both.
+- **Untouched test: failed.** Four Destroyers on hyzer into a headwind were laser-measured at 122-125 m (P). The model's middle 80 % for typical releases of that player is 100-122 m without wind, 95-118 m at 2 m/s and 82-113 m at 4 m/s. The releases of those four throws were not recorded.
 - These are Wraith throws. They cannot test how the Destroyer differs.
 
 Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precession, step-size independence, mirror symmetry, and 14 random throws against a separate Python model (`scripts/crosscheck_model.py`).
 
 ## Known weak spots
-1. **High speed.** Thrown flat at 65 mph or more the disc turns over and does not come back. Real drivers do turn more with speed, but where it happens here is not verified.
-2. **Speed to distance.** The model gains 12 ft per mph on average between 55 and 70 mph, 9 to 18 per step. A second-hand report of a radar study says about 7 (UNV).
+1. **High speed.** Thrown flat at 70 mph the disc finishes right, and at 75 mph it turns over. Reviews say a Destroyer holds up there.
+2. **Speed to distance.** The model gains 12 ft per mph on average between 55 and 70 mph. A second-hand report of a radar study says about 7 (UNV).
 3. **Ground.** Tipping, skipping, rolling and spin loss follow from a rigid-body collision at the edge. The bounce, friction and rolling resistance of grass in `src/physics/ground.ts` are assumptions; no data was found.
-4. **Wobble.** Damping is calculated for a thin disc, not measured on a golf disc. The start direction of the wobble is fixed and shifts the landing by a few metres.
-5. **Spin.** Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. This is the largest known gap and is being calculated, see [CALCULATIONS.md](CALCULATIONS.md).
+4. **Wobble.** Damping is calculated for a thin disc, not measured on a golf disc. The start direction of the wobble is fixed; it moves the landing by about 1 ft at 5° and 5 ft at 10°. 10° costs the model no distance, against experience.
+5. **Spin.** Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. This is the largest known gap. Our own airflow calculation failed its check, see [CALCULATIONS.md](CALCULATIONS.md).
 6. **Humidity** is ignored (about 1 ft).

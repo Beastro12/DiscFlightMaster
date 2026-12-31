@@ -131,10 +131,10 @@ describe("fitting the model", () => {
   });
 
   it("recovers a known moment shift and drag scale", () => {
-    const r = fitNow(madeUp({ cmShift: 0.0053, cdScale: 0.913, clScale: 1 }), destroyer);
+    const r = fitNow(madeUp({ cmShift: 0.0053, cdScale: 0.913, clScale: destroyer.adjust.clScale }), destroyer);
     expect(r.adjust.cmShift).toBeCloseTo(0.0053, 3);
     expect(Math.abs(r.adjust.cdScale - 0.913)).toBeLessThan(0.01);
-    expect(r.adjust.clScale).toBe(1);
+    expect(r.adjust.clScale).toBe(destroyer.adjust.clScale);
     expect(r.liftUsed).toBe(false);
     expect(r.heldBack.afterM).toBeLessThan(0.5);
     expect(r.heldBack.afterM).toBeLessThan(r.heldBack.beforeM);
@@ -147,6 +147,10 @@ describe("fitting the model", () => {
     expect(r.liftUsed).toBe(true);
     expect(Math.abs(r.adjust.clScale - 0.95)).toBeLessThan(0.02);
     expect(r.heldBack.afterM).toBeLessThan(1);
+  });
+
+  it("allows the settings in use, with room on both sides", () => {
+    expect(fitNow(madeUp(destroyer.adjust), destroyer).atEdge).toEqual([]);
   });
 
   it("keeps the current settings when they are already right, and says so", () => {

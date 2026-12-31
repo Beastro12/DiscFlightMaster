@@ -4,7 +4,7 @@ An open-source disc golf flight simulator for the browser. Set the release, watc
 
 The flight comes from aerodynamics (lift, drag and pitching moment against angle of attack), stepped through time. No turn or fade is drawn from flight numbers.
 
-> **How accurate is it?** The disc is an *estimated* Destroyer: published Innova Wraith data, adjusted so that 60 mph carries about 350 ft. That distance is a design target, not a measurement. See [docs/PHYSICS.md](docs/PHYSICS.md) and the accuracy page in the app.
+> **How accurate is it?** The disc is an *estimated* Destroyer: published Innova Wraith data, with its lift raised to fit three measured throws and its stability set from player reviews. On four laser-measured Destroyer throws it was not fitted to, it is roughly 10 % short. See [docs/PHYSICS.md](docs/PHYSICS.md) and the accuracy page in the app.
 
 ## What it does
 - Speed, spin, launch, nose, hyzer, wobble and release height; backhand or forehand, right or left hand

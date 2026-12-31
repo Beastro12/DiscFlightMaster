@@ -14,6 +14,19 @@ describe("three published Wraith throws", () => {
   }
 });
 
+describe("the lift correction", () => {
+  it("brings the three throws closer in distance, time and landing point", () => {
+    const { cdScale, clScale } = DISCS.destroyer!.adjust;
+    const fixed = { ...wraith, adjust: { cmShift: 0, cdScale, clScale } };
+    for (const p of PUBLISHED.throws) {
+      const [old, now] = [flyPublishedThrow(wraith, p), flyPublishedThrow(fixed, p)];
+      expect(Math.abs(now.modelM - now.measuredM)).toBeLessThan(0.08 * now.measuredM);
+      expect(Math.abs(now.lateS)).toBeLessThan(Math.abs(old.lateS));
+      expect(now.missM).toBeLessThan(old.missM);
+    }
+  });
+});
+
 describe("agreement with the separate Python model", () => {
   cross.forEach((c, i) => {
     it(`case ${i} (${c.disc})`, () => {

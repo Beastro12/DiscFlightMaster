@@ -262,7 +262,7 @@ export function split<T>(all: readonly T[]): { fit: T[]; held: T[] } {
 type Point = [cm: number, cd: number, cl: number];
 const UNIT = [1e-4, 1e-3, 1e-3] as const;
 const LOW: Point = [0, 800, 900];
-const HIGH: Point = [200, 1200, 1100];
+const HIGH: Point = [250, 1200, 1350]; // lift: three spreads above the 1.13 +- 0.07 found by scripts/tune_wraith.ts
 const toAdjust = (p: Point): Adjust => ({
   cmShift: Number((p[0] * UNIT[0]).toFixed(4)),
   cdScale: Number((p[1] * UNIT[1]).toFixed(3)),
@@ -274,7 +274,7 @@ const LIFT_GAIN_M = 0.3;
 
 /**
  * Fits the moment shift and the drag scale to measured landing points, and lift only when it clearly helps.
- * Deterministic: a coarse grid, then smaller and smaller steps from its two best points.
+ * Deterministic: a coarse grid, then smaller and smaller steps from its two best points. The settings in use are one of them if they do well.
  * A generator, so the page can pause between flights and stay responsive. It yields after every flight.
  */
 export function* fitSteps(all: readonly FitThrow[], disc: Disc): Generator<FitProgress, FitResult> {
@@ -343,7 +343,7 @@ export function* fitSteps(all: readonly FitThrow[], disc: Disc): Generator<FitPr
   }
 
   text = "Step 1 of 3: looking across the whole range.";
-  const grid: { p: Point; miss: number }[] = [];
+  const grid: { p: Point; miss: number }[] = [{ p: start, miss: yield* score(start) }];
   for (let cm = LOW[0]; cm <= HIGH[0]; cm += 40)
     for (let cd = LOW[1]; cd <= HIGH[1]; cd += 100) {
       const p: Point = [cm, cd, start[2]];

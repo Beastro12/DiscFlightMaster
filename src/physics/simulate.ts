@@ -191,7 +191,7 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
   const body = { m, It, Iz, radius, height: disc.heightM };
   const gap = (q: State) => clearance(q[2]!, q[8]!, radius, disc.heightM);
 
-  let state = release(input, side, Iz / It);
+  let state = release(input, side, Iz / It, (options.wobbleStartDeg ?? 0) * DEG);
   let t = 0;
   const samples: Sample[] = [sampleOf(state, 0)];
   let landIndex = -1;
@@ -241,7 +241,7 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
 }
 
 /** Release state. The entered angles describe the mean disc axis; wobble is a cone around it. */
-function release(input: ThrowInput, side: 1 | -1, inertiaRatio: number): State {
+function release(input: ThrowInput, side: 1 | -1, inertiaRatio: number, start: number): State {
   const s = new Float64Array(N);
   const launch = input.launchDeg * DEG;
   const pitch = (input.launchDeg + input.noseDeg) * DEG;
@@ -257,10 +257,12 @@ function release(input: ThrowInput, side: 1 | -1, inertiaRatio: number): State {
   const ax = -Math.sin(pitch) * Math.cos(hyzer);
   const ay = side * Math.sin(hyzer);
   const az = Math.cos(pitch) * Math.cos(hyzer);
-  // fixed starting direction of the wobble: sideways in the disc plane
-  const bx = Math.sin(pitch) * Math.sin(hyzer);
-  const by = side * Math.cos(hyzer);
-  const bz = -Math.cos(pitch) * Math.sin(hyzer);
+  // starting direction of the wobble, in the plane across the mean axis: from sideways (0) towards forward (90 degrees)
+  const across = Math.cos(start);
+  const ahead = Math.sin(start);
+  const bx = across * Math.sin(pitch) * Math.sin(hyzer) + ahead * Math.cos(pitch);
+  const by = across * side * Math.cos(hyzer);
+  const bz = -across * Math.cos(pitch) * Math.sin(hyzer) + ahead * Math.sin(pitch);
   const c = Math.cos(wobble);
   const k = Math.sin(wobble);
   s[6] = ax * c + bx * k;

@@ -2,9 +2,9 @@
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.012,
+   "cmShift": 0.015,
    "cdScale": 1,
-   "clScale": 1
+   "clScale": 1.13
   },
   "case": {
    "speedMs": 24.0,
@@ -22,12 +22,12 @@
    "temperatureC": 7
   },
   "expect": {
-   "x": 95.72,
-   "y": -14.76667,
-   "airTimeS": 7.57388,
-   "apexM": 7.48634,
-   "maxRightM": 14.76236,
-   "spin": 131.14154
+   "x": 99.33973,
+   "y": -23.82326,
+   "airTimeS": 8.01611,
+   "apexM": 8.67425,
+   "maxRightM": 23.8217,
+   "spin": 130.6078
   }
  },
  {
@@ -64,9 +64,9 @@
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.012,
+   "cmShift": 0.015,
    "cdScale": 1,
-   "clScale": 1
+   "clScale": 1.13
   },
   "case": {
    "speedMs": 23.8,
@@ -84,12 +84,12 @@
    "temperatureC": -5
   },
   "expect": {
-   "x": 48.22564,
-   "y": 2.08489,
-   "airTimeS": 2.28441,
-   "apexM": 1.28346,
+   "x": 54.8901,
+   "y": 3.44403,
+   "airTimeS": 2.64121,
+   "apexM": 1.30398,
    "maxRightM": 0.0,
-   "spin": -63.92981
+   "spin": -63.56715
   }
  },
  {
@@ -126,9 +126,9 @@
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.012,
+   "cmShift": 0.015,
    "cdScale": 1,
-   "clScale": 1
+   "clScale": 1.13
   },
   "case": {
    "speedMs": 24.24,
@@ -146,12 +146,12 @@
    "temperatureC": 8
   },
   "expect": {
-   "x": 91.48674,
-   "y": 10.35342,
-   "airTimeS": 6.08836,
-   "apexM": 3.0434,
+   "x": 94.9701,
+   "y": 18.73306,
+   "airTimeS": 6.41629,
+   "apexM": 3.56555,
    "maxRightM": 0.0,
-   "spin": -115.15436
+   "spin": -114.36531
   }
  },
  {
@@ -188,9 +188,9 @@
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.012,
+   "cmShift": 0.015,
    "cdScale": 1,
-   "clScale": 1
+   "clScale": 1.13
   },
   "case": {
    "speedMs": 20.44,
@@ -208,12 +208,12 @@
    "temperatureC": 33
   },
   "expect": {
-   "x": 54.94476,
-   "y": 29.07215,
-   "airTimeS": 4.54096,
-   "apexM": 8.56816,
+   "x": 55.98969,
+   "y": 31.91519,
+   "airTimeS": 4.69783,
+   "apexM": 9.0594,
    "maxRightM": 0.0,
-   "spin": -67.26894
+   "spin": -67.11021
   }
  },
  {
@@ -250,9 +250,9 @@
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.012,
+   "cmShift": 0.015,
    "cdScale": 1,
-   "clScale": 1
+   "clScale": 1.13
   },
   "case": {
    "speedMs": 20.58,
@@ -270,12 +270,12 @@
    "temperatureC": -4
   },
   "expect": {
-   "x": 63.81313,
-   "y": 16.2344,
-   "airTimeS": 5.47615,
-   "apexM": 4.34898,
+   "x": 64.89337,
+   "y": 21.58397,
+   "airTimeS": 5.64735,
+   "apexM": 4.87919,
    "maxRightM": 0.0,
-   "spin": -76.37845
+   "spin": -76.02449
   }
  },
  {
@@ -312,9 +312,9 @@
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.012,
+   "cmShift": 0.015,
    "cdScale": 1,
-   "clScale": 1
+   "clScale": 1.13
   },
   "case": {
    "speedMs": 26.24,
@@ -332,12 +332,12 @@
    "temperatureC": -4
   },
   "expect": {
-   "x": 99.01284,
-   "y": -25.30093,
-   "airTimeS": 5.61965,
-   "apexM": 4.07581,
-   "maxRightM": 25.30021,
-   "spin": -133.62961
+   "x": 114.8729,
+   "y": -28.39698,
+   "airTimeS": 6.80959,
+   "apexM": 4.66155,
+   "maxRightM": 28.39679,
+   "spin": -132.1186
   }
  },
  {
@@ -374,9 +374,9 @@
  {
   "disc": "destroyer",
   "adjust": {
-   "cmShift": 0.012,
+   "cmShift": 0.015,
    "cdScale": 1,
-   "clScale": 1
+   "clScale": 1.13
   },
   "case": {
    "speedMs": 19.44,
@@ -394,12 +394,12 @@
    "temperatureC": 12
   },
   "expect": {
-   "x": 46.65663,
-   "y": -26.51758,
-   "airTimeS": 3.34662,
-   "apexM": 6.58374,
-   "maxRightM": 26.5157,
-   "spin": 84.55993
+   "x": 47.99006,
+   "y": -28.89863,
+   "airTimeS": 3.49279,
+   "apexM": 6.97616,
+   "maxRightM": 28.894,
+   "spin": 84.42565
   }
  },
  {

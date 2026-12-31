@@ -94,8 +94,8 @@ describe("trends", () => {
   });
 });
 
-describe("Destroyer calibration (design target, not a measurement)", () => {
-  it("60 mph carries 350 ft within 10 ft, with a normal height and flight time", () => {
+describe("Destroyer behaviour (estimate, not a measurement)", () => {
+  it("60 mph gives a normal distance, height and flight time", () => {
     const s = fly(destroyer).summary;
     expect(s.carryM / FT).toBeGreaterThan(340);
     expect(s.carryM / FT).toBeLessThan(360);
@@ -109,6 +109,18 @@ describe("Destroyer calibration (design target, not a measurement)", () => {
     const s = fly(destroyer).summary;
     expect(s.maxRightM).toBeGreaterThan(1);
     expect(s.landingY).toBeGreaterThan(1);
+  });
+
+  it("where a wobble starts in its cone hardly matters", () => {
+    const ends = [0, 60, 120, 180, 240, 300].map(
+      (wobbleStartDeg) => fly(destroyer, { wobbleDeg: 5 }, CALM, { wobbleStartDeg }).summary.landingY,
+    );
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(2);
+  });
+
+  it("holds up to 65 mph, thrown flat", () => {
+    for (const mph of [45, 50, 55, 60, 65])
+      expect(fly(destroyer, { speedMs: mph * MPH }).summary.landingY).toBeGreaterThan(3);
   });
 
   it("is more stable than the plain Wraith data", () => {

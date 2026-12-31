@@ -6,8 +6,11 @@ import { DEFAULT_AIR, DEFAULT_THROW } from "../../state/fields";
 import { units } from "../../state/store";
 import { show } from "../../state/units";
 
-/** The design target from docs/PLAN.md: a decision, not a measurement. */
-const TARGET_M = 350 * 0.3048;
+/** The Wraith with the lift correction of the Destroyer, but without its extra stability. */
+const corrected: Disc = {
+  ...wraith,
+  adjust: { ...wraith.adjust, cdScale: destroyer.adjust.cdScale, clScale: destroyer.adjust.clScale },
+};
 
 /** "10 to 13 % short", going by the sign of the errors. */
 function rangeText(percent: number[]): string {
@@ -25,12 +28,13 @@ export function Verdict() {
       const all = PUBLISHED.throws.map((p) => flyPublishedThrow(disc, p));
       return {
         percent: all.map((x) => (x.modelM / x.measuredM - 1) * 100),
-        rms: Math.sqrt(all.reduce((s, x) => s + x.rmsM ** 2, 0) / all.length),
+        early: Math.max(...all.map((x) => -x.lateS)),
       };
     };
     return {
       carry: simulate(DEFAULT_THROW, destroyer, DEFAULT_AIR, { skip: false }).summary.carryM,
       plain: against(wraith),
+      fitted: against(corrected),
     };
   }, []);
   const u = units.value;
@@ -43,27 +47,30 @@ export function Verdict() {
       </p>
       <dl>
         <div>
-          <dt>Tuned to a target</dt>
+          <dt>Fitted to {PUBLISHED.throws.length} measured throws</dt>
           <dd>
-            <strong>{show("distance", u, r.carry)}</strong>
-            This is what the model carries at {show("speed", u, DEFAULT_THROW.speedMs)}. It was tuned to come
-            near {show("distance", u, TARGET_M)}. That number is a design target. Nobody measured it.
+            <strong>{rangeText(r.fitted.percent)}</strong>
+            These are throws of a Wraith, a similar driver. With its published data alone the model was{" "}
+            {rangeText(r.plain.percent)}, so its lift was raised by{" "}
+            {Math.round((destroyer.adjust.clScale - 1) * 100)} %. It still lands up to{" "}
+            {show("time", u, r.fitted.early, 1)} too early. We do not know why.
           </dd>
         </div>
         <div>
-          <dt>Checked against {PUBLISHED.throws.length} real throws</dt>
+          <dt>Tested on 4 throws it was not fitted to</dt>
           <dd>
-            <strong>{rangeText(r.plain.percent)}</strong>
-            This is where the model lands with the published data for a Wraith, a similar driver. Three throws
-            from one day are few. With their uncertainty, anything from 5 to 20 % short is plausible.
+            <strong>Too short</strong>
+            An experienced player threw four Destroyers {show("distance", u, 122)} to{" "}
+            {show("distance", u, 125)} into a headwind, measured by laser. For such throws the model gives about{" "}
+            {show("distance", u, 110)} without wind, and less with a headwind. The releases were not recorded.
           </dd>
         </div>
         <div>
-          <dt>The Destroyer’s stability shift</dt>
+          <dt>The Destroyer’s stability</dt>
           <dd>
-            <strong>Not tested</strong>
-            These throws are Wraiths, so they cannot say how a Destroyer differs from one. The shift comes
-            from the target alone.
+            <strong>Not measured</strong>
+            It is set from player reviews, up to the most stable driver found in wind tunnel data. The model
+            carries {show("distance", u, r.carry)} at {show("speed", u, DEFAULT_THROW.speedMs)}.
           </dd>
         </div>
       </dl>

@@ -67,6 +67,8 @@ export interface AirInput {
 }
 
 export interface SimOptions {
+  /** where in its cone the disc axis starts, degrees; 0 is sideways in the disc plane */
+  wobbleStartDeg?: number;
   dt?: number;
   /** keep one sample every n steps */
   sampleEvery?: number;

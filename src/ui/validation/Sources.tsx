@@ -104,10 +104,13 @@ export function Sources() {
         </li>
         <li>
           <b>Spin.</b> A spinning disc also gets a side force and a rolling push from the air. They are left
-          out for now and may move the landing by 20 m. They are being calculated.
+          out and may move the landing by 20 m. Our own airflow calculation of them failed its check, so they
+          stay unknown.
         </li>
         <li>
-          <b>Wobble.</b> How fast it settles is calculated for a thin disc, not measured on a golf disc.
+          <b>Wobble.</b> How fast it settles is calculated for a thin disc, not measured on a golf disc. A
+          bad wobble costs the model fade but hardly any distance. Players see it as really bad, so do not
+          trust the model here.
         </li>
         <li>
           <b>Wind</b> follows the standard profile over short grass. The speed you enter is the wind at 2 m.
