@@ -54,8 +54,8 @@ So the model is probably not stable enough at high speed. The next tuning has to
 | Input | Found | Grade |
 |---|---|---|
 | Speed | Most players 45-70 mph; radar record 89.5 mph (2013); a 103 mph claim is unofficial | UNV |
-| Spin | Novices about 750 rpm, advanced about 1,100 rpm (Koch 2024, news summary). An old forum figure of 2,300 rpm is a calculation, not a measurement | UNV |
-| Nose | Slightly down for distance; nose up stalls and fades early. No measured pro range found | UNV |
+| Spin | Novices about 750 rpm, advanced about 1,100 rpm (Koch 2024, news summary). An old forum figure of 2,300 rpm is a calculation, not a measurement. Experienced player: about 1,300 rpm backhand is very good, 1,400 a stretch goal, forehand 730-790 rpm | UNV, P |
+| Nose | Slightly down for distance; nose up stalls and fades early. A coach calls +1° to −6° a solid range; consistency matters more than extreme nose-down | UNV, P |
 | Launch, hyzer | No measured range found | Gap |
 | Wobble | Under 3° great, 5° bad, 10° really bad | P, agrees with a forum post |
 
@@ -65,3 +65,5 @@ So the model is probably not stable enough at high speed. The next tuning has to
 - 10° wobble costs no distance: cause still open.
 
 Hypothesis for the next tuning (INF, not in use): shift +0.015 with 10 % less drag gives 348 ft at 60 mph, 399 at 65 and 464 at 70 mph with 38 ft of turn and a finish 12 ft left. It still turns over at 75 mph. It waits for the spin forces, because they change stability too.
+
+Check against an experienced player's own release averages (P, INF): with launch 6-12° and hyzer 0-10° the model carries 105-134 m where the player reports 101-130 m. The reported session distances come from a simulator, so this is a plausibility check, not proof, and they are not used for tuning.
