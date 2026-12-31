@@ -13,7 +13,7 @@ Grades: **A** measured, method documented · **B** measured, limited · **C** an
 | Hummel 2003, MSc, UC Davis, VER | Frisbee coefficients and rate damping from one 15 m throw | B/C | Structure of the damping terms only |
 | Potts and Crowther 2002, as printed in Hummel 2003, VER | Frisbee wind tunnel tables, roll moment against spin | B | Shows a rolling moment from spin that is small in size but large in effect; to be calculated for a driver |
 | Lee et al. 2018, Sensors 18:3564, CC BY 4.0, VER | Spin decay of a real driver disc, plot only | B | Not used yet; plot needs digitising |
-| Weizman, Tan, Fuss 2020, doi 10.3390/proceedings2020049066, VER | Wobble settles in about 1 s on a slow Frisbee; spin decays faster while wobbling | C | Sanity check |
+| Weizman, Tan, Fuss 2020, doi 10.3390/proceedings2020049066, VER | Wobble 17-26° at release settles in about 1 s on a slow Frisbee, 0.5-4° left; spin decays faster while wobbling | C | Check of the wobble damping |
 | Immonen 2022, Lorenz 2005/2007, Lissaman and Hubbard 2010 | Shape studies, instrumented Frisbee, range limits | C | Background |
 
 Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
@@ -44,12 +44,19 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 | Forum post, one player, two cameras, 2003, VER as a post | 31.1 m/s to 155 yd; sidearm 22 m/s to 105 yd | C | Comparison only |
 | 2002 Pro Worlds distance check, VER | Average 378 ft for 36 players, 14 of them rollers, no speeds | B− | Comparison only |
 
+## Ground and film
+| Source | What it gives | Grade | Used for |
+|---|---|---|---|
+| FIFA natural pitch rating system, table of qualities, VER | A football rolls 4-10 m on an excellent natural pitch, 3-15 m on a poor one | A | Rolling resistance |
+| Penn State soccer ball roll report, VER | About 6 m and 10.5 m on two artificial pitches | A | Comparison only |
+| Film of a drive from the side, 120 pictures per second, one experienced player, VER (own measurement) | Eight pictures of free flight: 38.6 wobbles per second, 5.4°. A second drive: about 96 km/h, path rising 6°, hardly any wobble; speed within about 10 % | B | Check of the wobble rhythm |
+
 ## Gaps
 - No published aerodynamics for the Destroyer.
 - No open table pairing **measured** release speed with **measured** distance.
 - No measured turn, fade, flight time or height for a Destroyer.
 - No friction, bounce or skip data for golf discs on grass.
-- Not reached: Turner 2025 (thesis), Potts 2005, Crowther and Potts 2007, Hummel and Hubbard 2002, Honeycutt 2020.
+- Not reached: NASA technical report 20070014641 (server refused three times), Turner 2025 (thesis), Potts 2005, Crowther and Potts 2007, Hummel and Hubbard 2002, Honeycutt 2020.
 
 ## Not used on purpose
 TechDisc throw data, simulator output and code. Its terms do not allow building a similar product from the service, and its distances are simulated, not measured.

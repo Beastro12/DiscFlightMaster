@@ -1,15 +1,18 @@
 /**
  * Contact with grass, as a rigid-body collision at the lowest point of the edge. How the disc tips, skips, rolls or
- * loses spin follows from the impulse. Only these three properties of the grass are assumptions: no measurements of
- * golf discs on grass were found.
+ * loses spin follows from the impulse. Bounce and friction are assumptions: no measurements of golf discs on grass
+ * were found. Rolling comes from footballs on real pitches, see docs/CALCULATIONS.md.
  */
 export const GROUND = {
   /** share of the closing speed given back at the contact point */
   restitution: 0.25,
   /** Coulomb friction */
   friction: 0.5,
-  /** rolling resistance: moment as a share of load times radius */
-  rolling: 0.08,
+  /**
+   * Rolling resistance: moment as a share of load times radius. A football, as wide as a disc, rolls 4 to 10 m on good
+   * natural grass. That is 0.09 to 0.25. The thin rim of a disc will not roll easier, so the middle is a low estimate.
+   */
+  rolling: 0.15,
   /** a slower hit does not bounce, m/s */
   softBelow: 0.35,
 } as const;

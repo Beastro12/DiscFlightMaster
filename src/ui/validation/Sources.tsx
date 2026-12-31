@@ -100,23 +100,25 @@ export function Sources() {
         </li>
         <li>
           <b>Skip.</b> We found no measurements of how discs bounce on grass. The collision is calculated, but
-          bounce and friction of the grass are assumptions.
+          bounce and friction of the grass are assumptions. How easily it rolls comes from footballs on real
+          pitches.
         </li>
         <li>
-          <b>Spin.</b> A spinning disc also gets a side force and a rolling push from the air. They are left
-          out and may move the landing by 20 m. Our own airflow calculation of them failed its check, so they
-          stay unknown.
+          <b>Spin.</b> Wind tunnel tests on Frisbees found that spin hardly changes lift and drag, so it adds
+          little distance here. A spinning disc also gets a side force and a rolling push from the air. They
+          are left out and may move the landing by 20 m. Our own airflow calculation of them failed its check,
+          so they stay unknown.
         </li>
         <li>
-          <b>Wobble.</b> How fast it settles is calculated for a thin disc, not measured on a golf disc. A
-          bad wobble costs the model fade but hardly any distance. Players see it as really bad, so do not
-          trust the model here.
+          <b>Wobble.</b> Its rhythm fits a filmed throw, and it settles within a second, as it does on a
+          Frisbee with sensors. So a bad wobble costs the model fade but hardly any distance. Players see it
+          as really bad, and we have not found out why, so do not trust the distance here.
         </li>
         <li>
           <b>Wind</b> follows the standard profile over short grass. The speed you enter is the wind at 2 m.
         </li>
         <li>
-          <b>Left out:</b> rolling on the ground and humidity.
+          <b>Left out:</b> humidity.
         </li>
       </ul>
       <p class="links">

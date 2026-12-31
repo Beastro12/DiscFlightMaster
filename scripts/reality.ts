@@ -2,7 +2,7 @@
 // Sources and grades: docs/CALCULATIONS.md. "MISMATCH" is a finding to explain, not a test to silence.
 import { destroyer } from "../src/data/discs";
 import { type AirInput, simulate, type ThrowInput } from "../src/physics";
-import { DEFAULT_AIR, DEFAULT_THROW } from "../src/state/fields";
+import { DEFAULT_AIR, DEFAULT_THROW, STARTER_THROW } from "../src/state/fields";
 
 const MPH = 0.44704;
 const FT = 0.3048;
@@ -49,4 +49,42 @@ const hyzer = [-10, 0, 10, 20].map((hyzerDeg) => fly({ hyzerDeg }));
 check("more hyzer: lands farther left", hyzer.every((x, i) => i === 0 || x.end > hyzer[i - 1]!.end), hyzer.map(say).join(" | "));
 const thin = fly({}, { elevationM: 1600 });
 check("high altitude: more stable", thin.right <= f[60]!.right && thin.end >= f[60]!.end, say(thin));
+
+// Wobble. A film at 120 pictures per second shows 8 pictures of a drive in free flight, from the side: 38.6 wobbles per
+// second (37.1 to 40.0). The spin of that throw was not measured, but the same player spins 1,168 to 1,360 rpm.
+const rhythm = (spinRpm: number) => {
+  const run = simulate({ ...DEFAULT_THROW, spinRpm, wobbleDeg: 5.4 }, destroyer, DEFAULT_AIR, { skip: false, sampleEvery: 1 });
+  const tilt = run.samples.slice(0, 250).map((s) => Math.atan2(-s.nx, s.nz));
+  const tops = run.samples.slice(1, 249).filter((_, i) => tilt[i + 1]! > tilt[i]! && tilt[i + 1]! >= tilt[i + 2]!);
+  return (tops.length - 1) / (tops.at(-1)!.t - tops[0]!.t);
+};
+const [slow, quick] = [rhythm(1168), rhythm(1360)];
+check("wobble rhythm of a filmed drive, 37.1 to 40.0 per second", slow < 40 && quick > 37.1, `${slow.toFixed(1)} to ${quick.toFixed(1)} per second at 1,168 to 1,360 rpm`);
+
+// Weizman 2020: a Frisbee with sensors, 3.9 to 6.1 turns per second, left the hand 17 to 26 degrees off and ended 0.5
+// to 4 degrees off. Its torques fell within about a second. The release speed is not given: 8 to 14 m/s assumed.
+const frisbee = { ...destroyer, massKg: 0.21, diameterM: 0.27, heightM: 0.03, inertiaPerMass: { axial: 0.002 / 0.21, transverse: 0.001 / 0.21 } };
+const settle = [8, 11, 14].flatMap((speedMs) =>
+  [3.9, 6.1].flatMap((turns) =>
+    [17, 26].map((wobbleDeg) => {
+      const run = simulate({ ...DEFAULT_THROW, speedMs, spinRpm: turns * 60, wobbleDeg }, frisbee, DEFAULT_AIR, { skip: false });
+      return { quarter: run.samples.find((s) => s.wobbleDeg < wobbleDeg / 4)?.t ?? 99, end: run.samples[run.landIndex]!.wobbleDeg };
+    }),
+  ),
+);
+const span = (v: number[]) => `${Math.min(...v).toFixed(1)} to ${Math.max(...v).toFixed(1)}`;
+check(
+  "Frisbee with sensors: wobble settles within about 1 s",
+  settle.every((s) => s.quarter < 1.1),
+  `down to a quarter after ${span(settle.map((s) => s.quarter))} s, ${span(settle.map((s) => s.end))} degrees left at landing (measured 0.5 to 4)`,
+);
+
+// After landing: no long crawl. A disc on grass is not seen creeping at walking pace for seconds (own judgement).
+const crawl = [80, 97, 115].map((kmh) => {
+  const run = simulate({ ...STARTER_THROW, speedMs: kmh / 3.6 }, destroyer, DEFAULT_AIR);
+  const ground = run.samples.slice(run.landIndex);
+  const slowAt = ground.filter((s) => s.speed < 2);
+  return { total: ground.at(-1)!.t - ground[0]!.t, slow: slowAt.length ? ground.at(-1)!.t - slowAt[0]!.t : 0 };
+});
+check("after landing: under 1.5 s at walking pace", crawl.every((c) => c.slow < 1.5), crawl.map((c) => `${c.total.toFixed(1)} s on the ground, ${c.slow.toFixed(1)} s slow`).join(" | "));
 console.log(`\n${bad} mismatch${bad === 1 ? "" : "es"}`);

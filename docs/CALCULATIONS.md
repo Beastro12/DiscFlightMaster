@@ -18,12 +18,13 @@ The rule for every number that affects a flight:
 | Lift, drag, moment **with spin** | Assumed equal to no spin | **Unknown** | Own CFD failed its check. Needs a wind tunnel, a much larger calculation or measured throws |
 | **Rolling moment from spin** | 0 | **Unknown, large effect** | Same |
 | **Side force from spin** | 0 | **Unknown, large effect** | Same |
-| Wobble damping | −0.21 | Calculated, solver checked | Compare with CFD of a rocking disc if feasible |
+| Wobble damping | −0.21 | Calculated, solver checked, **agrees with a Frisbee with sensors and a filmed drive**, see below | A film of the first second of flight |
 | Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 10°, up to 12° can be typed. Open question: 10° should hurt more than it does now, see below |
 | Spin loss | −1.9e-5 s/rad | Calculated by hand | Digitise the published plot of a real driver |
 | Wind with height | Standard profile over short grass | Calculated | Done |
 | Landing, skip, roll | Rigid-body collision | Calculated | Done |
-| Grass bounce 0.25, friction 0.5, rolling 0.08 | Picked | **Guess** | Cannot be calculated: needs a drop test and a slide test, or filmed landings |
+| Rolling on grass | 0.15 | **Calculated** from footballs on real pitches, see below | Filmed landings |
+| Grass bounce 0.25, friction 0.5 | Picked | **Guess** | Cannot be calculated: needs a drop test and a slide test, or filmed landings |
 | **Stability shift for the Destroyer** | +0.015 | **Estimated** from reviews, capped by the most stable driver in the wind tunnel | Measured throws with release data |
 
 ## Own airflow calculation: failed its check
@@ -39,9 +40,58 @@ Before calculating a spinning disc, the method had to reproduce the published Wr
 
 A finer mesh did not close the gap. So nothing from this calculation is used, and the forces caused by spin stay unknown.
 
+## What each input does
+`node scripts/run.mjs scripts/sensitivity.ts`, all model results (INF). Carry and side of the landing, one input changed at a time. Carry of the standard throw: 80 km/h 79 m, 100 km/h 114 m, 115 km/h 157 m.
+
+**What one experienced player's throws cover** (5 to 95 % of 129 backhand drives, P):
+
+| Change | 80 km/h | 100 km/h | 115 km/h |
+|---|---|---|---|
+| spin 1168 to 1360 rpm | +2 m, same line | +1 m, 1 m left | −2 m, 11 m left |
+| launch 2.4 to 9.2° | +7 m, 14 m left | −7 m, 22 m left | +57 m, 14 m right |
+| nose −3.5 to 3.1° | −11 m, 12 m left | −27 m, 34 m left | +25 m, 31 m left |
+| hyzer 3 to 13.5° | −8 m, 2 m left | −5 m, 13 m left | −16 m, 40 m left |
+| wobble 2.6 to 7.7° | −0 m, 1 m right | +1 m, 6 m right | −2 m, 10 m right |
+
+**What players throw at all:**
+
+| Change | 80 km/h | 100 km/h | 115 km/h |
+|---|---|---|---|
+| spin 750 to 1500 rpm | +8 m, 2 m left | +6 m, 8 m left | +37 m, 29 m left |
+| launch 0 to 15° | +28 m, 21 m left | +21 m, 26 m left | +64 m, 2 m left |
+| nose −5 to 5° | −14 m, 19 m left | −28 m, 49 m left | +28 m, 34 m left |
+| hyzer −10 to 25° | −33 m, 17 m left | −35 m, 62 m left | +27 m, 81 m left |
+| wobble 0 to 10° | −0 m, 2 m right | +3 m, 12 m right | −5 m, 19 m right |
+| height 0.8 to 1.6 m | +1 m, 1 m left | +1 m, 1 m left | +1 m, 1 m left |
+| headwind 0 to 5 m/s | −12 m, 4 m left | −3 m, 76 m right | −76 m, 8 m left |
+| tailwind 0 to 5 m/s | −8 m, 8 m right | −1 m, 1 m right | −9 m, 44 m left |
+| wind from the right 0 to 5 m/s | +12 m, 11 m left | +12 m, 13 m left | −37 m, 2 m left |
+| elevation 0 to 1600 m | +0 m, same line | +2 m, 6 m left | −8 m, 41 m left |
+| temperature 0 to 30 °C | +1 m, same line | +1 m, 6 m left | +1 m, 34 m left |
+
+- Nose, launch and hyzer decide the flight. **Spin and wobble move the curve, hardly the distance.**
+- The rows at 115 km/h jump because the disc turns over there. That is the known weak spot at high speed, not a finding.
+- Spin: wind tunnel tests on Frisbees found lift and drag independent of spin (Potts and Crowther, UNV, quoted by later papers). So little extra distance from spin is expected. The missing side forces are the unknown part, up to about 20 m sideways.
+
+## Wobble against two measurements (31 Dec 2026)
+| Check | Measured | Model (INF) |
+|---|---|---|
+| **Rhythm.** Film of a drive, 120 pictures per second, eight pictures in free flight. Tilt seen from the side: 8.5, −0.5, 3.8, 7.7, 0.0, 2.3, 7.8° | 38.6 wobbles per second (37.1-40.0), size 5.4° (4.7-6.1) | 38.1-44.4 at the 1,168-1,360 rpm this player throws. Spin of that throw not known; the film says about 1,160 |
+| **Decay.** Frisbee with sensors, 17-26° at release (Weizman 2020, VER, times read by an assistant) | Torques fall within about 1 s, 0.5-4° left at the end | A quarter left after 0.4-0.8 s, 0.2-5.1° left. Release speed not given, 8-14 m/s assumed |
+
+The film is too short (0.05 s) to measure the decay: anything from none to 12 per second fits, the model has about 4 per second.
+
+## Rolling on grass (31 Dec 2026)
+- **Problem:** after landing the disc crept on its edge at walking pace for about 2 s. Cause: rolling resistance 0.08 was a guess, and too low.
+- **Measured:** a football let off a ramp rolls 4 to 10 m on good natural grass, 3 to 15 m on poor pitches (FIFA natural pitch rating, VER). A football is about as wide as a disc.
+- **Calculated:** a hollow ball from a ramp of 0.9 to 1 m (height UNV) starts at about 3.3 m/s. Stopping after 10 m needs a resistance of 0.09-0.10, after 4 m 0.23-0.25. Used: 0.15.
+- A disc rolls on a thin rim that cuts into the grass, so its real value is more likely higher than lower.
+- **Effect:** over 60 mixed throws the time below 2 m/s falls from 1.9 to about 0.9 s (middle value). The distance on the ground changes by less than 1 m. Carry does not change.
+- **Still open:** steep hyzer landings skip up to 2 m high in the model. Bounce hardly changes that, more friction lowers it a little. Not checked against any film.
+
 ## Open question: why a bad wobble hardly shortens the flight
 By the owner's scale 10° is really bad (P). The model says 10° takes away most of the fade but hardly any distance (INF). The reason is known: in the model a wobble dies out within a few tenths of a second, so its extra drag acts only briefly. Possible explanations, none confirmed:
-- the real wobble lasts longer or drags more than steady tables show: our airflow calculation is not good enough to check it;
+- ~~the real wobble lasts longer~~: unlikely since the two measurements above. It may still drag more than steady tables show;
 - a bad wobble comes with a bad release, so the lost speed and spin do most of the damage;
 - ~~the measured number is defined differently from ours~~: ruled out. A forum post describes the measured wobble as the half-angle of the cone, the same as here (UNV, search summary). The same thread rates 3 or less great, 4-5 good, 10 or more poor, which agrees with the owner.
 

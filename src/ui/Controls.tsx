@@ -43,10 +43,13 @@ export function Controls() {
   const t = entry.throw;
   const air = entry.air;
   const disc = DISCS[entry.discId]!;
+  // Say it where it is felt: these two hardly change the distance, see "What each input does" in docs/CALCULATIONS.md.
+  const weak = (key: ThrowKey, reading: string) =>
+    t[key] === entry.start.throw[key] ? reading : `${reading}. Moves the curve, hardly the distance`;
   const readings: Partial<Record<ThrowKey, string>> = {
-    spinRpm: spinReading(t.spinRpm, t.throwType),
+    spinRpm: weak("spinRpm", spinReading(t.spinRpm, t.throwType)),
     noseDeg: noseReading(t.noseDeg),
-    wobbleDeg: wobbleReading(t.wobbleDeg),
+    wobbleDeg: weak("wobbleDeg", wobbleReading(t.wobbleDeg)),
   };
   const throwField = (key: ThrowKey) => (
     <NumberField

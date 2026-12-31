@@ -80,7 +80,7 @@ Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precessi
 ## Known weak spots
 1. **High speed.** Thrown flat at 70 mph the disc finishes right, and at 75 mph it turns over. Reviews say a Destroyer holds up there.
 2. **Speed to distance.** The model gains 12 ft per mph on average between 55 and 70 mph. A second-hand report of a radar study says about 7 (UNV).
-3. **Ground.** Tipping, skipping, rolling and spin loss follow from a rigid-body collision at the edge. The bounce, friction and rolling resistance of grass in `src/physics/ground.ts` are assumptions; no data was found.
-4. **Wobble.** Damping is calculated for a thin disc, not measured on a golf disc. The start direction of the wobble is fixed; it moves the landing by about 1 ft at 5° and 5 ft at 10°. 10° costs the model no distance, against experience.
+3. **Ground.** Tipping, skipping, rolling and spin loss follow from a rigid-body collision at the edge. Rolling resistance comes from footballs on real pitches. Bounce and friction in `src/physics/ground.ts` are assumptions; no data was found.
+4. **Wobble.** Damping is calculated for a thin disc. Rhythm and decay agree with a filmed drive and a Frisbee with sensors, but it is not measured on a golf disc. The start direction of the wobble is fixed; it moves the landing by about 1 ft at 5° and 5 ft at 10°. 10° costs the model no distance, against experience.
 5. **Spin.** Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. This is the largest known gap. Our own airflow calculation failed its check, see [CALCULATIONS.md](CALCULATIONS.md).
 6. **Humidity** is ignored (about 1 ft).
