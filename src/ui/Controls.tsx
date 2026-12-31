@@ -3,11 +3,19 @@ import { difference } from "../state/difference";
 import {
   type AirKey,
   aimReading,
+  COVERS,
   fieldOf,
+  GROUND_FIELDS,
+  type GroundKey,
   noseReading,
+  PLACES,
+  placeOf,
+  sideReading,
+  slopeDeg,
   spinReading,
   THROW_FIELDS,
   type ThrowKey,
+  uphillReading,
   wobbleReading,
 } from "../state/fields";
 import {
@@ -16,14 +24,18 @@ import {
   resetActive,
   setAir,
   setDisc,
+  setGround,
+  setPlace,
   setStandardThrow,
   setThrow,
   setThrowType,
   units,
 } from "../state/store";
+import { signed } from "../state/units";
 import { DiscFace } from "./DiscFace";
 import { shortcuts } from "./keys";
 import { NumberField } from "./NumberField";
+import { PlaceIcon } from "./PlaceIcon";
 import { Segmented } from "./Segmented";
 
 export function windReading(speed: number, from: number): string {
@@ -43,8 +55,8 @@ export function windReading(speed: number, from: number): string {
 
 export function Controls() {
   const { entry, start, flight, style } = activeRun.value;
-  const t = entry.throw;
-  const air = entry.air;
+  const { throw: t, air, ground } = entry;
+  const place = placeOf(air, ground);
   const disc = DISCS[entry.discId]!;
   // Say it where it is felt: these two hardly change the distance, see "What each input does" in docs/CALCULATIONS.md.
   const weak = (key: ThrowKey, reading: string) =>
@@ -79,6 +91,15 @@ export function Controls() {
       onChange={(v) => setAir({ [key]: v })}
     />
   );
+  const groundReadings: Record<GroundKey, string | undefined> = {
+    uphillPct: uphillReading(ground.uphillPct),
+    sidePct: sideReading(ground.sidePct),
+    teeM: undefined,
+  };
+  // What a player does on a slope: the same throw, aimed as much higher or lower as the ground rises or falls.
+  const tilt = slopeDeg(ground.uphillPct) - slopeDeg(entry.start.ground.uphillPct);
+  const along = Math.round((entry.start.throw.launchDeg + tilt) * 2) / 2;
+  const offerAlong = Math.abs(tilt) >= 0.5 && Math.abs(t.launchDeg - along) >= 0.5;
   return (
     <form class="panel" onSubmit={(e) => e.preventDefault()} aria-label={`Settings for ${entry.name}`}>
       <div class="change">
@@ -132,6 +153,30 @@ export function Controls() {
           ))}
         </select>
       </label>
+      <label class="pick-disc">
+        <PlaceIcon ground={ground} />
+        <span>Place</span>
+        <select
+          value={place?.name ?? ""}
+          onChange={(e) => {
+            const chosen = PLACES.find((p) => p.name === e.currentTarget.value);
+            if (!chosen) return;
+            setPlace(chosen);
+            replay();
+          }}
+        >
+          {!place && (
+            <option value="" disabled>
+              Own settings
+            </option>
+          )}
+          {PLACES.map((p) => (
+            <option key={p.name} value={p.name}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
       <div class="styles">
         <Segmented
           label="Throw type"
@@ -161,6 +206,50 @@ export function Controls() {
       <fieldset>
         <legend>Release</legend>
         {THROW_FIELDS.map((f) => throwField(f.key))}
+      </fieldset>
+      <fieldset>
+        <legend>Ground</legend>
+        <label class="pick-cover">
+          <span>
+            Lands on
+            <small class="hint">{COVERS.find(([c]) => c === ground.cover)![3]}. Estimated, not measured</small>
+          </span>
+          <select
+            value={ground.cover}
+            onChange={(e) => {
+              setGround({ cover: COVERS.find(([c]) => c === e.currentTarget.value)![0] });
+              replay();
+            }}
+          >
+            {COVERS.map(([cover, , name]) => (
+              <option key={cover} value={cover}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {GROUND_FIELDS.map((f) => (
+          <NumberField
+            key={f.key}
+            field={f}
+            value={ground[f.key]}
+            start={entry.start.ground[f.key]}
+            reading={groundReadings[f.key]}
+            onChange={(v) => setGround({ [f.key]: v })}
+          />
+        ))}
+        {offerAlong && (
+          <button
+            type="button"
+            class="along"
+            onClick={() => {
+              setThrow({ launchDeg: along });
+              replay();
+            }}
+          >
+            Aim along the slope: launch {signed(along, 1)}°
+          </button>
+        )}
       </fieldset>
       <fieldset>
         <legend>Wind and air</legend>

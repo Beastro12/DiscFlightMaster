@@ -2,13 +2,30 @@ import { DISCS, shortName } from "../data/discs";
 import type { FlightSummary } from "../physics";
 import type { Settings } from "../state/codec";
 import { difference } from "../state/difference";
-import { DEFAULT_AIR, fieldOf, THROW_FIELDS } from "../state/fields";
+import { coverName, DEFAULT_AIR, fieldOf, THROW_FIELDS } from "../state/fields";
 import { activeRun, pick, runs, units } from "../state/store";
 import { show, showSide, type Units } from "../state/units";
 import { AimPad } from "./AimPad";
 
 /** Name and text of each number, rounded like the box where it was typed. */
 type Numbers = Map<string, string>;
+
+/** Only what is not level. */
+function slopes({ ground: { uphillPct, sidePct, teeM } }: Settings, u: Units): Numbers {
+  const list: Numbers = new Map();
+  const steep = (pct: number) => show("slope", u, Math.abs(pct));
+  if (uphillPct !== 0) list.set("Slope", `${steep(uphillPct)} ${uphillPct > 0 ? "up" : "down"}`);
+  if (sidePct !== 0) list.set("Falls", `${steep(sidePct)} ${sidePct > 0 ? "right" : "left"}`);
+  if (teeM !== 0) list.set("Tee", `${show("height", u, teeM)} up`);
+  return list;
+}
+/** The ground in a few words, for the strip that has no room for more numbers. */
+function where(s: Settings, u: Units): string {
+  const list = slopes(s, u);
+  const parts = [...list].map(([name, text]) => (name === "Tee" ? `tee ${text}` : name === "Falls" ? `falls ${text}` : text));
+  if (s.ground.cover !== "grass") parts.push(coverName(s.ground.cover).split(",")[0]!.toLowerCase());
+  return parts.join(", ");
+}
 
 function release(s: Settings, u: Units): Numbers {
   const list: Numbers = new Map();
@@ -22,6 +39,7 @@ function release(s: Settings, u: Units): Numbers {
   const { windMs, windFromDeg } = s.air;
   list.set("Wind", windMs === 0 ? "None" : show("speed", u, windMs, fieldOf("windMs").digits));
   if (windMs > 0) list.set("Wind from", show("angle", u, windFromDeg));
+  for (const [name, text] of slopes(s, u)) list.set(name, text);
   return list;
 }
 const result = (s: FlightSummary, u: Units): Numbers =>
@@ -35,10 +53,14 @@ const result = (s: FlightSummary, u: Units): Numbers =>
 /** "Right-hand backhand". Thin or cold air is named only when it is not the normal one. */
 function about(s: Settings, u: Units): string {
   const parts = [`${s.throw.hand === "right" ? "Right" : "Left"}-hand ${s.throw.throwType}`];
-  if (s.air.elevationM !== DEFAULT_AIR.elevationM) parts.push(`${show("height", u, s.air.elevationM)} up`);
+  if (s.air.elevationM !== DEFAULT_AIR.elevationM) parts.push(`${show("height", u, s.air.elevationM)} above sea level`);
+  if (s.ground.cover !== "grass") parts.push(coverName(s.ground.cover).toLowerCase());
   if (s.air.temperatureC !== DEFAULT_AIR.temperatureC) parts.push(show("temperature", u, s.air.temperatureC));
   return parts.join(", ");
 }
+
+/** numbers that are left out while the ground is level */
+const LEVEL_NAMES = new Set(["Slope", "Falls", "Tee"]);
 
 /** The old value, short: "97.0" for "97.0 km/h", because the unit already stands with the new one. */
 const bare = (text: string) => text.replace(/\u00a0(km\/h|mph|rpm|m|ft|s)$/, "");
@@ -47,7 +69,7 @@ function List({ now, before, windFrom }: { now: Numbers; before: Numbers; windFr
   return (
     <dl>
       {[...now].map(([name, text]) => {
-        const old = before.get(name) ?? text;
+        const old = before.get(name) ?? (LEVEL_NAMES.has(name) ? "level" : text);
         return (
           <div key={name} data-name={name}>
             <dt>
@@ -66,6 +88,17 @@ function List({ now, before, windFrom }: { now: Numbers; before: Numbers; windFr
         );
       })}
     </dl>
+  );
+}
+
+/** What changed. The seconds are the part an upright phone has no room for: they stand among the numbers below. */
+function Versus({ text }: { text: string }) {
+  const seconds = text.search(/, [\d.]+\u00a0s /);
+  return (
+    <p class="versus">
+      {seconds < 0 ? text : text.slice(0, seconds)}
+      {seconds >= 0 && <span class="seconds">{text.slice(seconds)}</span>}
+    </p>
   );
 }
 
@@ -110,8 +143,9 @@ export function ThrowCard() {
               <small>was {shortName(DISCS[entry.start.discId]!)}</small>
             )}
           </p>
+          <p class="where">{where(entry, u)}</p>
           <p class="about">{about(entry, u)}</p>
-          {start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
+          {start && <Versus text={difference(start.summary, flight.summary, u)} />}
         </header>
         <List
           now={release(entry, u)}

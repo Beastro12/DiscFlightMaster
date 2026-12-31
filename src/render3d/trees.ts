@@ -21,11 +21,13 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
-import type { Flight } from "../physics";
+import type { Flight, Terrain } from "../physics";
+import { HEIGHT_GLSL } from "../physics/terrain";
 import broad from "./assets/broad.webp";
 import firA from "./assets/fir-a.webp";
 import firB from "./assets/fir-b.webp";
 import small from "./assets/small.webp";
+import type { Land } from "./environment";
 import { HAZE_GLSL, type Pictures, random, SUN } from "./light";
 
 /** A place where a tree can stand. */
@@ -162,6 +164,7 @@ export function outOfTheWay(
   spots: readonly Spot[],
   flights: readonly Flight[],
   sights: readonly Sight[],
+  land?: Terrain,
 ): Spot[] {
   const path: [number, number][] = [];
   for (const { samples } of flights)
@@ -191,7 +194,7 @@ export function outOfTheWay(
             1,
             Math.max(0, ((t.x - e.x) * dx + (t.y - e.y) * dy) / (dx * dx + dy * dy || 1)),
           );
-          const above = e.z + f * (d.z - e.z) > t.height + 0.5;
+          const above = e.z + f * (d.z - e.z) > t.height + (land?.height(t.x, t.y) ?? 0) + 0.5;
           return above || Math.hypot(e.x + f * dx - t.x, e.y + f * dy - t.y) > t.crown + 0.6;
         })),
   );
@@ -214,6 +217,7 @@ const VERTEX = /* glsl */ `
 attribute vec4 tree;
 attribute vec2 look;
 uniform float wide;
+${HEIGHT_GLSL}
 varying vec2 at;
 varying vec3 toTree;
 varying float view;
@@ -228,13 +232,14 @@ void main() {
   tint = look.y;
   high = tree.z;
   // the card turns with the camera but always stands upright
-  vec3 p = vec3(tree.xy + vec2(-sin(a), cos(a)) * (uv.x - 0.5) * wide * tree.z, (uv.y - 0.012) * tree.z);
+  vec3 p = vec3(tree.xy + vec2(-sin(a), cos(a)) * (uv.x - 0.5) * wide * tree.z, landAt(tree.xy) + (uv.y - 0.012) * tree.z);
   toTree = p - cameraPosition;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
 const FRAGMENT = /* glsl */ `
 uniform sampler2D map;
+uniform vec4 cover;
 uniform float gain;
 varying vec2 at;
 varying vec3 toTree;
@@ -269,6 +274,8 @@ void main() {
   // the pictures hold the square root of the light
   vec3 light = gain * c * c * mix(vec3(0.86, 0.92, 0.9), vec3(1.24, 1.13, 0.95), tint);
   light *= mix(vec3(0.5, 0.62, 0.4), vec3(1.0), smoothstep(0.0, 0.7, foot));
+  // frost on what faces the light
+  light = mix(light, vec3(0.5, 0.55, 0.62), (cover.z + 0.5 * cover.w) * smoothstep(0.02, 0.2, light.g) * (0.25 + 0.4 * at.y));
   float far = length(toTree);
   gl_FragColor = vec4(develop(light, toTree / far, far), alpha);
   #include <colorspace_fragment>
@@ -329,7 +336,7 @@ class Kind {
   private readonly tree: InstancedBufferAttribute;
   private readonly look: InstancedBufferAttribute;
 
-  constructor(kind: (typeof KINDS)[number], map: Texture, sky: Texture, room: number) {
+  constructor(kind: (typeof KINDS)[number], map: Texture, sky: Texture, room: number, land: Land) {
     const g = new InstancedBufferGeometry();
     const { outline } = kind;
     const top = outline.length - 1;
@@ -344,6 +351,8 @@ class Kind {
     const uniforms = {
       map: { value: map },
       sky: { value: sky },
+      land: land.land,
+      cover: land.cover,
       wide: { value: kind.wide },
       gain: { value: kind.gain },
       cells: { value: [kind.cols, VIEWS / kind.cols] },
@@ -405,9 +414,16 @@ export class Trees {
   private standing: Spot[] = [];
   private fairwayShown = true;
   private thinned = false;
+  private winter = false;
   private stale = true;
 
-  constructor(root: Group, small: boolean, pictures: Pictures, sky: Texture) {
+  constructor(
+    root: Group,
+    small: boolean,
+    pictures: Pictures,
+    sky: Texture,
+    private readonly land: Land,
+  ) {
     this.spots = fairwaySpots(small);
     this.wood = woodSpots(small);
     this.open = this.wood;
@@ -417,7 +433,7 @@ export class Trees {
         t.colorSpace = NoColorSpace;
         t.anisotropy = 1; // the cards always face the camera
       });
-      return new Kind(kind, map, sky, room);
+      return new Kind(kind, map, sky, room, land);
     });
     for (const k of this.kinds) root.add(k.mesh);
 
@@ -451,11 +467,18 @@ export class Trees {
     this.fill();
   }
 
+  /** In winter only firs stand: the pictures of the other trees are in full leaf. */
+  setWinter(on: boolean): void {
+    if (on === this.winter) return;
+    this.winter = on;
+    this.fill();
+  }
+
   arrange(flights: readonly Flight[], sights: readonly Sight[]): void {
     const same = (a: Spot[], b: Spot[]) => a.length === b.length && a.every((s, i) => s === b[i]);
-    const now = outOfTheWay(this.spots, flights, sights);
+    const now = outOfTheWay(this.spots, flights, sights, this.land.shape);
     // a throw that is aimed far to the side goes into the wood
-    const wood = outOfTheWay(this.wood, flights, sights);
+    const wood = outOfTheWay(this.wood, flights, sights, this.land.shape);
     if (same(now, this.standing) && same(wood, this.open)) return;
     this.standing = now;
     this.open = wood;
@@ -493,7 +516,14 @@ export class Trees {
     const all = this.fairwayShown ? [...this.standing, ...wood] : [...wood];
     // nearest first as seen from the tee, so that hidden trees cost little
     all.sort((a, b) => a.x - b.x);
-    for (const [i, k] of this.kinds.entries()) k.fill(all.filter((s) => s.kind === i));
+    const leafless = this.winter
+      ? all.map((s, i) => {
+          if (s.kind < 2) return s;
+          const kind = i % 2;
+          return { ...s, kind, crown: s.height * KINDS[kind]!.crown };
+        })
+      : all;
+    for (const [i, k] of this.kinds.entries()) k.fill(leafless.filter((s) => s.kind === i));
     this.stale = true;
   }
 }

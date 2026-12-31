@@ -1,5 +1,5 @@
-import { useMemo, useState } from "preact/hooks";
-import { destroyer, wraith } from "../../data/discs";
+import { useMemo } from "preact/hooks";
+import { ALL_DISCS } from "../../data/discs";
 import {
   flyPublishedThrow,
   PUBLISHED,
@@ -8,16 +8,13 @@ import {
 } from "../../data/validation";
 import { units } from "../../state/store";
 import { quantity, show } from "../../state/units";
-import { Segmented } from "../Segmented";
 import { useWidth } from "./bits";
 
 /** px, room for a label such as "Measured 298.6 ft" */
 const LABEL = 130;
-const DISC = { wraith, destroyer };
 
 export function Published() {
-  const [id, setId] = useState<keyof typeof DISC>("wraith");
-  const results = useMemo(() => PUBLISHED.throws.map((p) => flyPublishedThrow(DISC[id], p)), [id]);
+  const results = useMemo(() => PUBLISHED.throws.map((p) => flyPublishedThrow(ALL_DISCS.wraith!, p)), []);
   const reach = Math.max(...results.flatMap((r) => [r.modelEnd[0], r.measuredEnd[0]]));
   const u = units.value;
   return (
@@ -25,19 +22,10 @@ export function Published() {
       <h2 id="published-h">Three measured throws against the model</h2>
       <p>
         Researchers threw a Wraith and tracked it (Giljarhus and others, 2022). We feed their release values
-        to the model and compare the tracks. There was a tailwind of{" "}
+        to the model, with the Wraith you can choose here, and compare the tracks. There was a tailwind of{" "}
         {show("speed", u, PUBLISHED.tailwindMs, 1)} ({PUBLISHED.tailwindMs} m/s), measured at{" "}
         {show("height", u, PUBLISHED.windProfile.referenceHeightM, 1)}.
       </p>
-      <Segmented
-        label="Disc settings for the comparison"
-        value={id}
-        options={[
-          ["wraith", "Plain Wraith"],
-          ["destroyer", "Destroyer settings"],
-        ]}
-        onChange={setId}
-      />
       <p class="hint">
         Seen from above, all at the same scale. The tee is on the left and the disc flies to the right.
       </p>

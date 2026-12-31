@@ -1,59 +1,98 @@
 // The model against what is known about real discs. Run: node scripts/run.mjs scripts/reality.ts
-// Sources and grades: docs/CALCULATIONS.md. "MISMATCH" is a finding to explain, not a test to silence.
-import { destroyer, wraith } from "../src/data/discs";
-import { type AirInput, simulate, type ThrowInput } from "../src/physics";
+// "MISMATCH" is a finding to explain, not a test to silence. Yardsticks, most trusted first:
+//   1. measured or filmed flights of the disc, and what the owner sees with his own discs (P)
+//   2. rules of course design, made from many measured throws
+//   3. what every player agrees on: which way, and which disc more than another
+// Distances out of review texts are not used: the filmed discs contradict them. See docs/CALCULATIONS.md.
+import { DISCS, destroyer, wraith } from "../src/data/discs";
+import { type AirInput, type Cover, type Disc, type GroundInput, LEVEL, simulate, SURFACES, type ThrowInput } from "../src/physics";
+import { farthest } from "../src/state/advice";
 import { DEFAULT_AIR, DEFAULT_THROW, STARTER_THROW } from "../src/state/fields";
 
 const MPH = 0.44704;
-const FT = 0.3048;
-const fly = (t: Partial<ThrowInput> & { mph?: number } = {}, a: Partial<AirInput> = {}) => {
-  const { mph = 60, ...rest } = t;
-  const s = simulate(
-    { ...DEFAULT_THROW, speedMs: mph * MPH, ...rest },
-    destroyer,
-    { ...DEFAULT_AIR, ...a },
-    { skip: false },
-  ).summary;
-  const r = (m: number) => Math.round(m / FT);
-  return { carry: r(s.carryM), right: r(s.maxRightM), end: r(s.landingY), high: r(s.apexM), time: s.airTimeS };
+const KMH = 1 / 3.6;
+const flight = (base: ThrowInput) => (t: Partial<ThrowInput> = {}, a: Partial<AirInput> = {}, disc: Disc = destroyer, g: Partial<GroundInput> = {}) => {
+  const s = simulate({ ...base, ...t }, disc, { ...DEFAULT_AIR, ...a }, { skip: false, dt: 2e-3, ground: { ...LEVEL, ...g } }).summary;
+  return { carry: s.carryM, right: s.maxRightM, end: s.landingY, high: s.apexM, time: s.airTimeS };
 };
-type F = ReturnType<typeof fly>;
-const say = (f: F) => `${f.carry} ft, ${f.right} right, ends ${Math.abs(f.end)} ${f.end < 0 ? "RIGHT" : "left"}, ${f.high} high, ${f.time.toFixed(1)} s`;
+/** the ordinary throw of an experienced player */
+const own = flight({ ...STARTER_THROW, wobbleDeg: 0 });
+type F = ReturnType<typeof own>;
+const m = (v: number) => v.toFixed(0);
+const say = (f: F) => `${m(f.carry)} m, ends ${m(Math.abs(f.end))} ${f.end < 0 ? "RIGHT" : "left"}, turned ${m(f.right)}, ${f.high.toFixed(1)} high`;
 let bad = 0;
 const check = (what: string, ok: boolean, detail: string) => {
   if (!ok) bad++;
   console.log(`${ok ? "ok      " : "MISMATCH"}  ${what}\n            ${detail}`);
 };
+const rises = (v: number[]) => v.every((x, i) => i === 0 || x > v[i - 1]!);
 
-const f = Object.fromEntries([45, 50, 55, 60, 65, 70, 75].map((mph) => [mph, fly({ mph })])) as Record<number, F>;
-check("50 mph: hardly any turn, clear fade", f[50]!.right < 5 && f[50]!.end > 15, say(f[50]!));
-check("60 mph: about 350 ft, slight turn, fades back left", Math.abs(f[60]!.carry - 350) < 15 && f[60]!.end > 10, say(f[60]!));
-for (const mph of [65, 70, 75])
-  check(`${mph} mph, flat: controlled turn, still fades back`, f[mph]!.end > -15 && f[mph]!.right < 70, say(f[mph]!));
-// Nobody in the owner's 129 measured backhand drives throws flat: 5 to 95 % release with 3 to 13.5 degrees of hyzer (P).
-for (const mph of [70, 75]) {
-  const h = fly({ mph, hyzerDeg: 5 });
-  check(`${mph} mph, 5 degrees hyzer: controlled turn, still fades back`, h.end > -15 && h.right < 70, say(h));
-}
-check(
-  "faster is farther, 45 to 75 mph",
-  [50, 55, 60, 65, 70, 75].every((v) => f[v]!.carry > f[v - 5]!.carry),
-  Object.entries(f).map(([v, x]) => `${v}: ${x.carry}`).join(", "),
-);
-const spin = [900, 1100, 1300].map((spinRpm) => fly({ spinRpm }));
-check("more spin: less turn", spin[0]!.right > spin[1]!.right && spin[1]!.right > spin[2]!.right, spin.map(say).join(" | "));
-const nose = [-3, 0, 3, 5].map((noseDeg) => fly({ noseDeg }));
-check("nose up: higher, shorter, more fade", nose.every((x, i) => i === 0 || (x.high > nose[i - 1]!.high && x.end > nose[i - 1]!.end)) && nose[3]!.carry < nose[1]!.carry, nose.map(say).join(" | "));
-const head = fly({}, { windMs: 10 * MPH });
-check("10 mph headwind: more turn, but a stable driver holds up", head.right > f[60]!.right && head.end > -60, say(head));
-const tail = fly({}, { windMs: 10 * MPH, windFromDeg: 180 });
-check("10 mph tailwind: less turn, not much shorter", tail.right <= f[60]!.right && tail.carry > f[60]!.carry - 15, say(tail));
-const wob = [0, 2.5, 5, 10].map((wobbleDeg) => fly({ wobbleDeg }));
+// 1. Measured, filmed, and the owner's own throws
+const flat = own({ hyzerDeg: 0 });
+check("owner (P): own Destroyer, flat at full power, 97 km/h, ends near the line: within 12 m", Math.abs(flat.end) < 12, say(flat));
+// The Disc Lab filmed throws of two Destroyers and fitted a model to them: flat throws, 20 rpm per mph assumed here
+const filmed = [40, 50, 60, 70].map((mph) => own({ speedMs: mph * MPH, spinRpm: 20 * mph, launchDeg: 10, noseDeg: 0, hyzerDeg: 0, heightM: 1.5 }));
+check("filmed Destroyers, flat: fade up to 50 mph, near the line at 60, turn over at 70", filmed[0]!.end > 3 && filmed[1]!.end > 3 && Math.abs(filmed[2]!.end) < 12 && filmed[3]!.end < -30, filmed.map(say).join(" | "));
+
+// 2. Course design: a hole plays three times its climb longer, more above 10 % (PDGA)
+const calm = { air: DEFAULT_AIR };
+const from = { ...STARTER_THROW, wobbleDeg: 0 };
+const level = farthest(destroyer, from, calm);
+const slope = (uphillPct: number) => {
+  const ground = { ...LEVEL, uphillPct };
+  const t = { ...from, launchDeg: from.launchDeg + uphillPct / 2 };
+  const b = farthest(destroyer, t, { ...calm, ground });
+  const { landingZ } = simulate({ ...t, launchDeg: b.launchDeg, hyzerDeg: b.hyzerDeg }, destroyer, DEFAULT_AIR, { skip: false, ground }).summary;
+  return (level.carry - b.carry) / landingZ;
+};
+const climbs = [-8, 8].map(slope);
+check("PDGA: a slope of 8 % costs or gives about 3 m for each metre of height, 2 to 4", climbs.every((c) => c > 2 && c < 4), climbs.map((c) => c.toFixed(1)).join(" downhill, ") + " uphill");
+
+// 3. Which way
+const speeds = [80, 90, 100, 110].map((v) => farthest(destroyer, { ...from, speedMs: v * KMH, spinRpm: 13 * v }, calm));
+check("faster is farther, 80 to 110 km/h, each with its best angles", rises(speeds.map((b) => b.carry)), speeds.map((b) => m(b.carry)).join(", "));
+const spin = [1000, 1250, 1500].map((spinRpm) => own({ spinRpm, hyzerDeg: 0 }));
+check("more spin: less turn", rises(spin.map((x) => x.end)), spin.map(say).join(" | "));
+const nose = [-3, 0, 3, 6].map((noseDeg) => own({ noseDeg }));
+check("nose up: higher and more fade, and far up it is shorter", rises(nose.map((x) => x.high)) && rises(nose.map((x) => x.end)) && nose[3]!.carry < nose[1]!.carry, nose.map(say).join(" | "));
+const hyzer = [-10, 0, 10, 20].map((hyzerDeg) => own({ hyzerDeg }));
+check("more hyzer: lands farther left", rises(hyzer.map((x) => x.end)), hyzer.map(say).join(" | "));
+const wind = (windMs: number, windFromDeg: number) => farthest(destroyer, from, { air: { ...DEFAULT_AIR, windMs, windFromDeg } }).carry;
+const [head, tail] = [wind(4, 0), wind(4, 180)];
+check("4 m/s of headwind, thrown for it: shorter", head < level.carry - 3, `${m(head)} m, ${m(level.carry)} calm. Tail wind ${m(tail)} m, not judged: it also takes lift away, and nobody measured an ordinary drive`);
+// The record of 2012: 255 m with 6.5 m/s behind. The release was not published. 40 m/s is what the fastest arms reach
+const fast = { ...from, speedMs: 40, spinRpm: 1500, launchDeg: 10, hyzerDeg: 16, noseDeg: 0 };
+// a throw this fast has more than one good angle, so the search starts from several and the best one counts
+const best = (air: AirInput) =>
+  Math.max(...[4, 10, 16].flatMap((launchDeg) => [4, 16, 28].map((hyzerDeg) => farthest(destroyer, fast, { air }, { launchDeg, hyzerDeg }).carry)));
+const record = best({ ...DEFAULT_AIR, windMs: 6.5, windFromDeg: 180 });
+const without = best(DEFAULT_AIR);
+check("distance record of 2012 with 6.5 m/s behind, 255 m: within a tenth for a throw of 40 m/s", Math.abs(record / 255 - 1) < 0.1 && record > without + 10, `${m(record)} m, ${m(without)} without wind`);
+const into = own({}, { windMs: 4 });
+const calmThrow = own();
+check("the same throw into a headwind turns more", into.end < calmThrow.end && into.right >= calmThrow.right, `${say(into)} | calm ${say(calmThrow)}`);
+const thin = own({}, { elevationM: 1600 });
+check("high altitude: more fade", thin.end > calmThrow.end, say(thin));
+const wob = [0, 2.5, 5, 10].map((wobbleDeg) => own({ wobbleDeg }));
 check("wobble of 10 degrees is really bad: clearly shorter than 2.5", wob[3]!.carry < 0.95 * wob[1]!.carry, wob.map(say).join(" | "));
-const hyzer = [-10, 0, 10, 20].map((hyzerDeg) => fly({ hyzerDeg }));
-check("more hyzer: lands farther left", hyzer.every((x, i) => i === 0 || x.end > hyzer[i - 1]!.end), hyzer.map(say).join(" | "));
-const thin = fly({}, { elevationM: 1600 });
-check("high altitude: more stable", thin.right <= f[60]!.right && thin.end >= f[60]!.end, say(thin));
+
+// Discs next to each other, each with the ordinary throw
+const each = Object.fromEntries(Object.entries(DISCS).map(([id, d]) => [id, own({ speedMs: 85 * KMH, spinRpm: 1150, hyzerDeg: 5 }, {}, d)]));
+const list = Object.entries(each).map(([id, x]) => `${id} ${m(x.carry)} m/${m(x.end)}`).join(", ");
+const drivers = ["destroyer", "wraith", "firebird", "roadrunner", "teebird"];
+check("Firebird fades harder than the other drivers", drivers.every((id) => id === "firebird" || each[id]!.end / each[id]!.carry < each.firebird!.end / each.firebird!.carry), list);
+check("Roadrunner ends farthest right", Object.entries(each).every(([id, x]) => id === "roadrunner" || x.end > each.roadrunner!.end), list);
+check("distance drivers go farther than midranges", Math.min(each.destroyer!.carry, each.wraith!.carry) > Math.max(each.buzzz!.carry, each.roc!.carry), list);
+
+// Ground: only the order is known, the metres are estimates
+const slide = (cover: Cover) => {
+  const f = simulate(STARTER_THROW, destroyer, DEFAULT_AIR, { ground: { ...LEVEL, cover } });
+  const [a, b] = [f.samples[f.landIndex]!, f.samples.at(-1)!];
+  return Math.hypot(b.x - a.x, b.y - a.y);
+};
+const covers = ["snow", "long", "grass", "hard", "ice"] as const;
+const slid = covers.map(slide);
+check("metres after the landing: snow least, then long grass, short grass, hard ground, ice", covers.length === Object.keys(SURFACES).length && rises(slid), covers.map((c, i) => `${c} ${slid[i]!.toFixed(1)}`).join(", "));
 
 // Wobble. A film at 120 pictures per second shows 8 pictures of a drive in free flight, from the side: 38.6 wobbles per
 // second (37.1 to 40.0). The spin of that throw was not measured, but the same player spins 1,168 to 1,360 rpm.
@@ -74,7 +113,7 @@ for (let speedMs = 17; speedMs <= 25; speedMs++)
   for (const launchDeg of [8, 11, 14, 17, 20])
     for (const noseDeg of [-2, 2, 6])
       for (const hyzerDeg of [0, 15]) {
-        const run = simulate({ ...DEFAULT_THROW, speedMs, launchDeg, noseDeg, hyzerDeg, spinRpm: 1003 }, surf, DEFAULT_AIR, { skip: false });
+        const run = simulate({ ...DEFAULT_THROW, speedMs, launchDeg, noseDeg, hyzerDeg, spinRpm: 1003 }, surf, DEFAULT_AIR, { skip: false, dt: 2e-3 });
         const [a, b] = [run.samples[0]!, run.samples[run.landIndex]!];
         const far = Math.hypot(b.x, b.y);
         if (far < 70 || far > 80 || b.t < 3.6 || b.t > 5.3) continue;
@@ -90,7 +129,7 @@ check(
 
 // After landing: no long crawl. A disc on grass is not seen creeping at walking pace for seconds (own judgement).
 const crawl = [80, 97, 115].map((kmh) => {
-  const run = simulate({ ...STARTER_THROW, speedMs: kmh / 3.6 }, destroyer, DEFAULT_AIR);
+  const run = simulate({ ...STARTER_THROW, speedMs: kmh * KMH }, destroyer, DEFAULT_AIR);
   const ground = run.samples.slice(run.landIndex);
   const slowAt = ground.filter((s) => s.speed < 2);
   return { total: ground.at(-1)!.t - ground[0]!.t, slow: slowAt.length ? ground.at(-1)!.t - slowAt[0]!.t : 0 };

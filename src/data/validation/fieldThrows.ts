@@ -262,7 +262,7 @@ export function split<T>(all: readonly T[]): { fit: T[]; held: T[] } {
 type Point = [cm: number, cd: number, cl: number];
 const UNIT = [1e-4, 1e-3, 1e-3] as const;
 const LOW: Point = [0, 800, 900];
-const HIGH: Point = [250, 1200, 1350]; // lift: three spreads above the 1.13 +- 0.07 found by scripts/tune_wraith.ts
+const HIGH: Point = [300, 1200, 1350]; // wide enough for what the discs needed, see src/data/discs/settings.json
 const toAdjust = (p: Point): Adjust => ({
   cmShift: Number((p[0] * UNIT[0]).toFixed(4)),
   cdScale: Number((p[1] * UNIT[1]).toFixed(3)),

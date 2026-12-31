@@ -120,17 +120,20 @@ export interface Extent {
   x1: number;
   y0: number;
   y1: number;
+  /** lowest point, 0 or less */
+  z0: number;
   z1: number;
 }
 
 export function extentOf(flights: readonly { samples: readonly Sample[] }[]): Extent {
-  const e: Extent = { x0: 0, x1: 0, y0: 0, y1: 0, z1: 0 };
+  const e: Extent = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0 };
   for (const f of flights)
     for (const s of f.samples) {
       e.x0 = Math.min(e.x0, s.x);
       e.x1 = Math.max(e.x1, s.x);
       e.y0 = Math.min(e.y0, s.y);
       e.y1 = Math.max(e.y1, s.y);
+      e.z0 = Math.min(e.z0, s.z);
       e.z1 = Math.max(e.z1, s.z);
     }
   return e;
@@ -173,7 +176,7 @@ export function mapScale(e: Extent, box: Box, pad: { x0: number; x1: number; y: 
 const MAX_STRETCH = 5;
 
 /**
- * Side view with the ground on the bottom edge. Height is stretched by a whole number, only as much as the
+ * Side view with level ground on the bottom edge, or the lowest place of a slope. Height is stretched by a whole number, only as much as the
  * highest flight needs to fill about half of the picture, and never more than 5 times.
  */
 export function sideScale(
@@ -183,13 +186,14 @@ export function sideScale(
 ): Scale & { stretch: number } {
   const w = Math.max(1, box.right - box.left - pad.x0 - pad.x1);
   const h = Math.max(1, box.bottom - box.top - pad.top);
-  const z = HEIGHTS_M.find((m) => m >= e.z1) ?? e.z1;
+  const tall = e.z1 - e.z0;
+  const z = HEIGHTS_M.find((m) => m >= tall) ?? tall;
   const { behind, ahead } = rangeOf(e);
   const s = Math.min(w / (behind + ahead), h / z);
   const fits = Math.floor(h / (z * s) + 1e-9);
   const wanted = Math.ceil((0.5 * h) / (z * s) - 1e-9);
   const stretch = Math.max(1, Math.min(wanted, fits, MAX_STRETCH));
-  return { ox: box.left + pad.x0 + behind * s, oy: box.bottom, sx: s, sv: s * stretch, stretch };
+  return { ox: box.left + pad.x0 + behind * s, oy: box.bottom + e.z0 * s * stretch, sx: s, sv: s * stretch, stretch };
 }
 
 // --- label placement ---

@@ -1,5 +1,11 @@
 # DiscFlightMaster: plan
 
+**The goal now (P, 31 Dec 2026):** a disc golf simulator where you change the disc, the throw, the surroundings and the ground, and see what happens. Get that right first.
+1. **Simulator:** any disc, throw, wind, air, ground and slope, compared side by side.
+2. **Then "What to work on":** which one thing in my throw brings the most, and how sure that is. The calculation is in `src/state/advice.ts`, the screen is not built.
+
+What follows is the first plan, kept for its reasons.
+
 > This is the plan the project started with. The numbers in it were replaced on 31 Dec 2026: see [PHYSICS.md](PHYSICS.md) for the settings in use. 60 mph = 350 ft is a result now, not a target.
 
 Claim tags: **VER** checked at the source · **INF** my calculation or conclusion · **UNV** not confirmed · **P** project owner decided.

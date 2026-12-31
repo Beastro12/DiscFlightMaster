@@ -8,7 +8,7 @@ Grades: **A** measured, method documented · **B** measured, limited · **C** an
 ## Aerodynamics
 | Source | What it gives | Grade | Used for |
 |---|---|---|---|
-| Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5, CC BY 4.0, VER | CFD for Innova Wraith, Firebird, Roadrunner. Against wind tunnel, −5 to 15°, read from its figure 5: mean absolute difference CL 0.026, CD 0.008, CM 0.004; largest 0.063, 0.013, 0.011. (The paper's text prints other values: means of 0.0004, 0.0068, 0.0032, which are signed, and largest errors of 0.044, 0.013 and **0.022**. So the largest moment error is 0.011 to 0.022) | A | Base of the Destroyer model |
+| Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5, CC BY 4.0, VER | CFD for Innova Wraith, Firebird, Roadrunner. Against wind tunnel, −5 to 15°, read from its figure 5: mean absolute difference CL 0.026, CD 0.008, CM 0.004; largest 0.063, 0.013, 0.011. (The paper's text prints other values: means of 0.0004, 0.0068, 0.0032, which are signed, and largest errors of 0.044, 0.013 and **0.022**. So the largest moment error is 0.011 to 0.022) | A | Shape of the curves for Destroyer, Wraith, Firebird, Teebird, Roadrunner |
 | shotshaper, github.com/kegiljarhus/shotshaper, GPL-3.0, commit c99e7a5, VER | The tables behind that paper, −90 to 90°, inertia, 3 measured tracks | A | Tables, inertia, validation throws. No code copied |
 | Kamaruddin 2011, PhD, University of Manchester, VER | Wind tunnel, 7 golf discs without spin, −5 to 15° | A | Plausible range for the moment curve. No open licence: numbers cited only |
 | Kamaruddin et al. 2018, accepted manuscript, VER | Driver trims at 4°; side force and roll about 0 without spin | A | Side force set to 0 |
@@ -35,7 +35,7 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 | Source | What it gives | Grade | Used for |
 |---|---|---|---|
 | Giljarhus 2022, three Wraith throws, VER | Release values and measured tracks: 24.2-24.7 m/s, 128-148 rad/s, 4.8 m/s tailwind | A, but only 3 throws | Validation |
-| **The Disc Lab**, thedisclab.com, about 2019, VER as published | Several filmed throws per mold, two 175 g Star Destroyers among them, several cameras around the tee. A flight model fitted to each mold. Published: flights at 40, 50, 60 and 70 mph for every mold (calculated), and three filmed throws of an Innova Tern with height and time (measured) | A for the three filmed throws, B for the calculated flights: the number of throws and their speeds are not given | Comparison only so far. **No licence stated: nothing copied here, permission to be asked** |
+| **The Disc Lab**, thedisclab.com, about 2019, VER as published | Several filmed throws per mold, two 175 g Star Destroyers among them, several cameras around the tee. A flight model fitted to each mold. Published: flights at 40, 50, 60 and 70 mph for every mold (calculated), and three filmed throws of an Innova Tern with height and time (measured) | A for the three filmed throws, B for the calculated flights: the number of throws and their speeds are not given | **The standard for the level of lift, drag, turn and fade of every disc**, see [DISCS.md](DISCS.md). No licence stated: none of their data is copied here, credit given, permission to be asked |
 | Koch et al. 2024, doi 10.1063/5.0229599, disc VER (abstract), numbers UNV (news summary) | **Midrange** (Discraft Buzzz), not a driver. Advanced players about 57 mph and 1,100 rpm; novices 45 mph and 750 rpm | C | Comparison only. The spin of the test throw, 1,100 rpm, lies inside Immonen's backhands and the owner's drives |
 | Kallio and Merelä 2025, Finnish Disc Golf Association, VER | **Driver** (Discraft Force, 177 g with sensor). Release speed of 21 competitive players, backhand and forehand, with run-up and from the knees. Sensor in the disc, ±3 km/h | B | Realistic speeds. No distances measured. Not used for tuning |
 | Merelä 2023, coursework at XAMK, VER | Review of throwing technique and skill learning, in Finnish. No flight data | C | Background |
@@ -46,6 +46,13 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 | Radar study from 2000, UNV (second-hand) | About +7.2 ft per mph from 45 to 70 mph, mostly speed-9 discs | C | Comparison only |
 | Forum post, one player, two cameras, 2003, VER as a post | 31.1 m/s to 155 yd; sidearm 22 m/s to 105 yd | C | Comparison only |
 | 2002 Pro Worlds distance check, VER | Average 378 ft for 36 players, 14 of them rollers, no speeds | B− | Comparison only |
+
+## Terrain, wind and records
+| Source | What it gives | Grade | Used for |
+|---|---|---|---|
+| PDGA course design pages, UNV (read as summaries) | A hole plays three times its climb longer, more above 10 % | B, from many throws, no data shown | Check of the slopes |
+| Record of 2012, 255 m with 6.5 m/s behind, UNV (Wikipedia) | One throw, release not published | C | Check of fast throws in a tail wind |
+| Belcher and Hunt 1998, wind over hills, UNV (read as a summary) | Wind follows gentle hills, simple theory holds below 10° | A | Wind follows the slope |
 
 ## Film
 | Source | What it gives | Grade | Used for |
@@ -70,8 +77,9 @@ These may test the engine on a known answer. They never set or support a number 
 - No measured lift, drag, side force or roll of any **spinning** golf disc.
 - No measurement of how fast a golf disc's wobble settles.
 - No open table pairing **measured** release speed with **measured** distance.
-- No measured turn, fade, flight time or height for a Destroyer.
-- No friction, bounce or skip data for golf discs on grass.
+- No throw of a Destroyer with release values and measured landing. The standard is calculated from film.
+- No measured effect of wind on an ordinary drive.
+- No friction, bounce or skip data for golf discs on grass, hard ground, snow or ice.
 - Not reached: NASA technical report 20070014641 (server refused three times), Turner 2025 (thesis), Potts 2005, Crowther and Potts 2007, Hummel and Hubbard 2002, Honeycutt 2020.
 
 ## Not used on purpose

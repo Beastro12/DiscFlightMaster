@@ -1,6 +1,6 @@
 import { DISCS, shortName } from "../data/discs";
 import { difference } from "../state/difference";
-import { AIR_FIELDS, DEFAULT_AIR, THROW_FIELDS } from "../state/fields";
+import { AIR_FIELDS, DEFAULT_AIR, type Field, GROUND_FIELDS, THROW_FIELDS } from "../state/fields";
 import { activeRun, type Run, runs, units } from "../state/store";
 import { quantity, show, signed, type Units } from "../state/units";
 
@@ -12,17 +12,25 @@ interface Row {
 }
 
 /** shorter than in the settings, so five throws fit */
-const SHORT: Record<string, string> = { heightM: "Height", windMs: "Wind", temperatureC: "Temp." };
+const SHORT: Record<string, string> = {
+  heightM: "Height",
+  windMs: "Wind",
+  temperatureC: "Temp.",
+  uphillPct: "Slope",
+  sidePct: "Side slope",
+};
+/** one word for the ground */
+const GROUND: Record<string, string> = { grass: "Grass", long: "Long", hard: "Hard", snow: "Snow", ice: "Ice" };
 
 function releaseRows(list: readonly Run[], u: Units): Row[] {
   const calm = (r: Run) => r.entry.air.windMs === 0;
-  const number = (f: (typeof THROW_FIELDS)[number] | (typeof AIR_FIELDS)[number]): Row => {
+  const number = (f: Field): Row => {
     const q = quantity(f.kind, u);
     return {
       name: SHORT[f.key] ?? f.label,
       unit: q.unit,
       read: ({ entry }) => {
-        const all: Record<string, unknown> = { ...entry.throw, ...entry.air };
+        const all: Record<string, unknown> = { ...entry.throw, ...entry.air, ...entry.ground };
         const si = all[f.key] as number;
         return signed(q.toShown(si), f.digits);
       },
@@ -39,9 +47,14 @@ function releaseRows(list: readonly Run[], u: Units): Row[] {
     if (key === "windFromDeg") return !list.every(calm);
     return list.some((r) => r.entry.air[key] !== DEFAULT_AIR[key]);
   });
+  // nor is level short grass
+  const ground = GROUND_FIELDS.filter((f) => list.some((r) => r.entry.ground[f.key] !== 0)).map(number);
+  if (list.some((r) => r.entry.ground.cover !== "grass"))
+    ground.push({ name: "Lands on", unit: "", read: (r) => GROUND[r.entry.ground.cover]! });
   return [
     ...THROW_FIELDS.map(number),
     ...told,
+    ...ground,
     {
       // the usual short form: right hand backhand is RHBH
       name: "Throw",
@@ -55,7 +68,7 @@ function releaseRows(list: readonly Run[], u: Units): Row[] {
   ];
 }
 
-function resultRows(u: Units): Row[] {
+function resultRows(list: readonly Run[], u: Units): Row[] {
   const d = quantity("distance", u);
   const whole = (si: number) => String(Math.round(d.toShown(si)) + 0);
   const h = quantity("height", u);
@@ -74,6 +87,15 @@ function resultRows(u: Units): Row[] {
         return v === "0" ? v : `${v} ${y > 0 ? "L" : "R"}`;
       },
     },
+    ...(list.some((r) => Math.abs(r.flight.summary.landingZ) >= 0.5)
+      ? [
+          {
+            name: "Lands higher",
+            unit: h.unit,
+            read: (r: Run) => signed(h.toShown(r.flight.summary.landingZ), 0),
+          },
+        ]
+      : []),
     { name: "In the air", unit: "s", read: (r) => r.flight.summary.airTimeS.toFixed(1) },
   ];
 }
@@ -143,12 +165,12 @@ export function Results() {
           <p class="warn">Still in the air after 30 seconds, so these numbers stop there.</p>
         )}
         {DISCS[entry.discId]!.kind === "estimated" && (
-          <p class="est">{shortName(DISCS[entry.discId]!)}: estimated, not measured on the field yet.</p>
+          <p class="est">Set on filmed flights of a {shortName(DISCS[entry.discId]!)}. Yours may fly a little differently.</p>
         )}
       </div>
       <div class="tables" style={{ "--throws": list.length }}>
         <Table title="Release" rows={releaseRows(list, u)} list={list} active={active} />
-        <Table title="Result" rows={resultRows(u)} list={list} active={active} />
+        <Table title="Result" rows={resultRows(list, u)} list={list} active={active} />
       </div>
     </section>
   );

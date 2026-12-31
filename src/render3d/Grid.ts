@@ -1,4 +1,5 @@
 import { type Group, Vector3, type Vector4 } from "three";
+import type { Terrain } from "../physics";
 import type { Run } from "../state/store";
 import { show, type Units } from "../state/units";
 import { ORDER } from "./environment";
@@ -30,14 +31,17 @@ export class Grid {
   ) {}
 
   /** Rebuilds only when the unit, the reach or the label side changes. */
-  set(units: Units, runs: readonly Run[], active: Run): void {
+  set(units: Units, runs: readonly Run[], active: Run, land: Terrain): void {
     const step = STEP_M[units];
     const reach = Math.max(...runs.map((r) => r.flight.summary.totalM));
     const count = Math.max(units === "metric" ? 5 : 4, Math.ceil(reach / step) + 1);
     const { hand, throwType } = active.entry.throw;
     const side = (hand === "right") === (throwType === "backhand") ? -1 : 1;
     const key = `${units} ${count} ${side}`;
-    if (key === this.key) return;
+    if (key === this.key) {
+      for (const { spots } of this.labels) for (const p of spots) p.z = land.height(p.x, p.y);
+      return;
+    }
     this.key = key;
     this.spot = 0;
     this.dispose();
@@ -46,7 +50,10 @@ export class Grid {
     for (let i = 1; i <= count; i++) {
       const r = i * step;
       const item = distanceLabel(show("distance", units, r), ORDER.labels);
-      const spots = LABEL_ANGLES.map((a) => new Vector3(r * Math.cos(a), side * r * Math.sin(a), 0));
+      const spots = LABEL_ANGLES.map((a) => {
+        const [x, y] = [r * Math.cos(a), side * r * Math.sin(a)];
+        return new Vector3(x, y, land.height(x, y));
+      });
       this.labels.push({ item, spots });
       this.root.add(item.sprite);
     }

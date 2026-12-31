@@ -1,5 +1,6 @@
 import { airDensity } from "./atmosphere";
-import { clearance, collide } from "./ground";
+import { type Body, clearance, collide, plough, SURFACES } from "./ground";
+import { LEVEL, type Terrain, terrain } from "./terrain";
 import type { AirInput, Disc, Flight, Sample, SimOptions, ThrowInput } from "./types";
 
 const DEG = Math.PI / 180;
@@ -14,6 +15,8 @@ const OPEN_GRASS = { kind: "log", referenceHeightM: 2, roughnessM: 0.03 } as con
 /** State vector layout: position 0-2, velocity 3-5, disc normal 6-8, transverse rate 9-11, spin 12, rim phase 13. */
 const N = 14;
 type State = Float64Array;
+type V3 = readonly [number, number, number];
+const UP: V3 = [0, 0, 1];
 
 /** +1 for right-hand backhand and left-hand forehand (clockwise from above), -1 for the mirror throws. */
 export function throwSide(t: Pick<ThrowInput, "throwType" | "hand">): 1 | -1 {
@@ -35,6 +38,10 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
   const skip = options.skip ?? true;
   const profile = options.windProfile ?? OPEN_GRASS;
 
+  const ground = options.ground ?? LEVEL;
+  const land = terrain(ground);
+  const surface = SURFACES[ground.cover];
+
   const side = throwSide(input);
   const m = disc.massKg;
   const d = disc.diameterM;
@@ -49,11 +56,13 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
   const from = air.windFromDeg * DEG;
   const windX = -air.windMs * Math.cos(from);
   const windY = air.windMs * Math.sin(from);
-  const windAt = (z: number): number =>
+  /** share of the entered wind at a height above the ground. In front of a raised tee the wind entered blows at the
+   * height of the tee, not down on the field. */
+  const windAt = (z: number, below: number): number =>
     profile.kind === "uniform"
       ? 1
       : Math.log((Math.max(z, 0) + profile.roughnessM) / profile.roughnessM) /
-        Math.log((profile.referenceHeightM + profile.roughnessM) / profile.roughnessM);
+        Math.log((profile.referenceHeightM + below + profile.roughnessM) / profile.roughnessM);
 
   let lastAlpha = 0;
 
@@ -65,10 +74,17 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     const wy = s[10]!;
     const wz = s[11]!;
     const spin = s[12]!;
-    const share = windAt(s[2]!);
+    let share: number;
+    let uz = s[5]!;
+    if (land.flat) share = windAt(s[2]!, 0);
+    else {
+      share = windAt(s[2]! - land.height(s[0]!, s[1]!), land.below(s[0]!));
+      // near a long slope the air moves along it, so wind up the slope also blows upwards
+      const [ahead, left] = land.lie(s[0]!, s[1]!);
+      uz -= share * (windX * ahead + windY * left);
+    }
     const ux = s[3]! - windX * share;
     const uy = s[4]! - windY * share;
-    const uz = s[5]!;
     const V = Math.sqrt(ux * ux + uy * uy + uz * uz);
 
     let fx = 0;
@@ -189,7 +205,28 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
 
   const radius = d / 2;
   const body = { m, It, Iz, radius, height: disc.heightM };
-  const gap = (q: State) => clearance(q[2]!, q[8]!, radius, disc.heightM);
+  /** the way straight out of the ground under the disc */
+  const up = (q: State): V3 => {
+    if (land.flat) return UP;
+    const [a, b] = land.slope(q[0]!, q[1]!);
+    const k = 1 / Math.sqrt(1 + a * a + b * b);
+    return [-a * k, -b * k, k];
+  };
+  /** nearest distance between the disc and the ground */
+  const gap = (q: State): number => {
+    if (land.flat) return clearance(q[2]!, q[8]!, radius, disc.heightM);
+    const u = up(q);
+    const high = (q[2]! - land.height(q[0]!, q[1]!)) * u[2];
+    return clearance(high, q[6]! * u[0] + q[7]! * u[1] + q[8]! * u[2], radius, disc.heightM);
+  };
+  const touch = (q: State): number => {
+    if (land.flat) return collide(q, body, surface);
+    const u = up(q);
+    tip(q, u, 1);
+    const push = collide(q, body, surface);
+    tip(q, u, -1);
+    return push;
+  };
 
   let state = release(input, side, Iz / It, (options.wobbleStartDeg ?? 0) * DEG);
   let t = 0;
@@ -211,7 +248,7 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
       if (!skip) break;
       lastTouch = t;
       next = hit;
-      collide(next, body);
+      touch(next);
       normalise(next);
       state = next;
       t += part * dt;
@@ -219,25 +256,26 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     }
     const low = gap(next);
     if (landIndex >= 0 && low <= 0) {
-      if (collide(next, body) > 0) {
+      if (touch(next) > 0) {
         if (t - lastTouch > 0.05) contacts++;
         lastTouch = t;
       }
-      next[2] = next[2]! - low;
+      next[2] = next[2]! - low / up(next)[2];
       normalise(next);
     }
+    if (landIndex >= 0) plough(next, low, dt, radius, surface);
     state = next;
     t += dt;
     if (i % every === 0) samples.push(sampleOf(state, t));
-    if (landIndex >= 0 && settled(state)) {
-      rest(state, t, disc.heightM / 2, dt * every, samples);
+    if (landIndex >= 0 && settled(state, land)) {
+      rest(state, t, body, dt * every, samples, land);
       break;
     }
   }
 
   const landed = landIndex >= 0;
   if (!landed) landIndex = samples.length - 1;
-  return { samples, landIndex, landed, contacts, summary: summarise(samples, landIndex) };
+  return { samples, landIndex, landed, contacts, summary: summarise(samples, landIndex, land) };
 }
 
 /** Release state. The entered angles describe the mean disc axis; wobble is a cone around it. */
@@ -308,35 +346,72 @@ function segment(table: number[], a: number): number {
   return lo;
 }
 
-/** Slow, low and almost flat: what is left is chatter that no one would see. */
-function settled(s: State): boolean {
-  const flat = Math.abs(s[8]!) > 0.985;
-  return flat && s[2]! < 0.05 && Math.hypot(s[3]!, s[4]!, s[5]!) < 0.25;
+/** Turns the state so that `u` points straight up (way 1), or back again (way -1). */
+function tip(s: State, u: V3, way: 1 | -1): void {
+  const [a, b] = [u[0] * way, u[1] * way];
+  const c = u[2];
+  const k = 1 / (1 + c);
+  for (const i of [3, 6, 9]) {
+    const [x, y, z] = [s[i]!, s[i + 1]!, s[i + 2]!];
+    const along = a * x + b * y;
+    s[i] = x - a * (z + k * along);
+    s[i + 1] = y - b * (z + k * along);
+    s[i + 2] = c * z + along;
+  }
 }
 
-/** Lets the disc come to lie flat over a short moment. */
-function rest(s: State, t0: number, z: number, dtSample: number, samples: Sample[]): void {
-  const T = 0.25;
+/**
+ * True when only the last bit is left: lying flat with chatter that no one would see, or standing still on its edge.
+ * A disc that stops upright would stand there for ever, because the ground holds it against small tilts. Real ones
+ * fall over.
+ */
+function settled(s: State, land: Terrain): boolean {
+  const speed = Math.hypot(s[3]!, s[4]!, s[5]!);
+  if (speed >= 0.25) return false;
+  const [a, b] = land.slope(s[0]!, s[1]!);
+  const facing = Math.abs(s[8]! - a * s[6]! - b * s[7]!) / Math.sqrt(1 + a * a + b * b);
+  if (facing > 0.985) return s[2]! - land.height(s[0]!, s[1]!) < 0.05;
+  return speed < 0.02 && Math.abs(s[12]!) < 0.5 && Math.hypot(s[9]!, s[10]!, s[11]!) < 0.2;
+}
+
+/** Lets the disc tip over its low edge until it lies flat, faster and faster as it falls. */
+function rest(s: State, t0: number, body: Body, dtSample: number, samples: Sample[], land: Terrain): void {
+  const { radius, height } = body;
+  const [a, b] = land.slope(s[0]!, s[1]!);
+  const k = 1 / Math.sqrt(1 + a * a + b * b);
+  const up = [-a * k, -b * k, k] as const;
+  const n = [s[6]!, s[7]!, s[8]!] as const;
+  const along = n[0] * up[0] + n[1] * up[1] + n[2] * up[2];
+  const face = along < 0 ? -1 : 1;
+  const from = Math.acos(Math.min(1, Math.abs(along)));
+  // the way the upper side faces, in the plane of the ground
+  const lean = n.map((v, i) => v * face - Math.abs(along) * up[i]!);
+  const size = Math.hypot(...lean) || 1;
+  const middle = (tilt: number) => radius * Math.sin(tilt) + (height / 2) * Math.cos(tilt);
+  const spare = (s[2]! - land.height(s[0]!, s[1]!)) * k - middle(from);
+  const T = from > 0.5 ? 0.45 : 0.25;
   const count = Math.ceil(T / dtSample);
-  const up = s[8]! < 0 ? -1 : 1;
   for (let i = 1; i <= count; i++) {
     const f = i / count;
     const left = 1 - f;
-    const nz = s[8]! * left + up * f;
-    const len = Math.hypot(s[6]! * left, s[7]! * left, nz);
+    const tilt = from * (1 - f * f);
+    const [c, q] = [Math.cos(tilt), Math.sin(tilt) / size];
     const gone = T * (f - (f * f) / 2);
+    const fallen = (radius * (c - Math.cos(from))) / size;
+    const x = s[0]! + s[3]! * gone - lean[0]! * fallen;
+    const y = s[1]! + s[4]! * gone - lean[1]! * fallen;
     const [vx, vy] = [s[3]! * left, s[4]! * left];
     samples.push({
       t: t0 + T * f,
-      x: s[0]! + s[3]! * gone,
-      y: s[1]! + s[4]! * gone,
-      z: s[2]! * left + z * f,
+      x,
+      y,
+      z: land.height(x, y) + (middle(tilt) + spare * left) / k,
       vx,
       vy,
       vz: 0,
-      nx: (s[6]! * left) / len,
-      ny: (s[7]! * left) / len,
-      nz: nz / len,
+      nx: face * (c * up[0] + q * lean[0]!),
+      ny: face * (c * up[1] + q * lean[1]!),
+      nz: face * (c * up[2] + q * lean[2]!),
       spin: s[12]! * left,
       phase: s[13]! + s[12]! * gone,
       speed: Math.hypot(vx, vy),
@@ -346,7 +421,7 @@ function rest(s: State, t0: number, z: number, dtSample: number, samples: Sample
   }
 }
 
-function summarise(samples: Sample[], landIndex: number): Flight["summary"] {
+function summarise(samples: Sample[], landIndex: number, ground: Terrain): Flight["summary"] {
   const land = samples[landIndex]!;
   const rest = samples[samples.length - 1]!;
   let apex = samples[0]!;
@@ -368,5 +443,6 @@ function summarise(samples: Sample[], landIndex: number): Flight["summary"] {
     maxLeftM: left,
     maxRightM: right,
     landingSpeedMs: land.speed,
+    landingZ: ground.height(land.x, land.y),
   };
 }

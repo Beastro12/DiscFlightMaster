@@ -1,90 +1,97 @@
 import { useMemo } from "preact/hooks";
-import { destroyer, wraith } from "../../data/discs";
+import { ALL_DISCS, DISCS, SETTINGS, shortName } from "../../data/discs";
 import { flyPublishedThrow, PUBLISHED } from "../../data/validation";
-import { type Disc, simulate } from "../../physics";
-import { DEFAULT_AIR, DEFAULT_THROW } from "../../state/fields";
 import { units } from "../../state/store";
-import { show } from "../../state/units";
+import { quantity, show } from "../../state/units";
+import { Wide } from "./bits";
 
-/** The Wraith with the lift correction of the Destroyer, but without its extra stability. */
-const corrected: Disc = {
-  ...wraith,
-  adjust: { ...wraith.adjust, cdScale: destroyer.adjust.cdScale, clScale: destroyer.adjust.clScale },
-};
-
-/** "10 to 13 % short", going by the sign of the errors. */
-function rangeText(percent: number[]): string {
-  const lo = Math.round(Math.min(...percent));
-  const hi = Math.round(Math.max(...percent));
-  const span = (a: number, b: number) => (a === b ? `${a}` : `${a} to ${b}`);
-  if (hi <= 0) return `${span(-hi, -lo)} % short`;
-  if (lo >= 0) return `${span(lo, hi)} % long`;
-  return `${-lo} % short to ${hi} % long`;
-}
+const MPH = 0.44704;
+/** speeds of the flights each disc is set on */
+const SPEEDS = [40, 50, 60, 70].map((mph) => mph * MPH);
 
 export function Verdict() {
-  const r = useMemo(() => {
-    const against = (disc: Disc) => {
-      const all = PUBLISHED.throws.map((p) => flyPublishedThrow(disc, p));
-      return {
-        percent: all.map((x) => (x.modelM / x.measuredM - 1) * 100),
-        early: Math.max(...all.map((x) => -x.lateS)),
-      };
-    };
-    return {
-      carry: simulate(DEFAULT_THROW, destroyer, DEFAULT_AIR, { skip: false }).summary.carryM,
-      plain: against(wraith),
-      fitted: against(corrected),
-    };
+  const short = useMemo(() => {
+    const off = PUBLISHED.throws.map((p) => {
+      const r = flyPublishedThrow(ALL_DISCS.wraith!, p);
+      return Math.round((1 - r.modelM / r.measuredM) * 100);
+    });
+    return [Math.min(...off), Math.max(...off)];
   }, []);
   const u = units.value;
+  const all = Object.values(DISCS);
+  const worst = (speeds: number[]) =>
+    Math.max(...all.flatMap((d) => speeds.map((i) => SETTINGS[d.id]!.keptOutM[i]!)));
+  const dist = quantity("distance", u);
   return (
     <section class="verdict" aria-labelledby="verdict-h">
       <h2 id="verdict-h">How accurate is it?</h2>
       <p class="lead">
-        The Destroyer here is an estimate, not a measured disc. We found no published measurements of how a
-        real one flies.
+        Every disc here follows flights of that same disc. <a href="https://thedisclab.com">The Disc Lab</a>{" "}
+        filmed real throws and calculated flights from them. We set three numbers per disc on those.
       </p>
       <dl>
         <div>
-          <dt>Fitted to {PUBLISHED.throws.length} measured throws</dt>
+          <dt>Flat throws up to {show("speed", u, SPEEDS[2]!)}</dt>
           <dd>
-            <strong>{rangeText(r.fitted.percent)}</strong>
-            These are throws of a Wraith, a similar driver. With its published data alone the model was{" "}
-            {rangeText(r.plain.percent)}, so its lift was raised by{" "}
-            {Math.round((destroyer.adjust.clScale - 1) * 100)} %. It still lands up to{" "}
-            {show("time", u, r.fitted.early, 1)} too early. We do not know why. The three throws alone would
-            also allow no raise at all.
+            <strong>Within {show("distance", u, Math.ceil(worst([0, 1, 2])))}</strong>
+            of a flight the disc was not set on, along the whole path. At {show("speed", u, SPEEDS[3]!)} it is
+            within {show("distance", u, Math.ceil(worst([3])))}.
           </dd>
         </div>
         <div>
-          <dt>Tested on 4 throws it was not fitted to</dt>
+          <dt>Uphill and downhill</dt>
           <dd>
-            <strong>Probably too short</strong>
-            An experienced player threw four Destroyers {show("distance", u, 122)} to{" "}
-            {show("distance", u, 125)} into a headwind, measured by laser. For such throws the model gives
-            about {show("distance", u, 110)} without wind, and less with a headwind. The releases were not
-            recorded, and the four may have been good throws.
+            <strong>As course designers count</strong>
+            Their rule: a hole plays three times its climb longer. Our discs give 2.4 to 3.2 times. The model
+            was never set on that.
           </dd>
         </div>
         <div>
-          <dt>The Destroyer’s stability</dt>
+          <dt>Three measured throws in a tail wind</dt>
           <dd>
-            <strong>Not measured</strong>
-            It is set from player reviews. In fast, flat throws the model still turns over where a real one
-            should hold. The model carries {show("distance", u, r.carry)} at{" "}
-            {show("speed", u, DEFAULT_THROW.speedMs)}.
+            <strong>
+              {short[0]} to {short[1]} % too short
+            </strong>
+            These are throws of a Wraith, filmed by a drone. With less wind than was reported they would fit. We
+            do not know which of the two is wrong.
           </dd>
         </div>
         <div>
-          <dt>What it can tell you</dt>
+          <dt>Not measured by anyone</dt>
           <dd>
-            <strong>The direction, not the exact distance</strong>
-            More speed goes farther: that is the safest answer here. Nose, launch and hyzer belong together:
-            change one and the best value of the others moves too.
+            <strong>The metres on the ground</strong>
+            How far a disc skips on grass, snow or ice is an estimate. Trust the order, not the metres. What a
+            wobble costs is too small here: players see it as worse.
           </dd>
         </div>
       </dl>
+      <Wide label="How far each disc is off">
+        <table class="off">
+          <caption>
+            How far each disc is off on a flat throw it was not set on, {dist.unit}, middle of the whole path
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Disc</th>
+              {SPEEDS.map((v) => (
+                <th key={v} scope="col">
+                  {show("speed", u, v)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {all.map((d) => (
+              <tr key={d.id}>
+                <th scope="row">{shortName(d)}</th>
+                {SETTINGS[d.id]!.keptOutM.map((m, i) => (
+                  <td key={SPEEDS[i]}>{dist.toShown(m).toFixed(u === "metric" ? 1 : 0)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Wide>
     </section>
   );
 }

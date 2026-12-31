@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { destroyer } from "../../src/data/discs";
-import type { Flight } from "../../src/physics";
+import { type Flight, type GroundInput, LEVEL, simulate, terrain } from "../../src/physics";
 import { closeFilm, enlarge, type Film, flightFilm, SETTLE } from "../../src/render3d/film";
 import { fairwaySpots, outOfTheWay, type Sight, woodSpots } from "../../src/render3d/trees";
 import { STARTER_THROW } from "../../src/state/fields";
@@ -27,6 +27,21 @@ const odd = {
   aimedRight: throwIt({ aimDeg: 30 }),
   aimedLeft: throwIt({ aimDeg: -60 }),
 };
+/** Slopes to fly over, each with a throw aimed along it */
+const slopes = ([
+  ["uphill", { uphillPct: 12 }, { launchDeg: 12 }],
+  ["downhill", { uphillPct: -15 }, { launchDeg: 0 }],
+  ["raisedTee", { teeM: 20 }, {}],
+  ["hillside", { sidePct: 15 }, {}],
+  ["hillsideLeft", { sidePct: -15, uphillPct: 8 }, { launchDeg: 9 }],
+] as const).map(([name, g, t]) => {
+  const ground: GroundInput = { ...LEVEL, ...g };
+  return {
+    name,
+    land: terrain(ground),
+    flight: simulate({ ...STARTER_THROW, ...t }, destroyer, CALM, { ground }),
+  };
+});
 const SCREENS = [
   [1100, 640],
   [390, 300],
@@ -159,6 +174,23 @@ describe("the flight looks as fast as it is", () => {
         }
   });
 
+  it("on slopes the camera stays over the ground and the disc in the picture, seen from above", () => {
+    for (const screen of SCREENS)
+      for (const { name, land, flight } of slopes)
+        for (const film of [flightFilm, closeFilm]) {
+          const title = `${name}, ${film.name}, ${screen[0]} wide`;
+          const shots = film(flight, screen[0] / screen[1], land);
+          const seen = watch(flight, shots, screen);
+          const touch = flight.samples[flight.landIndex]!.t;
+          expect(least(seen.map((s) => s.above)), title).toBeGreaterThan(0.25);
+          expect(most(seen.filter((s) => s.t < touch).map((s) => s.off)), title).toBeLessThan(0.92);
+          for (const { t } of seen) {
+            const { x, y, z } = shots(t).position;
+            expect(z - land.height(x, y), `${title} ${t}`).toBeGreaterThan(0.2);
+          }
+        }
+  });
+
   it("the disc never leaves the picture, whatever the throw", () => {
     for (const screen of SCREENS)
       for (const flight of Object.values({ ...ordinary, ...odd }))
@@ -171,8 +203,10 @@ describe("the flight looks as fast as it is", () => {
         }
   });
 
-  it("passes at least 5 trees a second", () => {
-    const trees = outOfTheWay(fairwaySpots(false), [standard], sightsOf(standard));
+  // fewest at the very end, where the disc is slow and close to the trees on one side only
+  it("passes 8 trees a second on average, and never under 4", () => {
+    const counts: number[] = [];
+    const trees = outOfTheWay([...fairwaySpots(false), ...woodSpots(false)], [standard], sightsOf(standard));
     const land = standard.samples[standard.landIndex]!.t;
     for (let t = 0; t + 1 < land; t += 0.25) {
       const [a, b] = [sampleAt(standard, t), sampleAt(standard, t + 1)];
@@ -182,8 +216,10 @@ describe("the flight looks as fast as it is", () => {
         const along = (s.x - a.x) * ux + (s.y - a.y) * uy;
         return along > 0 && along < d && Math.abs((s.y - a.y) * ux - (s.x - a.x) * uy) < 35;
       });
-      expect(passed.length).toBeGreaterThanOrEqual(5);
+      counts.push(passed.length);
     }
+    expect(least(counts)).toBeGreaterThanOrEqual(4);
+    expect(counts.reduce((a, b) => a + b, 0) / counts.length).toBeGreaterThan(8);
   });
 
   it("the clock keeps real time however slow the device is, and waits only while the page is hidden", () => {

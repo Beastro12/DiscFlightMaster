@@ -12,7 +12,7 @@ export interface Quantity {
 }
 const scale = (unit: string, k: number): Quantity => ({ unit, toShown: (v) => v / k, toSi: (v) => v * k });
 
-export type Kind = "distance" | "height" | "speed" | "spin" | "angle" | "time" | "temperature";
+export type Kind = "distance" | "height" | "speed" | "spin" | "angle" | "time" | "temperature" | "slope";
 
 export function quantity(kind: Kind, units: Units): Quantity {
   const m = units === "metric";
@@ -26,6 +26,8 @@ export function quantity(kind: Kind, units: Units): Quantity {
       return scale("rpm", 1);
     case "angle":
       return scale("°", 1);
+    case "slope":
+      return scale("%", 1);
     case "time":
       return scale("s", 1);
     case "temperature":
@@ -45,7 +47,7 @@ export function signed(v: number, digits: number): string {
 export function show(kind: Kind, units: Units, si: number, digits = 0): string {
   const q = quantity(kind, units);
   const v = Number(q.toShown(si).toFixed(digits));
-  return `${signed(v, digits)}${q.unit === "°" ? "" : "\u00a0"}${q.unit}`;
+  return `${signed(v, digits)}${q.unit === "°" || q.unit === "%" ? "" : "\u00a0"}${q.unit}`;
 }
 
 /** "10 m right", "4 m left" or "on line" for a sideways offset (left positive). */

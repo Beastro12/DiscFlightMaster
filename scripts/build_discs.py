@@ -146,10 +146,7 @@ TYPE = {"Wraith": "distance", "Firebird": "fairway", "Teebird": "fairway", "Road
 FLIGHT = {"Wraith": (11, 5, -1, 3), "Firebird": (9, 3, 0, 4), "Teebird": (7, 5, 0, 2), "Roadrunner": (9, 5, -4, 1), "Buzzz": (5, 4, -1, 1),
           "Roc": (4, 4, 0, 3), "Aviar": (2, 3, 0, 1)}
 MAKER = {"Buzzz": "Discraft"}
-# Level of turn and fade. One correction for all, 0.0125, and as little away from it as the known behaviour asks
-# for: see docs/DISCS.md and scripts/discs.ts. Teebird, Roadrunner and Buzzz pass at no level within 0.005 of it.
-SHIFT = {"Wraith": 0.0125, "Roc": 0.0125, "Aviar": 0.0125, "Firebird": 0.01, "Teebird": 0.0125, "Roadrunner": 0.0125,
-         "Buzzz": 0.0125}
+# Lift, drag and level of turn and fade are not set here: scripts/standard.ts works them out from flights of each disc.
 
 
 def write(path, data):
@@ -172,8 +169,6 @@ def disc(name):
            "source": {"tag": tag, "on": on, "text": text}})
     listing = f"PDGA approved disc listing, {name}, approved {date}: "
     J = (yaml_numbers(name, "J_z"), yaml_numbers(name, "J_xy")) if calc else [round(x, 6) for x in inertia(d, w, depth)]
-    lift = 1.13 if calc else 1
-    level = SHIFT[name]
     src = lambda tag, on, text: {"tag": tag, "on": on, "text": text}
     base = json.loads((OUT / "destroyer.json").read_text())
     write(OUT / f"{id_}.json", {
@@ -181,11 +176,10 @@ def disc(name):
         "note": ("Lift, drag and turn calculated for this disc" if calc else
                  "Lift, drag and turn measured in a wind tunnel" if name in LD else
                  "Lift and turn measured in a wind tunnel, partly filled in from the Roc")
-                + ". How early it turns and fades is set on known behaviour.",
+                + ", then set on flights of this disc.",
         "flightNumbers": FLIGHT[name], "massKg": 0.18 if grams > 180 else 0.175,
         "diameterM": d / 1000, "heightM": h / 1000, "rimWidthM": w / 1000, "rimDepthM": depth / 1000,
         "inertiaPerMass": {"axial": J[0], "transverse": J[1]}, "aero": f"{id_}-{how}",
-        "adjust": {"cmShift": level, "cdScale": 1, "clScale": lift},
         "pitchDamping": base["pitchDamping"], "spinDecay": base["spinDecay"], "spinRoll": 0,
         "sources": {
             "flightNumbers": src("VER", [name], f"{maker}'s numbers; the averages of the reviews on Infinite Discs agree to 0.5"),
@@ -197,9 +191,6 @@ def disc(name):
             "inertiaPerMass": src("VER", [name], SHOT.format(f=FILES[name]) + "From the same shape") if calc else
             src("INF", [name], "Calculated from the PDGA sizes (scripts/build_discs.py). The method is at most 3.3 % off on four drivers with a known answer"),
             "aero": src(tag, on, text),
-            "adjust": src("INF", ["Wraith", name] if calc else [name],
-                          ("Lift: 1.13 as fitted on three measured Wraith throws, same calculation method. " if calc else
-                           "Lift as measured. ") + "Moment shift: set on known behaviour, see docs/DISCS.md"),
             "pitchDamping": base["sources"]["pitchDamping"], "spinDecay": base["sources"]["spinDecay"],
             "spinRoll": base["sources"]["spinRoll"],
         }})

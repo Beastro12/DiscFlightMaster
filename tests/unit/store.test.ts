@@ -17,14 +17,17 @@ beforeEach(() => {
 describe("starting values", () => {
   it("are the values a throw was opened with, and reset brings back every one", () => {
     const before = structuredClone(store.activeRun.value.entry);
+    const far = store.activeRun.value.flight.summary.carryM;
     expect(store.activeRun.value.start).toBeNull();
     store.setThrow({ speedMs: 30, noseDeg: 3, wobbleDeg: 6 });
     store.setThrowType("forehand");
     store.setAir({ windMs: 5, windFromDeg: 90, temperatureC: 0 });
-    expect(store.activeRun.value.start?.summary.carryM).toBeCloseTo(107.3, 0);
+    store.setGround({ uphillPct: 8, cover: "ice" });
+    expect(store.activeRun.value.start?.summary.carryM).toBe(far);
     store.resetActive();
     expect(store.activeRun.value.entry.throw).toEqual(before.throw);
     expect(store.activeRun.value.entry.air).toEqual(before.air);
+    expect(store.activeRun.value.entry.ground).toEqual(before.ground);
     expect(store.activeRun.value.start).toBeNull();
   });
 
@@ -47,9 +50,9 @@ describe("starting values", () => {
 
   it("know the disc: another disc is a change, its old flight stays as the ghost, reset brings it back", () => {
     const destroyer = store.activeRun.value.flight.summary;
-    store.setDisc("aviar");
+    store.setDisc("roc");
     const run = store.activeRun.value;
-    expect(run.entry.discId).toBe("aviar");
+    expect(run.entry.discId).toBe("roc");
     expect(run.start?.summary).toEqual(destroyer);
     expect(run.flight.summary.carryM).not.toBeCloseTo(destroyer.carryM, 0);
     store.resetActive();
@@ -58,20 +61,20 @@ describe("starting values", () => {
   });
 
   it("of the standard throw leave the disc in the hand", () => {
-    store.setDisc("aviar");
+    store.setDisc("roc");
     store.setStandardThrow();
-    expect(store.activeRun.value.entry.discId).toBe("aviar");
+    expect(store.activeRun.value.entry.discId).toBe("roc");
   });
 
   it("of a copy have the disc of the copied throw, and an unknown disc changes nothing", () => {
-    store.setDisc("aviar");
+    store.setDisc("roc");
     store.addFlight();
     expect(store.activeRun.value.start).toBeNull();
     store.setDisc("no-such-disc");
-    expect(store.activeRun.value.entry.discId).toBe("aviar");
+    expect(store.activeRun.value.entry.discId).toBe("roc");
     store.setDisc("destroyer");
     store.resetActive();
-    expect(store.activeRun.value.entry.discId).toBe("aviar");
+    expect(store.activeRun.value.entry.discId).toBe("roc");
   });
 
   it("are not part of a shared link", () => {

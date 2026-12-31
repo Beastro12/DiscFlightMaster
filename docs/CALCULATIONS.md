@@ -14,7 +14,8 @@ The rule for every number that affects a flight:
 | Gravity, air density | Standard formulas | Calculated | Done |
 | Equations of motion | Re-derived independently, agree to millimetres | Checked | Done |
 | Inertia | Wraith shape, computed from its 3D scan | Calculated for a Wraith | Recompute for Destroyer dimensions |
-| Lift, drag, pitch moment without spin | Published Wraith CFD, lift ×1.13 | Calculated, checked in a wind tunnel; lift **fitted to 3 measured throws** | More measured throws |
+| Lift, drag, pitch moment: shape of the curves | Published CFD or wind tunnel of each disc | Calculated or measured | Done |
+| **Lift, drag, moment: level** | Three numbers per disc | **Set on filmed flights of that disc**, each also predicted from the others, see [DISCS.md](DISCS.md) | More measured throws |
 | Lift, drag, moment **with spin** | Assumed equal to no spin | **Unknown for a driver.** Only shown on Frisbees, see "A Frisbee is not a driver" | Own CFD failed its check. Needs a wind tunnel, a much larger calculation or measured throws |
 | **Rolling moment from spin** | 0 | **Unknown for a driver, large effect.** A Frisbee's value is known and does not fit driver throws, see "Roll from spin" | Measured throws, or a driver spinning in a wind tunnel |
 | **Side force from spin** | 0 | **Unknown, large effect** | Same |
@@ -24,8 +25,8 @@ The rule for every number that affects a flight:
 | Wind with height | Standard profile over short grass | Calculated | Done |
 | Landing, skip, roll | Rigid-body collision | Calculated | Done |
 | Rolling on grass | 0.15 | **Stand-in**: from footballs, not from discs. Acts only after landing, see below | Filmed landings |
-| Grass bounce 0.25, friction 0.5 | Picked | **Guess** | Cannot be calculated: needs a drop test and a slide test, or filmed landings |
-| **Stability shift for the Destroyer** | +0.015 | **Estimated** from reviews, capped by the most stable driver in the wind tunnel | Measured throws with release data |
+| Bounce, friction, rolling for five kinds of ground | [PHYSICS.md](PHYSICS.md) | **Guess**, the drag of loose snow is calculated from its weight | Cannot be calculated: needs a drop test and a slide test, or filmed landings |
+| Slopes and raised tees | Exact geometry | Calculated, **agrees with the rule of course designers**, see "Slopes" | Done |
 
 ## Own airflow calculation: failed its check
 Before calculating a spinning disc, the method had to reproduce the published Wraith table without spin. Limits were fixed beforehand: lift 0.03, drag 0.008, moment 0.004. One finer mesh was allowed, then stop (INF).
@@ -126,7 +127,7 @@ The skilled group agrees well with the measured roll. The beginners do not fit a
 - Three measured Wraith throws, best lift and drag each time: chi² 10.1 without it, 16.1 with half of it, 25.9 with all of it. No stability shift from 0 to 0.032 rescues it.
 - Reality check: 9 to 10 mismatches instead of 5.
 
-**4. What the driver throws allow** (`scripts/tune_wraith.ts`):
+**4. What the driver throws allow** (script no longer in the project, replaced by `scripts/standard.ts`):
 
 | Roll from spin | −0.01 | −0.0075 | −0.005 | −0.0025 | 0 | +0.0025 | +0.005 | +0.0075 |
 |---|---|---|---|---|---|---|---|---|
@@ -205,17 +206,31 @@ By the owner's scale 10° is really bad (P). The model says 10° takes away most
 
 The number is not adjusted to fit until one of these is shown. Until then the app says next to the wobble slider that real throws lose more than shown.
 
-## What a Destroyer must do (for the next tuning)
-Distance at one speed is not enough. Reviews describe the disc like this (UNV, search summaries, 31 Dec 2026):
-| Player | Known behaviour | Model now (INF) |
-|---|---|---|
-| Under 350 ft power | Hardly any turn, early and strong fade | 50 mph: no turn, ends 45 ft left. Fits |
-| About 350 ft | Design target (P) | 60 mph: 347 ft, 12 ft of turn. Fits |
-| 400 ft and more | Slight, controlled turn, then a pronounced fade | 70 mph flat: turns over, ends 124 ft right. **Does not fit** |
+## Slopes (31 Dec 2026)
+**Known.** Course designers count a hole three times its climb longer, and more above 10 % (UNV, PDGA course design pages, read as summaries): [player skill levels](https://www.pdga.com/node/269511), [course design](https://www.pdga.com/node/269561). Players say: downhill a disc has more time to turn and to fade, so it lands farther to both sides.
 
-Those were the settings before 31 Dec 2026. With the present ones: 50 mph ends 56 ft left (fits), 60 mph gives 352 ft with 5 ft of turn (fits), 65 mph ends 34 ft left (fits), 70 mph ends 51 ft right (**does not fit**).
+**Expected before the run:** a factor of 2 to 4, more fade downhill. **Result** (INF, `scripts/terrain.ts`, launch and hyzer chosen anew for every slope, nothing was set on this):
 
-**Conflict, not split:** more stability would fix the last row, but the disc would then be more stable than any driver in the wind tunnel, and the measured hyzer throws would fall even shorter. Spin forces are a likely missing piece (INF).
+| | Metres lost per metre of climb, 5 to 20 % |
+|---|---|
+| Destroyer, 97 km/h | 2.7 to 3.1 |
+| Destroyer, 80 km/h | 2.8 to 3.2 |
+| Teebird, 90 km/h | 2.4 to 2.6 |
+| Buzzz, 80 km/h | 2.9 to 3.0 |
+
+The same throw without a new launch angle, Destroyer 97 km/h: level 122 m, 21 m left; 10 % down 134 m, 44 left; 10 % up 63 m, it flies into the slope; from a tee 25 m up 141 m, 63 left.
+
+## The five grounds (31 Dec 2026)
+Metres from the first touch to rest, middle of 45 mixed throws: loose snow 1.1, long grass 4.2, short grass 16.5, hard ground 19.5, ice 28 (INF from estimated numbers). Only the order is known: discs stay where they land in snow, and overstable drivers skip farthest on hard ground.
+
+Two faults found on the way. A disc that rolled to a stop exactly on its edge stood there for ever: now it topples. Loose snow without its own drag let a disc slide 9 m: now it has to push the snow aside.
+
+## Tail wind (31 Dec 2026)
+**My first yardstick was wrong.** "Thrown for it, a tail wind is longer" was not from a source. The model says: an ordinary drive gains nothing, 129 m calm and 125 m with 4 m/s behind. A tail wind carries the disc along, and takes away as much through less lift. Players describe the same: in a tail wind a disc flies as if thrown slower, and drops sooner ([Ultiworld](https://discgolf.ultiworld.com/2022/05/18/tuesday-tips-managing-wind-in-disc-golf/), UNV, read as a summary).
+
+**What is known at the far end.** The record of 2012 was 255 m with 6.5 m/s behind (UNV, [Simon Lizotte, Wikipedia](https://en.wikipedia.org/wiki/Simon_Lizotte)). The release was not published. For 40 m/s, about what the fastest arms reach, the best throw of the model carries about 246 m in that wind and 219 without. Nothing was set on it (INF).
+
+**Still open:** three measured Wraith throws at 24 m/s with 4.8 m/s behind went 15 to 20 % farther than the model.
 
 ## Realistic ranges
 | Input | Found | Grade |
@@ -256,6 +271,6 @@ Tested so far (INF):
 
 The independent review added a second clue: on the Wraith throws the model lands 1.1-1.2 s too early. **Lift ×1.1 to ×1.2 improves distance, flight time and landing point together** (INF), and moves the hyzer throws to 114-119 m. Less drag alone leaves the time wrong. So missing lift is now the main suspect.
 
-**Outcome:** lift ×1.13 is in use, see [PHYSICS.md](PHYSICS.md). These four throws were kept out of the tuning. They remain the test, and the model still fails it: median 111 m without wind, 105 m at 2 m/s.
+**Outcome then:** lift ×1.13 was in use. Since then the Destroyer has its own numbers from filmed flights, and this throw carries 122 m, see [DISCS.md](DISCS.md). These four throws were kept out of the tuning. They remain the test, and the model still fails it: median 111 m without wind, 105 m at 2 m/s.
 
 Direction checks that hold: +1.9 m per km/h near 90 km/h, longer with nose down than nose level, shorter with nose up and wobble.

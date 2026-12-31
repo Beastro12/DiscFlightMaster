@@ -1,9 +1,6 @@
-import { useMemo } from "preact/hooks";
-import { destroyer } from "../../data/discs";
-import { type Disc, type SourceTag, simulate } from "../../physics";
-import { DEFAULT_AIR, DEFAULT_THROW } from "../../state/fields";
-import { units } from "../../state/store";
-import { quantity, show } from "../../state/units";
+import { DISCS, shortName } from "../../data/discs";
+import type { Disc, SourceTag } from "../../physics";
+import { activeRun } from "../../state/store";
 import { Wide } from "./bits";
 
 const DOCS = "https://github.com/Beastro12/DiscFlightMaster/blob/main/docs";
@@ -44,35 +41,13 @@ const VALUES: Record<string, [string, (d: Disc) => string]> = {
   spinRoll: ["Roll caused by spin", (d) => signed(d.spinRoll)],
 };
 
-const MPH = 0.44704;
-
 export function Sources() {
-  const u = units.value;
-  const weak = useMemo(() => {
-    const fly = (mph: number, hyzerDeg = 0) =>
-      simulate({ ...DEFAULT_THROW, speedMs: mph * MPH, hyzerDeg }, destroyer, DEFAULT_AIR, {
-        skip: false,
-        dt: 2e-3,
-      }).summary;
-    const turnsAt = (hyzerDeg: number) => {
-      let mph = 60;
-      while (mph < 90 && fly(mph, hyzerDeg).landingY > 0) mph++;
-      return mph * MPH;
-    };
-    return {
-      flat: turnsAt(0),
-      hyzer: turnsAt(5),
-      gain: (fly(70).carryM - fly(55).carryM) / (15 * MPH),
-    };
-  }, []);
-  // distance per shown speed unit
-  const per = (si: number) =>
-    `${quantity("distance", u).toShown(quantity("speed", u).toSi(si)).toFixed(1)} ${quantity("distance", u).unit} per ${quantity("speed", u).unit}`;
-  const secondHand = (7 * 0.3048) / MPH;
+  const disc = DISCS[activeRun.value.entry.discId]!;
   return (
     <section aria-labelledby="sources-h">
       <h2 id="sources-h">Where the numbers come from</h2>
-      <Wide label="Sources of the Destroyer’s numbers">
+      <p>For the disc you have in hand, the {shortName(disc)}. Choose another in the simulator to see its own.</p>
+      <Wide label="Sources of the disc’s numbers">
         <table class="sources">
           <thead>
             <tr>
@@ -84,10 +59,10 @@ export function Sources() {
             </tr>
           </thead>
           <tbody>
-            {Object.entries(destroyer.sources).map(([key, s]) => (
+            {Object.entries(disc.sources).map(([key, s]) => (
               <tr key={key}>
                 <th scope="row">{VALUES[key]?.[0] ?? key}</th>
-                <td>{VALUES[key]?.[1](destroyer) ?? ""}</td>
+                <td>{VALUES[key]?.[1](disc) ?? ""}</td>
                 <td>{s.on.join(", ") || "None"}</td>
                 <td>
                   <span class={`sure ${s.tag}`}>{TAGS[s.tag]}</span>
@@ -101,24 +76,24 @@ export function Sources() {
       <h3>Known weak spots</h3>
       <ul class="weak">
         <li>
-          <b>High speed.</b> Thrown flat at {show("speed", u, weak.flat)} or more, or with 5° of hyzer at{" "}
-          {show("speed", u, weak.hyzer)} or more, the model turns over and lands right of the line. Real
-          drivers also turn more with speed, but reviews say this one holds up longer.
+          <b>Your own disc.</b> Plastic, weight, wear and mould run change a disc. These follow the few that
+          were filmed.
         </li>
         <li>
-          <b>Speed to distance.</b> The model gains about {per(weak.gain)} between{" "}
-          {show("speed", u, 55 * MPH)} and {show("speed", u, 70 * MPH)}. A second-hand report of a radar study
-          says about {per(secondHand)}. That report is not confirmed.
+          <b>Hyzer and high throws.</b> The flights each disc is set on are flat. With hyzer the engine was
+          checked on three filmed throws of one other driver, a Tern, and was 1 to 2 m off.
         </li>
         <li>
-          <b>Skip.</b> We found no measurements of golf discs on grass. The collision is calculated, but
-          bounce and friction are assumptions, and how easily it rolls comes from footballs. Trust the landing
-          point, not the metres after it.
+          <b>Very fast throws.</b> Above 113 km/h (70 mph) there is nothing to compare with, except the
+          distance record of 2012, which fits within a tenth.
         </li>
         <li>
-          <b>Spin.</b> We found no measurement of lift, drag or side force on a spinning golf driver. The
-          tables of this disc were calculated without spin, and we assume spin does not change them. Spin also
-          causes a side force and a rolling push. Both are left out and may move the landing by 20 m.
+          <b>Tail wind.</b> It carries the disc along, but takes lift away. An ordinary drive gains hardly
+          anything here. Three measured throws went farther than the model says.
+        </li>
+        <li>
+          <b>Ground.</b> We found no measurement of a golf disc on any ground. The collision is calculated, but
+          bounce, friction and how deep a disc digs into snow or long grass are estimates.
         </li>
         <li>
           <b>Wobble.</b> Its rhythm fits a filmed drive. How fast it settles is calculated and was never
@@ -126,10 +101,12 @@ export function Sources() {
           it as really bad, and we have not found out why, so do not trust the distance here.
         </li>
         <li>
-          <b>Wind</b> follows the standard profile over short grass. The speed you enter is the wind at 2 m.
+          <b>Spin.</b> A side force and a rolling push from spin are left out: no golf driver was measured. The
+          settings of each disc take up most of it.
         </li>
         <li>
-          <b>Left out:</b> humidity.
+          <b>Terrain.</b> One even slope with a rounded start, and wind that follows it. No bumps, no shelter
+          behind trees or hills. Humidity is left out: less than 1 %.
         </li>
       </ul>
       <p class="links">

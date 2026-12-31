@@ -16,15 +16,16 @@ import {
   WebGLRenderer,
 } from "three";
 import { DISCS } from "../data/discs";
-import { type CameraMode, framed, type Run } from "../state/store";
+import type { Flight, GroundInput } from "../physics";
+import { type CameraMode, type Run, sameLand } from "../state/store";
 import type { Units } from "../state/units";
-import { type Box, CameraRig, type Covered, EYE } from "./CameraRig";
+import { type Box, CameraRig, type Covered } from "./CameraRig";
 import { type DiscGeometry, discGeometry, forgetStamps } from "./disc";
-import { addEnvironment, HAZE, reflections, skyTexture } from "./environment";
+import { addEnvironment, HAZE, Land, reflections, skyTexture } from "./environment";
 import { enlarge } from "./film";
 import { Grid } from "./Grid";
 import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
-import { basket } from "./props";
+import { basket, plant } from "./props";
 import { RunVisual } from "./RunVisual";
 import type { ScreenSprite } from "./sprites";
 import { HOLES } from "./Trail";
@@ -69,6 +70,9 @@ export class FieldScene {
   private readonly rig: CameraRig;
   private readonly grid: Grid;
   private readonly trees: Trees;
+  private readonly land = new Land();
+  private ground: GroundInput | null = null;
+  private readonly target = basket();
   /** one shape per kind of disc, made when it is first thrown */
   private readonly shapes = new Map<string, DiscGeometry>();
   private readonly blobMaterial: MeshBasicMaterial;
@@ -104,7 +108,7 @@ export class FieldScene {
     sun.position.copy(SUN);
     this.scene.add(sun);
     const sky = skyTexture(this.pictures, (image) => (this.photo = image));
-    this.trees = new Trees(this.root, options.small, this.pictures, sky);
+    this.trees = new Trees(this.root, options.small, this.pictures, sky, this.land);
     this.sky = addEnvironment(
       this.root,
       options.small,
@@ -113,14 +117,14 @@ export class FieldScene {
       this.trees.shade.texture,
       SHADE_AREA,
       this.paint,
+      this.land,
     );
     this.pictures.whenDone(() => {
       this.restore();
       options.onChange?.();
     });
-    const target = basket();
-    target.position.set(BASKET_AT, 0, 0);
-    this.root.add(target);
+    this.target.position.x = BASKET_AT;
+    this.root.add(this.target);
     this.grid = new Grid(this.root, this.paint);
     this.blobMaterial = new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
     this.rig = new CameraRig(canvas, options.onChange ?? (() => {}));
@@ -190,16 +194,16 @@ export class FieldScene {
         ? 0.92 * chased.position.clone().sub(camera.position).dot(camera.getWorldDirection(this.probe))
         : 3.2;
     const chasing = !this.rig.resting && (state.mode === "flight" || state.mode === "close");
+    const k = this.renderer.getPixelRatio();
     let hole = 0;
     for (const v of this.visuals.values()) {
       const big = v.run === state.active ? 1 : 0.85;
-      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, chasing, (at) => {
+      v.update(state.time, state.exposure ?? 0, state.whole ?? false, perPixel, clear, chasing, k, (at) => {
         // Life size, because big things look slow. Position and tilt stay true.
         const pixel = perPixel * Math.max(0.5, at.distanceTo(camera.position));
         return { scale: Math.max(1, enlarge(LIKE_LIFE / pixel) * big), pixel };
       });
       const at = this.probe.copy(v.position).project(camera);
-      const k = this.renderer.getPixelRatio();
       this.holes[hole++]?.set(
         ((at.x + 1) / 2) * this.width * k,
         ((at.y + 1) / 2) * this.height * k,
@@ -246,7 +250,14 @@ export class FieldScene {
     return shape;
   }
 
-  private sync({ runs, active, units, mode }: FieldState): void {
+  private sync({ runs: all, active, units, mode }: FieldState): void {
+    if (all !== this.asked || active !== this.shown?.active) {
+      this.asked = all;
+      // one field, so only throws over this lie of the land. The maps and tables show all of them
+      this.here = all.filter((r) => sameLand(r.entry.ground, active.entry.ground));
+    }
+    const runs = this.here;
+    this.setGround(active.entry.ground);
     if (runs !== this.shown?.runs || active !== this.shown.active) {
       const live = new Set(runs.map((r) => r.entry.id));
       for (const [id, v] of this.visuals) {
@@ -259,7 +270,14 @@ export class FieldScene {
         let v = this.visuals.get(run.entry.id);
         if (v?.run !== run) {
           v?.dispose();
-          v = new RunVisual(run, this.root, this.shapeOf(run.entry.discId), this.blobMaterial, this.holes);
+          v = new RunVisual(
+            run,
+            this.root,
+            this.shapeOf(run.entry.discId),
+            this.blobMaterial,
+            this.holes,
+            this.land.shape,
+          );
           this.visuals.set(run.entry.id, v);
         }
         v.setProminence(run === active, place);
@@ -271,19 +289,34 @@ export class FieldScene {
       this.units = null;
     }
     if (units !== this.units) {
-      this.grid.set(units, runs, active);
+      this.grid.set(units, runs, active, this.land.shape);
       this.units = units;
     }
     this.rig.setMode(mode, active);
     this.trees.showFairway(mode !== "free");
   }
 
+  private asked: readonly Run[] | null = null;
+  private here: readonly Run[] = [];
+  private setGround(ground: GroundInput): void {
+    if (this.ground && sameLand(ground, this.ground) && ground.cover === this.ground.cover) return;
+    this.ground = ground;
+    const { land, root } = this;
+    land.set(ground);
+    root.getObjectByName("hill")!.visible = !land.shape.flat;
+    plant(this.target, land.shape);
+    this.trees.setWinter(ground.cover === "snow" || ground.cover === "ice");
+    this.rig.setLand(land.shape);
+  }
+
   private end = 0;
   private fit({ runs, active }: Pick<FieldState, "runs" | "active">): void {
-    const flights = framed(runs, active);
+    const flights: Flight[] = runs.map((r) => r.flight);
+    if (active.start && sameLand(active.entry.ground, active.entry.start.ground)) flights.push(active.start);
+    const { eye } = this.rig;
     this.rig.fit(flights);
     const fromTee = flights.flatMap((f) =>
-      f.samples.filter((_, i) => i % 25 === 0).map((p): Sight => [EYE, new Vector3(p.x, p.y, p.z)]),
+      f.samples.filter((_, i) => i % 25 === 0).map((p): Sight => [eye, new Vector3(p.x, p.y, p.z)]),
     );
     this.trees.arrange(flights, [...fromTee, ...this.rig.sights(active.flight)]);
   }

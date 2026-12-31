@@ -37,50 +37,47 @@ RK4 with a fixed 1 ms step. The table lookups are linear.
 | Quantity | Destroyer | Basis |
 |---|---|---|
 | CL, CD, CM against α | Wraith tables | VER, Giljarhus et al. 2022 / shotshaper |
-| Lift | ×1.13 | INF, fitted to three measured Wraith throws |
-| Moment shift | +0.015 | INF, see calibration |
+| Lift, drag, moment shift | ×1.086, ×0.939, +0.0108 | INF, set on filmed flights of this disc, see calibration |
 | Mass, diameter, height | 175 g, 21.1 cm, 1.4 cm | VER, PDGA listing |
 | Iz/m, It/m | 7.465e-3, 3.755e-3 m² | VER for the Wraith; own Destroyer estimate brackets it (INF) |
 | Cmq | −0.21 | INF, calculated: unsteady vortex lattice for a thin circular wing at the wobble frequency, `scripts/wobble_damping.py`. Its steady lift slope is 1.85 against the exact 1.79 |
 | Cnr | −1.9e-5 s/rad | INF, skin friction gives −1.1 to −2.8e-5 |
 | Side force, roll from spin | 0 | About 0 without spin (VER, Kamaruddin). No driver data with spin. A Frisbee's roll value was tried and does not fit three measured driver throws (INF) |
 
+## The ground
+**Shape** (`src/physics/terrain.ts`). Height as a function of place: a slope ahead of the tee up to 260 m, a slope to the side up to 100 m either way, a raised tee on a bank about twice as long as it is high. All bends are rounded. The 3D view draws the same function on the graphics chip, and a test compares the two.
+
+- The launch angle stays against the horizon, not against the slope.
+- The wind is given at 2 m above the ground, wherever the disc is. It follows the long slope and has an upward part there. It does not follow the bank of a raised tee: in front of it the wind of tee height counts.
+- On a slope the state is turned so that the ground is level, the contact is calculated, and the state is turned back.
+
+**Cover** (`src/physics/ground.ts`). A rigid-body collision at the edge gives tipping, skipping, rolling and loss of spin. **All numbers are estimates**, no measurement of a golf disc on any ground was found:
+
+| | Bounce | Friction | Rolling | Layer |
+|---|---|---|---|---|
+| Short grass | 0.25 | 0.5 | 0.15 | |
+| Long grass | 0.1 | 0.8 | 0.45 | 15 cm, a tenth of the drag of snow |
+| Hard, dry ground | 0.45 | 0.4 | 0.05 | |
+| Loose snow | 0 | 0.5 | 0.8 | 10 cm, drag from pushing snow of 150 kg/m³ aside |
+| Ice, trodden snow | 0.4 | 0.08 | 0.03 | |
+
 ## Calibration
-Done in this order on 31 Dec 2026, measurements first.
+Per disc, on flights of that disc: the standard, the rule and the results are in [DISCS.md](DISCS.md). In short: three numbers per disc (lift, drag, level of turn and fade), set on flights at 40 to 70 mph that The Disc Lab calculated from filmed throws, each flight also predicted from the other three.
 
-**1. Lift and drag, from three measured Wraith throws** (`node scripts/run.mjs scripts/tune_wraith.ts`). Landing point and flight time of each throw are weighed by how uncertain the release and wind were. The throws alone cannot separate more lift from more drag, so the published table is trusted to 10 %, its own distance from the wind tunnel. Result (INF): **lift ×1.13 ± 0.07, drag ×1.00 ± 0.08**. This is a correction fitted to three throws. The cause is not known; missing spin effects are one candidate. **Weaker than it looks:** a second review fitted the whole tracks, and any lift from 1.0 to 1.25 fits as well, depending on the tail wind. See [REVIEW.md](REVIEW.md).
-
-**2. Stability of the Destroyer.** No measurement exists. Reviews (UNV) ask for a shift of about +0.018. That puts the zero-moment angle near 0°, more stable than the Flick (12/3/1/5), the most stable driver in the wind tunnel data at 1° (VER). A Destroyer is not more stable than a Flick, so the shift stops at that limit: **+0.015, zero-moment angle 0.9°**. **The limit holds for that angle only.** Below 1°, where a drive turns, the model's Destroyer is pushed up more than the Flick (moment at 0°: −0.0025 against −0.007). So the shift also hides an error of the table, and it is not raised further.
-
-**3. 60 mph is a result, no longer a target.** Reference throw: 60 mph, 1,100 rpm, launch 9°, nose 0°, hyzer 0°, released 1 m up. Carry **352 ft**, 5 ft right, finishing 61 ft left, 33 ft high, 7.5 s (INF).
-
-| Shift, lift ×1.13 | Zero-moment angle | 60 mph | 70 mph |
-|---|---|---|---|
-| 0.012 | 2.0° | 378 ft, ends 16 ft left | 463 ft, turns over |
-| **0.015** | **0.9°** | **352 ft, ends 61 ft left** | **488 ft, ends 51 ft right** |
-| 0.018 | −0.1° | 334 ft, ends 80 ft left | about 430 ft, ends 65 ft left |
+The earlier way, one lift correction of 1.13 for all discs from three Wraith throws and a Destroyer set on reviews, is gone. Why: [REVIEW.md](REVIEW.md) and [DISCS.md](DISCS.md).
 
 ## Validation
-Three measured Wraith throws (VER, Giljarhus et al. 2022), flown with the published release values:
+`node scripts/run.mjs scripts/reality.ts` compares the model with what is known and was not used to set it: the owner's own throws, the rule of course designers for slopes, a distance record, the order of the discs, a filmed wobble, the measured loss of spin.
 
-| Throw | Measured flight | Plain Wraith | Error | Lands early by | Landing points apart |
-|---|---|---|---|---|---|
-| 1 | 90.4 m | 82.1 m | −9 % | 1.2 s | 14 m |
-| 6 | 89.5 m | 78.3 m | −13 % | 1.2 s | 16 m |
-| 15 | 106.8 m | 97.2 m | −9 % | 1.1 s | 13 m |
+Three measured Wraith throws in a tail wind (VER, Giljarhus et al. 2022): **15 to 20 % short**. Open, see [DISCS.md](DISCS.md).
 
-- The tracks are cut at touchdown. Earlier versions counted the slide as flight.
-- **The model flies too short and lands too early.** With the stated uncertainty of the release values, 5 to 20 % short is plausible. All three throws come from one day and one thrower.
-- With the lift correction the same throws are off by −4, −6 and +4 %, land 0.8, 0.8 and 0.2 s early, and 9, 10 and 4 m apart. The goals were 5 % and 0.5 s, so **distance nearly passes and time does not**. No believable mix of lift and drag meets both.
-- **Untouched test: failed, but a weak test.** All four landed within 3 m of each other, which ordinary throws hardly do, so they may be the good ones. Four Destroyers on hyzer into a headwind were laser-measured at 122-125 m (P). The model's middle 80 % for typical releases of that player is 100-122 m without wind, 95-118 m at 2 m/s and 82-113 m at 4 m/s. The releases of those four throws were not recorded.
-- These are Wraith throws. They cannot test how the Destroyer differs.
-
-Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precession, step-size independence, mirror symmetry, and 14 random throws against a separate Python model (`scripts/crosscheck_model.py`).
+Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precession, step-size independence, mirror symmetry also on slopes, and 14 random throws against a separate Python model (`scripts/crosscheck_model.py`).
 
 ## Known weak spots
-1. **High speed.** Thrown flat at 70 mph the disc finishes right, and at 75 mph it turns over. With 5° of hyzer it holds up at 70 mph, not at 75. Reviews say a Destroyer holds up there.
-2. **Speed to distance.** The model gains 12 ft per mph on average between 55 and 70 mph. Pozzy 2001, Disc Golf World News no. 57, as quoted by Kallio and Merelä 2025, says 1.4 m per km/h, which is 7.4 (UNV, original not read). Between the speeds measured in that study the model gains 1.7-2.1 m per km/h from 77 to 93 km/h and 2.1-2.6 from 99 to 119 (INF). Too steep, and most of all at high speed.
-3. **Ground.** Tipping, skipping, rolling and spin loss follow from a rigid-body collision at the edge. Rolling resistance comes from footballs on real pitches. Bounce and friction in `src/physics/ground.ts` are assumptions; no data was found.
+1. **High speed.** Above 70 mph there are no flights to compare with, except one distance record.
+2. **Tail wind.** Three measured throws went farther than the model says.
+3. **Ground.** The order of the covers is safe, the metres are not. See "The ground".
 4. **Wobble.** Damping is calculated for a thin disc. Its rhythm agrees with a filmed drive. How fast it dies out was never measured on a golf disc. The start direction of the wobble is fixed; it moves the landing by about 1 ft at 5° and 5 ft at 10°. 10° costs the model no distance, against experience.
-5. **Spin.** The driver tables are for a disc that does not spin. That spin leaves lift, drag and moment alone was only shown on Frisbees. Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. This is the largest known gap. Our own airflow calculation failed its check, and the roll measured on a Frisbee does not carry over to a driver, see [CALCULATIONS.md](CALCULATIONS.md).
+5. **Spin.** The driver tables are for a disc that does not spin. That spin leaves lift, drag and moment alone was only shown on Frisbees. Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. The three numbers per disc take up most of it for flat throws. Our own airflow calculation failed its check, and the roll measured on a Frisbee does not carry over to a driver, see [CALCULATIONS.md](CALCULATIONS.md).
 6. **Humidity** is ignored (about 1 ft).
+7. **Terrain** is one even slope. No bumps, no shelter behind trees or hills, no faster wind over a hilltop.

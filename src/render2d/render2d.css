@@ -157,3 +157,15 @@
   stroke-width: 1.5;
   stroke-dasharray: 6 4;
 }
+
+/* the slope a throw flies over */
+.soil {
+  fill: #dfe8d2;
+  stroke: #6f857a;
+  stroke-width: 1.5;
+}
+.other-soil {
+  fill: none;
+  stroke-width: 1.5;
+  opacity: 0.45;
+}

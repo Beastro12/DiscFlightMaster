@@ -36,13 +36,13 @@ test.afterEach(async ({ page }) => {
   expect((page as Page & { errors?: string[] }).errors).toEqual([]);
 });
 
-test("reference throw carries about 350 ft and unit changes do not change the flight", async ({ page }) => {
-  await expect(carry(page)).toContainText("107 m");
+test("reference throw carries about 400 ft and unit changes do not change the flight", async ({ page }) => {
+  await expect(carry(page)).toContainText("121 m");
   await page.getByRole("button", { name: "Imperial" }).click();
-  await expect(carry(page)).toContainText("352 ft");
+  await expect(carry(page)).toContainText("398 ft");
   await expect(number(page, "Speed")).toHaveValue("60");
   await page.getByRole("button", { name: "Metric", exact: true }).click();
-  await expect(carry(page)).toContainText("107 m");
+  await expect(carry(page)).toContainText("121 m");
 });
 
 test("more spin gives less right turn", async ({ page }) => {
@@ -54,6 +54,7 @@ test("more spin gives less right turn", async ({ page }) => {
 });
 
 test("left hand mirrors right hand", async ({ page }) => {
+  await set(page, "Hyzer", "10");
   const right = await cell(page, 0, "Lands");
   await page.getByRole("button", { name: "Left hand" }).click();
   const left = await cell(page, 0, "Lands");
@@ -205,6 +206,35 @@ test("aim turns the flight against the target line", async ({ page }) => {
   expect(await aim()).toBe(end);
 });
 
+test("another place changes the flight, the ground and the numbers, and is shared", async ({ page, browser }) => {
+  const place = page.getByRole("combobox", { name: "Place" });
+  const before = await carry(page).innerText();
+  await expect(place).toHaveValue("Open field, calm");
+  await place.selectOption("Downhill");
+  await expect(number(page, "Slope ahead")).toHaveValue("-8");
+  await expect(carry(page)).not.toHaveText(before);
+  await expect(page.locator(".card")).toContainText("8% down");
+  await expect(page.locator(".maps .soil")).toHaveCount(1);
+  // a place of one's own: every part of it can be changed
+  await set(page, "Raised tee", "10");
+  await set(page, "Slope to the side", "-6");
+  await set(page, "Temperature", "-5");
+  await page.getByRole("combobox", { name: "Lands on" }).selectOption("ice");
+  await expect(place).toHaveValue("");
+  const table = await page.locator(".sign tbody").allInnerTexts();
+  await page.getByRole("button", { name: "Share link" }).click();
+  const link = await page.locator(".popover input").inputValue();
+  const other = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+  await other.goto(link);
+  await expect(number(other, "Slope to the side")).toHaveValue("-6");
+  expect(await other.locator(".sign tbody").allInnerTexts()).toEqual(table);
+  await other.context().close();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(place).toHaveValue("Open field, calm");
+  await expect.poll(() => carry(page).innerText()).toBe(before);
+});
+
 test("wobble changes the flight", async ({ page }) => {
   const before = await carry(page).innerText();
   await set(page, "Wobble", "10");
@@ -280,7 +310,7 @@ test("a change shows the starting flight, the difference and a way back", async 
   await expect(number(page, "Speed")).toHaveValue("96.6");
   await expect(number(page, "Wind speed")).toHaveValue("0");
   await expect(ghosts(page)).toHaveCount(0);
-  await expect(carry(page)).toContainText("107 m");
+  await expect(carry(page)).toContainText("121 m");
 });
 
 test("a faster throw is drawn longer, not zoomed to the same size", async ({ page }) => {
@@ -430,20 +460,20 @@ test("another disc for the same throw: compared, reset and kept", async ({ page 
   const disc = page.getByRole("combobox", { name: "Disc" });
   await expect(disc).toHaveValue("destroyer");
   const far = await card(page, "Carry").innerText();
-  await disc.selectOption({ value: "aviar" });
-  await expect(page.locator(".card .held")).toContainText("Aviar");
+  await disc.selectOption({ value: "roc" });
+  await expect(page.locator(".card .held")).toContainText("Roc");
   await expect(page.locator(".card .held")).toContainText("was Destroyer");
   await expect(card(page, "Carry")).not.toHaveText(far);
 
   // the same throw with another disc, side by side
   await page.getByRole("button", { name: "New throw" }).first().click();
   await disc.selectOption({ value: "destroyer" });
-  expect(await cell(page, 0, "Disc")).toBe("Aviar");
+  expect(await cell(page, 0, "Disc")).toBe("Roc");
   expect(await cell(page, 1, "Disc")).toBe("Destroyer");
 
   await page.getByRole("button", { name: "Reset" }).click();
-  await expect(disc).toHaveValue("aviar");
+  await expect(disc).toHaveValue("roc");
 
   await page.reload();
-  await expect(disc).toHaveValue("aviar");
+  await expect(disc).toHaveValue("roc");
 });

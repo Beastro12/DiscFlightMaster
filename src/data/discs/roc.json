@@ -3,7 +3,7 @@
   "name": "Innova Roc",
   "kind": "estimated",
   "type": "midrange",
-  "note": "Lift, drag and turn measured in a wind tunnel. How early it turns and fades is set on known behaviour.",
+  "note": "Lift, drag and turn measured in a wind tunnel, then set on flights of this disc.",
   "flightNumbers": [4, 4, 0, 3],
   "massKg": 0.18,
   "diameterM": 0.217,
@@ -15,11 +15,6 @@
     "transverse": 0.00416
   },
   "aero": "roc-tunnel",
-  "adjust": {
-    "cmShift": 0.0125,
-    "cdScale": 1,
-    "clScale": 1
-  },
   "pitchDamping": -0.21,
   "spinDecay": -1.9e-05,
   "spinRoll": 0,
@@ -63,11 +58,6 @@
       "tag": "VER",
       "on": ["Roc", "Wraith"],
       "text": "Wind tunnel, 22 to 27 m/s. Lift, drag and moment at 0° with their slopes: Kamaruddin 2011, thesis, University of Manchester, table 5.6. Lift-to-drag and moment every degree from -5° to 15°: Kamaruddin, Potts, Crowther 2018, figures 5a and 5b, read off the figure to about 0.002 (moment) and 0.03 (lift-to-drag). Beyond -5° and 15° the Wraith's calculated curve, joined without a jump."
-    },
-    "adjust": {
-      "tag": "INF",
-      "on": ["Roc"],
-      "text": "Lift as measured. Moment shift: set on known behaviour, see docs/DISCS.md"
     },
     "pitchDamping": {
       "tag": "INF",

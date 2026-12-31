@@ -18,6 +18,18 @@ export interface AeroTable {
   source: Source;
 }
 
+/** What is added to the moment and what lift and drag of the table are multiplied by. */
+export interface Adjust {
+  cmShift: number;
+  cdScale: number;
+  clScale: number;
+}
+export interface DiscVersion {
+  adjust: Adjust;
+  spinRoll: number;
+  pitchDamping: number;
+}
+
 export type DiscType = "distance" | "fairway" | "midrange" | "putter";
 
 export interface Disc {
@@ -37,13 +49,15 @@ export interface Disc {
   /** m^2, multiply by mass for kg m^2 */
   inertiaPerMass: { axial: number; transverse: number };
   aero: AeroTable;
-  adjust: { cmShift: number; cdScale: number; clScale: number };
+  adjust: Adjust;
   /** per w d / (2V), negative damps */
   pitchDamping: number;
   /** per rad/s, negative damps */
   spinDecay: number;
   /** rolling moment from spin, per spin d / (2V) */
   spinRoll: number;
+  /** other discs that follow the same flights as well: what is not known, varied. Used for ranges only */
+  versions: DiscVersion[];
   sources: Record<string, Source>;
 }
 
@@ -76,7 +90,23 @@ export interface AirInput {
   temperatureC: number;
 }
 
+/** What the disc lands on. */
+export type Cover = "grass" | "long" | "hard" | "snow" | "ice";
+
+/** The ground, seen from the tee. */
+export interface GroundInput {
+  cover: Cover;
+  /** metres up per 100 m ahead, negative is downhill */
+  uphillPct: number;
+  /** metres down per 100 m to the right, negative falls to the left */
+  sidePct: number;
+  /** how far the tee stands above the start of the field */
+  teeM: number;
+}
+
 export interface SimOptions {
+  /** default: level short grass */
+  ground?: GroundInput;
   /** where in its cone the disc axis starts, degrees; 0 is sideways in the disc plane */
   wobbleStartDeg?: number;
   dt?: number;
@@ -128,6 +158,8 @@ export interface FlightSummary {
   maxLeftM: number;
   maxRightM: number;
   landingSpeedMs: number;
+  /** ground at the landing against the ground at the tee, up positive */
+  landingZ: number;
 }
 
 export interface Flight {

@@ -1,8 +1,8 @@
 import { batch, computed, effect, signal } from "@preact/signals";
 import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
-import { type AirInput, type Flight, simulate, type ThrowInput } from "../physics";
+import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
-import { DEFAULT_AIR, STARTER_THROW, TYPICAL_SPIN } from "./fields";
+import { DEFAULT_AIR, DEFAULT_GROUND, type Place, STARTER_THROW, TYPICAL_SPIN } from "./fields";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
@@ -81,27 +81,42 @@ export const adjusting = signal(false);
 
 const same = <T extends object>(a: T, b: T): boolean =>
   (Object.keys(a) as (keyof T)[]).every((k) => a[k] === b[k]);
-export const isChanged = ({ throw: t, air, discId, start }: Entry): boolean =>
-  discId !== start.discId || !same(t, start.throw) || !same(air, start.air);
+export const isChanged = ({ throw: t, air, ground, discId, start }: Entry): boolean =>
+  discId !== start.discId ||
+  !same(t, start.throw) ||
+  !same(air, start.air) ||
+  !same(ground, start.ground);
+/** True when two throws fly over the same lie of the land, so that one field can hold both. */
+export const sameLand = (a: GroundInput, b: GroundInput): boolean =>
+  a.uphillPct === b.uphillPct && a.sidePct === b.sidePct && a.teeM === b.teeM;
+const fly = (s: Setup): Flight => simulate(s.throw, DISCS[s.discId]!, s.air, { ground: s.ground });
+
+/** A step from "What to work on", flown in place of the selected throw. It changes nothing: any other change ends it. */
+export interface Trial {
+  /** what was tapped */
+  key: string;
+  name: string;
+  patch: Partial<ThrowInput>;
+}
+export const trial = signal<Trial | null>(null);
 
 const cache = new WeakMap<Entry, Run>();
 const startFlights = new WeakMap<Setup, Flight>();
 function startFlight({ start }: Entry): Flight {
   let f = startFlights.get(start);
   if (!f) {
-    f = simulate(start.throw, DISCS[start.discId]!, start.air);
+    f = fly(start);
     startFlights.set(start, f);
   }
   return f;
 }
-export const runs = computed<Run[]>(() =>
+const ownRuns = computed<Run[]>(() =>
   entries.value.map((entry) => {
     let run = cache.get(entry);
     if (!run) {
-      const disc = DISCS[entry.discId]!;
       run = {
         entry,
-        flight: simulate(entry.throw, disc, entry.air),
+        flight: fly(entry),
         start: isChanged(entry) ? startFlight(entry) : null,
         style: STYLES[entry.slot]!,
       };
@@ -110,6 +125,31 @@ export const runs = computed<Run[]>(() =>
     return run;
   }),
 );
+/** The selected throw with its own values, also while a trial is flown. */
+export const ownRun = computed(
+  () => ownRuns.value.find((r) => r.entry.id === activeId.value) ?? ownRuns.value[0]!,
+);
+const trialRun = computed<Run | null>(() => {
+  if (!trial.value) return null;
+  const { entry, flight, style } = ownRun.value;
+  const tried: Entry = {
+    ...entry,
+    name: trial.value.name,
+    throw: { ...entry.throw, ...trial.value.patch },
+    start: copyOf(entry),
+  };
+  return {
+    entry: tried,
+    flight: fly(tried),
+    start: flight,
+    style,
+  };
+});
+/** What is drawn: every throw, and in place of the selected one the trial when there is one. */
+export const runs = computed<Run[]>(() => {
+  const t = trialRun.value;
+  return t ? ownRuns.value.map((r) => (r.entry.id === t.entry.id ? t : r)) : ownRuns.value;
+});
 export const visibleRuns = computed(() =>
   runs.value.filter((r) => r.entry.visible || r.entry.id === activeId.value),
 );
@@ -127,7 +167,12 @@ export const duration = computed(() =>
 );
 
 let nextId = 1;
-const copyOf = ({ throw: t, air, discId }: Setup): Setup => ({ throw: { ...t }, air: { ...air }, discId });
+const copyOf = ({ throw: t, air, ground, discId }: Setup): Setup => ({
+  throw: { ...t },
+  air: { ...air },
+  ground: { ...ground },
+  discId,
+});
 const freeSlot = (list: Entry[]) => STYLES.findIndex((_, i) => !list.some((e) => e.slot === i));
 
 function toEntries(list: SharedFlight[]): Entry[] {
@@ -138,11 +183,15 @@ function toEntries(list: SharedFlight[]): Entry[] {
 }
 
 const starter = (): SharedFlight[] => [
-  { name: "Steady hyzer", discId: DEFAULT_DISC_ID, throw: { ...STARTER_THROW }, air: { ...DEFAULT_AIR } },
+  {
+    name: "Steady hyzer",
+    ...copyOf({ discId: DEFAULT_DISC_ID, throw: STARTER_THROW, air: DEFAULT_AIR, ground: DEFAULT_GROUND }),
+  },
 ];
 
 function replaceAll(list: SharedFlight[]): void {
   batch(() => {
+    trial.value = null;
     entries.value = toEntries(list.length ? list : starter());
     activeId.value = entries.value[0]!.id;
     rewind();
@@ -151,6 +200,7 @@ function replaceAll(list: SharedFlight[]): void {
 
 function change(id: number, patch: (e: Entry) => Entry): void {
   batch(() => {
+    trial.value = null;
     entries.value = entries.value.map((e) => (e.id === id ? patch(e) : e));
     if (time.value > duration.value) time.value = duration.value;
   });
@@ -161,7 +211,7 @@ export function setThrow(patch: Partial<ThrowInput>): void {
 }
 /** Changes the throw type. Spin follows, unless the player has set it to something of their own. */
 export function setThrowType(throwType: ThrowInput["throwType"]): void {
-  const { throw: t } = activeRun.value.entry;
+  const { throw: t } = ownRun.value.entry;
   const untouched = t.spinRpm === TYPICAL_SPIN[t.throwType];
   setThrow({ throwType, ...(untouched ? { spinRpm: TYPICAL_SPIN[throwType] } : {}) });
 }
@@ -171,6 +221,13 @@ export function setDisc(discId: string): void {
 }
 export function setAir(patch: Partial<AirInput>): void {
   change(activeId.value, (e) => ({ ...e, air: { ...e.air, ...patch } }));
+}
+export function setGround(patch: Partial<GroundInput>): void {
+  change(activeId.value, (e) => ({ ...e, ground: { ...e.ground, ...patch } }));
+}
+/** Another place for the same throw: wind, air and ground at once. */
+export function setPlace({ air, ground }: Pick<Place, "air" | "ground">): void {
+  change(activeId.value, (e) => ({ ...e, air: { ...air }, ground: { ...ground } }));
 }
 export function rename(id: number, name: string): void {
   change(id, (e) => ({ ...e, name }));
@@ -192,6 +249,7 @@ export function addFlight(from?: SharedFlight): boolean {
     visible: true,
   };
   batch(() => {
+    trial.value = null;
     entries.value = [...entries.value, entry];
     activeId.value = entry.id;
   });
@@ -206,6 +264,7 @@ export function newThrow(): void {
 export function pick(id: number): void {
   if (id === activeId.value) return;
   batch(() => {
+    trial.value = null;
     activeId.value = id;
     if (auto.value) replay();
   });
@@ -216,9 +275,19 @@ export function removeFlight(id: number): void {
   const i = entries.value.findIndex((e) => e.id === id);
   if (i < 0) return;
   batch(() => {
+    trial.value = null;
     entries.value = entries.value.filter((e) => e.id !== id);
     if (activeId.value === id) activeId.value = entries.value[Math.max(0, i - 1)]!.id;
     if (time.value > duration.value) time.value = duration.value;
+  });
+}
+
+/** Flies a step in place of the selected throw, with that throw as the thin line. The same step again ends it. */
+export function tryStep(step: Trial | null): void {
+  const again = !step || trial.value?.key === step.key;
+  batch(() => {
+    trial.value = again ? null : step;
+    replay();
   });
 }
 
@@ -230,7 +299,7 @@ export function resetActive(): void {
 export function setStandardThrow(): void {
   change(activeId.value, (e) => ({
     ...e,
-    ...copyOf({ throw: STARTER_THROW, air: DEFAULT_AIR, discId: e.discId }),
+    ...copyOf({ throw: STARTER_THROW, air: DEFAULT_AIR, ground: DEFAULT_GROUND, discId: e.discId }),
   }));
 }
 
@@ -271,11 +340,12 @@ export function togglePlay(): void {
 
 const snapshot = () => ({
   units: units.value,
-  flights: entries.value.map(({ name, discId, throw: t, air, start }) => ({
+  flights: entries.value.map(({ name, discId, throw: t, air, ground, start }) => ({
     name,
     discId,
     throw: t,
     air,
+    ground,
     start,
   })),
 });
@@ -353,8 +423,7 @@ function readStorage(key = STORAGE_KEY): Decoded | null {
       const before = (f as { start?: object } | null)?.start;
       if (!before) return now;
       // before discs could be chosen the start did not name one: then it is the disc of the throw
-      const { throw: t, air, discId } = sanitise({ discId: now.discId, ...before }, i, []);
-      return { ...now, start: { throw: t, air, discId } };
+      return { ...now, start: copyOf(sanitise({ discId: now.discId, ...before }, i, [])) };
     });
     return { flights, units: raw.units === "imperial" ? "imperial" : "metric", problems };
   } catch {

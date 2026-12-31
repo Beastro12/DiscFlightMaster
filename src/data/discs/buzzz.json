@@ -3,7 +3,7 @@
   "name": "Discraft Buzzz",
   "kind": "estimated",
   "type": "midrange",
-  "note": "Lift and turn measured in a wind tunnel, partly filled in from the Roc. How early it turns and fades is set on known behaviour.",
+  "note": "Lift and turn measured in a wind tunnel, partly filled in from the Roc, then set on flights of this disc.",
   "flightNumbers": [5, 4, -1, 1],
   "massKg": 0.18,
   "diameterM": 0.217,
@@ -15,11 +15,6 @@
     "transverse": 0.00416
   },
   "aero": "buzzz-tunnel",
-  "adjust": {
-    "cmShift": 0.0125,
-    "cdScale": 1,
-    "clScale": 1
-  },
   "pitchDamping": -0.21,
   "spinDecay": -1.9e-05,
   "spinRoll": 0,
@@ -63,11 +58,6 @@
       "tag": "INF",
       "on": ["Buzzz", "Roc", "Wraith"],
       "text": "Wind tunnel, 22 to 27 m/s. Lift, drag and moment at 0° with their slopes: Kamaruddin 2011, thesis, University of Manchester, table 5.6. How the curves bend: from the Roc, a midrange of the same size, in the same tunnel. Beyond -5° and 15° the Wraith's calculated curve, joined without a jump."
-    },
-    "adjust": {
-      "tag": "INF",
-      "on": ["Buzzz"],
-      "text": "Lift as measured. Moment shift: set on known behaviour, see docs/DISCS.md"
     },
     "pitchDamping": {
       "tag": "INF",

@@ -1,15 +1,17 @@
 # DiscFlightMaster
 
-An open-source disc golf flight simulator for the browser. Set the release, watch the disc turn and fade, compare up to five throws.
+An open-source disc golf simulator for the browser. Choose a disc, a throw and a place, change any part of it, and see what happens. Compare up to five throws.
 
 **Try it: https://beastro12.github.io/DiscFlightMaster/** On a phone, hold it sideways. Add it to the home screen to use it like an app.
 
 The flight comes from aerodynamics (lift, drag and pitching moment against angle of attack), stepped through time. No turn or fade is drawn from flight numbers.
 
-> **How accurate is it?** The disc is an *estimated* Destroyer: published Innova Wraith data, with its lift raised to fit three measured throws and its stability set from player reviews. It flies about 10 % shorter than four laser-measured Destroyer throws it was not fitted to. Those may have been good throws, so that is a hint, not a measured error. What the model can and cannot say is in [docs/REVIEW.md](docs/REVIEW.md). See [docs/PHYSICS.md](docs/PHYSICS.md) and the accuracy page in the app.
+> **How accurate is it?** Each disc is set on flat flights of that same disc, calculated by [The Disc Lab](https://thedisclab.com) from throws they filmed. On flights it was not set on it is within 3 m up to 60 mph and within 6 m at 70 mph. Slopes come out as course designers count them. In a tail wind three measured throws went 15 to 20 % farther than the model says. How far a disc skips is an estimate. See the accuracy page in the app and [docs/DISCS.md](docs/DISCS.md).
 
 ## What it does
+- Seven discs: Destroyer, Wraith, Firebird, Roadrunner, Teebird, Buzzz, Roc
 - Speed, spin, launch, aim, nose, hyzer, wobble and release height; backhand or forehand, right or left hand
+- Eleven places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
 - Wind, elevation and temperature
 - 3D fairway with photographed trees, grass and sky. Four views: behind the throw, from the tee, close to the disc, and free. Slow motion and scrubbing
 - Aim with four arrows on the picture. Auto mode throws again after every change; switch it off to set up a throw first
@@ -42,10 +44,10 @@ npm run dev
 `npm run check` runs types, lint, unit tests and the build. `npm run e2e` drives the built app in Chromium (first time: `npx playwright install chromium`).
 
 ## Add a disc
-Add a JSON file in `src/data/discs/`, with a source for every number and the golf disc it comes from, and list it in `src/data/discs/index.ts`.
+Add a JSON file in `src/data/discs/`, with a source for every number and the golf disc it comes from, and list it in `src/data/discs/index.ts`. Its level of lift, drag, turn and fade comes from flights of that disc: `scripts/standard.ts`.
 
 ## Documents
-[Plan](docs/PLAN.md) · [Physics](docs/PHYSICS.md) · [Data catalogue](docs/DATA_CATALOGUE.md) · [Third-party data](NOTICE.md)
+[Plan](docs/PLAN.md) · [Physics](docs/PHYSICS.md) · [Discs](docs/DISCS.md) · [Data catalogue](docs/DATA_CATALOGUE.md) · [Third-party data](NOTICE.md)
 
 ## Licence
 GPL-3.0. Not affiliated with any disc maker or measuring-device maker.

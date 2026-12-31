@@ -1,5 +1,7 @@
 # Second review: what the simulator can and cannot say
 
+> **Since then:** the shared lift correction of 1.13, the Destroyer set on review texts and its limit by the Flick are gone. Every disc now has three numbers of its own, set on flights of that disc, and nine versions that show how sure an effect is ([DISCS.md](DISCS.md)). The findings on nose, launch and ranges still hold. Their metres were for the old Destroyer.
+
 31 Dec 2026. An independent reviewer questioned every decision in the physics. Its question: does the simulator answer "I throw like this, which one thing should I work on, and what will it do to my shots?" Its main findings were then checked again with separate calculations.
 
 Tags: VER checked at the source or by running it, INF calculated or concluded, UNV second-hand.

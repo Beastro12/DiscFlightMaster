@@ -1,6 +1,15 @@
 import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
-import type { AirInput, ThrowInput } from "../physics";
-import { AIR_FIELDS, clampTo, DEFAULT_AIR, DEFAULT_THROW, THROW_FIELDS } from "./fields";
+import type { AirInput, GroundInput, ThrowInput } from "../physics";
+import {
+  AIR_FIELDS,
+  COVERS,
+  clampTo,
+  DEFAULT_AIR,
+  DEFAULT_GROUND,
+  DEFAULT_THROW,
+  GROUND_FIELDS,
+  THROW_FIELDS,
+} from "./fields";
 import type { Units } from "./units";
 
 export const MAX_FLIGHTS = 5;
@@ -10,6 +19,7 @@ const VERSION = "1";
 export interface Settings {
   throw: ThrowInput;
   air: AirInput;
+  ground: GroundInput;
 }
 /** A disc and how it is thrown: everything that decides a flight. */
 export interface Setup extends Settings {
@@ -30,21 +40,26 @@ export interface Decoded extends Shared {
   problems: string[];
 }
 
-/** In the order of the link. The aim came later: it stands last, and links without it are read as straight ahead. */
-const LATER = THROW_FIELDS.filter((f) => f.key === "aimDeg");
-const NUMBERS = [...THROW_FIELDS.filter((f) => f.key !== "aimDeg"), ...AIR_FIELDS, ...LATER];
+/**
+ * In the order of the link. What came later stands last: links from before the aim and from before the ground are
+ * read as straight ahead over level short grass.
+ */
+const FIRST = [...THROW_FIELDS.filter((f) => f.key !== "aimDeg"), ...AIR_FIELDS];
+const NUMBERS = [...FIRST, ...THROW_FIELDS.filter((f) => f.key === "aimDeg"), ...GROUND_FIELDS];
+const LENGTHS = [FIRST.length, FIRST.length + 1, NUMBERS.length];
 const short = (v: number) => String(Number(v.toFixed(4)));
 
-/** `v=1&u=m&f=name~disc~BR~speed~spin~launch~nose~hyzer~wobble~height~wind~from~elevation~temperature~aim&f=...` */
+/** `v=1&u=m&f=name~disc~BR~speed~spin~launch~nose~hyzer~wobble~height~wind~from~elevation~temperature~aim~uphill~side~tee&f=...` The third letter of BRg is the ground. */
 export function encode(data: Shared): string {
   const parts = [`v=${VERSION}`, `u=${data.units === "metric" ? "m" : "i"}`];
   for (const f of data.flights.slice(0, MAX_FLIGHTS)) {
     const style = (f.throw.throwType === "backhand" ? "B" : "F") + (f.throw.hand === "right" ? "R" : "L");
-    const values: Record<string, unknown> = { ...f.throw, ...f.air };
+    const cover = COVERS.find(([c]) => c === f.ground.cover)![1];
+    const values: Record<string, unknown> = { ...f.throw, ...f.air, ...f.ground };
     const fields = [
       cleanName(f.name),
       f.discId,
-      style,
+      style + cover,
       ...NUMBERS.map((n) => short(values[n.key] as number)),
     ];
     parts.push(`f=${fields.map((x) => encodeURIComponent(x).replace(/~/g, "%7E")).join("~")}`);
@@ -81,14 +96,12 @@ export function decode(hash: string): Decoded | null {
       problems.push(`Throw ${i + 1} in the link is damaged and was left out.`);
       return;
     }
-    if (p.length === 3 + NUMBERS.length - LATER.length)
-      p.push(...LATER.map((f) => short(DEFAULT_THROW[f.key])));
-    if (p.length !== 3 + NUMBERS.length) {
+    if (!LENGTHS.includes(p.length - 3)) {
       problems.push(`Throw ${i + 1} in the link is incomplete and was left out.`);
       return;
     }
     const values: Record<string, number> = {};
-    NUMBERS.forEach((n, k) => {
+    NUMBERS.slice(0, p.length - 3).forEach((n, k) => {
       const text = p[3 + k]!;
       values[n.key] = text.trim() === "" ? Number.NaN : Number(text);
     });
@@ -102,6 +115,7 @@ export function decode(hash: string): Decoded | null {
           hand: p[2]![1] === "L" ? "left" : "right",
         },
         air: values,
+        ground: { ...values, cover: COVERS.find(([, letter]) => letter === p[2]![2])?.[0] },
       },
       i,
       problems,
@@ -119,6 +133,7 @@ export function sanitise(input: unknown, index: number, problems: string[]): Sha
     discId?: unknown;
     throw?: Record<string, unknown>;
     air?: Record<string, unknown>;
+    ground?: Record<string, unknown>;
   };
   const label = `Throw ${index + 1}`;
   const read = (
@@ -146,12 +161,18 @@ export function sanitise(input: unknown, index: number, problems: string[]): Sha
       t[field.key] = read(f.throw, field, DEFAULT_THROW[field.key]);
   const air: AirInput = { ...DEFAULT_AIR };
   for (const field of AIR_FIELDS) air[field.key] = read(f.air, field, DEFAULT_AIR[field.key]);
+  // throws from before there was a choice of ground say nothing about it
+  const ground: GroundInput = { ...DEFAULT_GROUND };
+  ground.cover = COVERS.find(([c]) => c === f.ground?.cover)?.[0] ?? DEFAULT_GROUND.cover;
+  for (const field of GROUND_FIELDS)
+    if (f.ground?.[field.key] !== undefined)
+      ground[field.key] = read(f.ground, field, DEFAULT_GROUND[field.key]);
   let discId = typeof f.discId === "string" ? f.discId : DEFAULT_DISC_ID;
   if (!Object.hasOwn(DISCS, discId)) {
     problems.push(`${label}: that disc is not known here, so the Destroyer is used.`);
     discId = DEFAULT_DISC_ID;
   }
-  return { name: cleanName(typeof f.name === "string" ? f.name : "") || label, discId, throw: t, air };
+  return { name: cleanName(typeof f.name === "string" ? f.name : "") || label, discId, throw: t, air, ground };
 }
 
 export function cleanName(name: string): string {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DISCS } from "../../src/data/discs";
-import { simulate, type ThrowInput } from "../../src/physics";
+import { LEVEL, simulate, type ThrowInput } from "../../src/physics";
 import {
   extentOf,
   makeLine,
@@ -127,6 +127,21 @@ describe("scales", () => {
   });
 });
 
+describe("a slope in the side view", () => {
+  const pad = { x0: 16, x1: 34, top: 34 };
+  it("fits throws that land far below or above the tee", () => {
+    for (const g of [{ teeM: 25 }, { uphillPct: -15 }, { uphillPct: 10 }]) {
+      const f = simulate({ ...DEFAULT_THROW, launchDeg: 8 }, DISCS.destroyer!, DEFAULT_AIR, { ground: { ...LEVEL, ...g } });
+      const s = sideScale(extentOf([f]), box, pad);
+      for (const p of f.samples) {
+        const [, y] = toPx(s, p.x, p.z);
+        expect(y).toBeGreaterThanOrEqual(box.top);
+        expect(y).toBeLessThanOrEqual(box.bottom + 1e-6);
+      }
+    }
+  });
+});
+
 describe("same scale", () => {
   const pad = { x0: 16, x1: 34, y: 26 };
   const length = (speedKmh: number) => {
@@ -135,11 +150,11 @@ describe("same scale", () => {
     return toPx(s, f.samples[f.landIndex]!.x, 0)[0] - toPx(s, 0, 0)[0];
   };
   it("draws a longer throw longer, inside one step", () => {
-    const [slow, fast] = [95, 105].map((v) => {
+    const [slow, fast] = [104, 112].map((v) => {
       const f = fly({ speedMs: v / 3.6 });
       return f.samples[f.landIndex]!.x;
     });
-    expect(length(105) / length(95)).toBeCloseTo(fast! / slow!, 6);
+    expect(length(112) / length(104)).toBeCloseTo(fast! / slow!, 6);
   });
   it("does not move when only the side, the height or a few metres change", () => {
     const tall = { ...box, bottom: 330 };

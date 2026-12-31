@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { DISCS } from "../../src/data/discs";
 import { simulate } from "../../src/physics";
 import { decode, encode, type Shared } from "../../src/state/codec";
-import { AIR_FIELDS, DEFAULT_AIR, DEFAULT_THROW, THROW_FIELDS, wobbleReading } from "../../src/state/fields";
+import {
+  AIR_FIELDS,
+  COVERS,
+  DEFAULT_AIR,
+  DEFAULT_GROUND,
+  DEFAULT_THROW,
+  PLACES,
+  placeOf,
+  THROW_FIELDS,
+  wobbleReading,
+} from "../../src/state/fields";
 import { sampleAt } from "../../src/state/sampling";
 import { quantity, show, showSide } from "../../src/state/units";
 
@@ -18,6 +28,7 @@ const flight = (name: string) => ({
     wobbleDeg: 4,
   },
   air: { ...DEFAULT_AIR, windMs: 3.2, windFromDeg: 135 },
+  ground: { cover: "snow" as const, uphillPct: -7.5, sidePct: 12, teeM: 3 },
 });
 
 describe("share link", () => {
@@ -31,8 +42,9 @@ describe("share link", () => {
     expect(back.problems).toEqual([]);
     expect(back.units).toBe("imperial");
     expect(back.flights).toEqual(shared.flights);
-    const a = simulate(shared.flights[0]!.throw, DISCS.destroyer!, shared.flights[0]!.air);
-    const b = simulate(back.flights[0]!.throw, DISCS.destroyer!, back.flights[0]!.air);
+    const [f, g] = [shared.flights[0]!, back.flights[0]!];
+    const a = simulate(f.throw, DISCS.destroyer!, f.air, { ground: f.ground });
+    const b = simulate(g.throw, DISCS.destroyer!, g.air, { ground: g.ground });
     expect(b).toEqual(a);
   });
 
@@ -49,6 +61,22 @@ describe("share link", () => {
     const d = decode(text)!;
     expect(d.flights[0]!.throw.speedMs).toBe(42);
     expect(d.problems.join(" ")).toMatch(/speed was out of range/);
+  });
+
+  it("keeps every place and every kind of ground", () => {
+    for (const [cover] of COVERS) {
+      const f = { ...flight("x"), ground: { ...DEFAULT_GROUND, cover } };
+      expect(decode(encode({ units: "metric", flights: [f] }))!.flights[0]!.ground.cover).toBe(cover);
+    }
+    for (const p of PLACES) expect(placeOf(p.air, p.ground)?.name).toBe(p.name);
+    expect(new Set(PLACES.map((p) => p.name)).size).toBe(PLACES.length);
+  });
+
+  it("still reads links from before the slopes: level grass, and nothing to complain about", () => {
+    const d = decode("v=1&u=m&f=Old~destroyer~BR~26.8224~1100~9~0~4~2~1~3~90~100~20~5")!;
+    expect(d.problems).toEqual([]);
+    expect(d.flights[0]!.throw.aimDeg).toBe(5);
+    expect(d.flights[0]!.ground).toEqual(DEFAULT_GROUND);
   });
 
   it("still reads links from before the aim: straight ahead, and nothing to complain about", () => {

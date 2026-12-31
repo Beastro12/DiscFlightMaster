@@ -1,13 +1,13 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { Flight } from "../physics";
+import { type Flight, LEVEL, type Terrain, terrain } from "../physics";
 import type { CameraMode, Run } from "../state/store";
 import { closeFilm, type Film, flightFilm, type Shot } from "./film";
 import type { Sight } from "./trees";
 
 const DEG = Math.PI / 180;
 /** Tee view and overview: high behind the tee, for the whole flight in one picture */
-export const EYE = new Vector3(-24, 0, 7.5);
+const EYE = new Vector3(-24, 0, 7.5);
 /** seconds for a camera move to cover about two thirds of the way */
 const EASE_S = 0.28;
 /** the same for stepping back to the overview after the disc has come to rest */
@@ -66,6 +66,9 @@ export class CameraRig {
   private open = 1;
   private openHigh = 1;
   private started = false;
+  private land: Terrain = terrain(LEVEL);
+  /** higher behind a raised tee, to look over its edge */
+  readonly eye = EYE.clone();
   private frame = { azimuth: 0, elevation: 0, fov: 40 };
 
   constructor(
@@ -109,6 +112,13 @@ export class CameraRig {
     if (this.mode === "flight")
       return this.phase === "plan" || (this.phase === "rest" && this.rested >= LOOK_S);
     return this.mode === "tee";
+  }
+
+  /** The ground to fly over. The films of the flights depend on it. */
+  setLand(land: Terrain): void {
+    this.land = land;
+    this.eye.z = EYE.z + 0.2 * land.below(1000);
+    this.films = {};
   }
 
   /** What the moving cameras look at during the active flight, so that no tree stands in between. */
@@ -167,15 +177,15 @@ export class CameraRig {
     this.films = {};
     let left = 0;
     let right = 0;
-    let low = Math.atan2(-EYE.z, -EYE.x);
+    let low = Math.atan2(-this.eye.z, -this.eye.x);
     let high = low;
     for (const flight of flights) {
       const step = Math.max(1, Math.floor(flight.samples.length / 150));
       for (let i = 0; i < flight.samples.length; i += step) {
         const s = flight.samples[i]!;
-        const ahead = Math.max(3, s.x - EYE.x);
+        const ahead = Math.max(3, s.x - this.eye.x);
         const az = Math.atan2(s.y, ahead);
-        const el = Math.atan2(s.z - EYE.z, Math.hypot(ahead, s.y));
+        const el = Math.atan2(s.z - this.eye.z, Math.hypot(ahead, s.y));
         left = Math.max(left, az);
         right = Math.min(right, az);
         low = Math.min(low, el);
@@ -241,7 +251,10 @@ export class CameraRig {
       now.target.add(offset.target);
       now.fov += offset.fov;
     }
-    now.position.z = Math.max(MIN_HEIGHT, now.position.z);
+    now.position.z = Math.max(
+      this.land.height(now.position.x, now.position.y) + MIN_HEIGHT,
+      now.position.z,
+    );
 
     this.camera.position.copy(now.position);
     this.camera.fov = now.fov;
@@ -257,7 +270,7 @@ export class CameraRig {
 
   private overview(): void {
     const { azimuth, elevation, fov } = this.frame;
-    this.want.position.copy(EYE);
+    this.want.position.copy(this.eye);
     this.want.target
       .set(
         Math.cos(elevation) * Math.cos(azimuth),
@@ -265,14 +278,14 @@ export class CameraRig {
         Math.sin(elevation),
       )
       .multiplyScalar(60)
-      .add(EYE);
+      .add(this.eye);
     this.want.fov = fov;
   }
 
   private film(mode: "flight" | "close", active: Flight): Film {
     if (this.films.of !== active) this.films = { of: active };
     const aspect = this.camera.aspect * this.open;
-    this.films[mode] ??= mode === "flight" ? flightFilm(active, aspect) : closeFilm(active, aspect);
+    this.films[mode] ??= mode === "flight" ? flightFilm(active, aspect, this.land) : closeFilm(active, aspect, this.land);
     return this.films[mode];
   }
 
@@ -283,8 +296,10 @@ export class CameraRig {
     const size = Math.max(20, Math.hypot(end.x, end.y));
     const d = (size * 0.9) / Math.min(1, this.camera.aspect / 1.7);
     const side = samples[landIndex]!.y > 0 ? -1 : 1;
-    this.orbit.target.set(end.x / 2, end.y / 2, middle.z / 2);
-    this.orbitCamera.position.set(end.x / 2 - d * 0.55, end.y / 2 + side * d * 0.75, d * 0.34);
+    const [x, y] = [end.x / 2, end.y / 2];
+    const ground = this.land.height(x, y);
+    this.orbit.target.set(x, y, (ground + middle.z) / 2);
+    this.orbitCamera.position.set(x - d * 0.55, y + side * d * 0.75, ground + d * 0.34);
     this.orbitCamera.fov = 42;
     this.orbit.update();
   }

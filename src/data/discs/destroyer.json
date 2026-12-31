@@ -3,7 +3,7 @@
   "name": "Destroyer (estimated)",
   "kind": "estimated",
   "type": "distance",
-  "note": "No published Destroyer aerodynamics were found. This is the Wraith with more lift, fitted to three measured Wraith throws, and a more stable moment curve.",
+  "note": "Lift, drag and turn calculated for a Wraith, a disc of almost the same shape, then set on flights of this disc.",
   "flightNumbers": [12, 5, -1, 3],
   "massKg": 0.175,
   "diameterM": 0.211,
@@ -15,11 +15,6 @@
     "transverse": 0.003755
   },
   "aero": "wraith-cfd",
-  "adjust": {
-    "cmShift": 0.015,
-    "cdScale": 1,
-    "clScale": 1.13
-  },
   "pitchDamping": -0.21,
   "spinDecay": -1.9e-05,
   "spinRoll": 0,
@@ -63,11 +58,6 @@
       "tag": "VER",
       "on": ["Wraith"],
       "text": "shotshaper, github.com/kegiljarhus/shotshaper, commit c99e7a5, shotshaper/discs/dd2.yaml (GPL-3.0). Published with Giljarhus, Gooding, Njærheim 2022, Sports Engineering 25:26, doi 10.1007/s12283-022-00390-5 (CC BY 4.0). Calculated for a disc that does not spin. What spin changes on a golf driver is not known"
-    },
-    "adjust": {
-      "tag": "INF",
-      "on": ["Wraith", "Flick"],
-      "text": "Lift fitted to three measured Wraith throws: 1.13 +- 0.07 (scripts/tune_wraith.ts); drag came out unchanged. Moment shift: as stable as the most stable driver in the wind tunnel (Flick) allows, chosen on player reviews, not on Destroyer measurements. See docs/PHYSICS.md"
     },
     "pitchDamping": {
       "tag": "INF",

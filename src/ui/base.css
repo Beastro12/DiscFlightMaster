@@ -438,6 +438,27 @@ input[type="range"] {
   color: var(--muted);
   font-weight: 400;
 }
+.pick-disc + .pick-disc {
+  padding-top: 0;
+}
+.place-icon {
+  border-radius: 6px;
+}
+.pick-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pick-cover .hint {
+  font-weight: 400;
+}
+.along {
+  justify-self: start;
+}
+.pick-cover select,
 .pick-disc select {
   min-width: 0;
   height: 44px;
@@ -721,6 +742,10 @@ input[type="range"] {
   font-size: 14px;
   line-height: 1.3;
 }
+.card .where {
+  display: none;
+  margin: 0;
+}
 .card .versus {
   display: none;
   margin: 0;
@@ -826,6 +851,17 @@ input[type="range"] {
     flex: none;
     color: #cfe0d8;
   }
+  .card .where {
+    display: block;
+    flex: 0 1 auto;
+    overflow: hidden;
+    color: #cfe0d8;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .card .where:empty {
+    display: none;
+  }
   .card .badge {
     font-size: 12px;
     box-shadow: none;
@@ -834,6 +870,9 @@ input[type="range"] {
   .card .held small,
   .card dl small,
   .card [data-name="Height"],
+  .card [data-name="Slope"],
+  .card [data-name="Falls"],
+  .card [data-name="Tee"],
   .card [data-name="Wind from"] {
     display: none;
   }
@@ -855,6 +894,11 @@ input[type="range"] {
   }
   .card dl + dl dd {
     color: var(--disc);
+  }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .card .versus .seconds {
+    display: none;
   }
 }
 @media (min-width: 1241px) and (min-height: 501px) and (max-height: 760px) {

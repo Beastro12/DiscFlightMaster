@@ -1,11 +1,20 @@
-import { CircleGeometry, Color, type Group, Mesh, type MeshBasicMaterial, Quaternion, Vector3 } from "three";
+import {
+  CircleGeometry,
+  Color,
+  type Group,
+  Matrix4,
+  Mesh,
+  type MeshBasicMaterial,
+  Quaternion,
+  Vector3,
+} from "three";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { DISCS, flightNumbers } from "../data/discs";
-import type { Flight } from "../physics";
+import type { Flight, Terrain } from "../physics";
 import { sampleAt } from "../state/sampling";
-import type { Run } from "../state/store";
+import { type Run, sameLand } from "../state/store";
 import { type DiscGeometry, type DiscModel, discModel } from "./disc";
 import { ORDER } from "./environment";
 import { SUN } from "./light";
@@ -28,7 +37,6 @@ export interface DrawSize {
 }
 
 const Z = new Vector3(0, 0, 1);
-const ONTO_GRASS = shadowMatrix(LIFT);
 
 const lineMaterial = (color: string | Color, linewidth: number): LineMaterial => {
   const m = new LineMaterial({ linewidth, fog: false, transparent: true, depthWrite: false });
@@ -38,7 +46,7 @@ const lineMaterial = (color: string | Color, linewidth: number): LineMaterial =>
 };
 
 /** Points along a flight, about `step` seconds apart, always with the landing and the end. */
-function pathOf(flight: Flight, step: number, until = flight.samples.length - 1) {
+function pathOf(flight: Flight, land: Terrain, step: number, until = flight.samples.length - 1) {
   const times: number[] = [];
   const points: number[] = [];
   let next = 0;
@@ -46,18 +54,18 @@ function pathOf(flight: Flight, step: number, until = flight.samples.length - 1)
     if (i > until || (s.t < next && i !== flight.landIndex && i !== until)) return;
     next = s.t + step;
     times.push(s.t);
-    points.push(s.x, s.y, Math.max(LIFT, s.z));
+    points.push(s.x, s.y, Math.max(land.height(s.x, s.y) + LIFT, s.z));
   });
   return { times, points };
 }
 
-function ghostLine(flight: Flight, color: string): LineSegments2 {
+function ghostLine(flight: Flight, land: Terrain, color: string): LineSegments2 {
   const material = lineMaterial(color, 1.4);
   material.opacity = 0.6;
   material.dashed = true;
   material.dashSize = 1.6;
   material.gapSize = 1.6;
-  const { points } = pathOf(flight, 0.05, flight.landIndex);
+  const { points } = pathOf(flight, land, 0.05, flight.landIndex);
   const line = new LineSegments2(new LineGeometry().setPositions(points), material);
   line.computeLineDistances();
   line.renderOrder = ORDER.paths - 1;
@@ -90,6 +98,7 @@ export class RunVisual {
   private readonly normal = new Vector3();
   private readonly turn = new Quaternion();
   private readonly size = new Vector3();
+  private readonly flat = new Matrix4();
 
   constructor(
     readonly run: Run,
@@ -97,14 +106,15 @@ export class RunVisual {
     private readonly shape: DiscGeometry,
     blobMaterial: MeshBasicMaterial,
     holes: readonly Vector3[],
+    private readonly land: Terrain,
   ) {
     const { samples, landIndex } = run.flight;
     const { bright: color, ink } = run.style;
     this.end = samples[samples.length - 1]!.t;
-    const path = pathOf(run.flight, PATH_STEP);
+    const path = pathOf(run.flight, land, PATH_STEP);
     this.points = path.points;
-    const land = samples[landIndex]!;
-    this.landing.set(land.x, land.y, 0);
+    const touch = samples[landIndex]!;
+    this.landing.set(touch.x, touch.y, land.height(touch.x, touch.y));
 
     this.trail = new Trail(path.times, this.points, color, holes);
 
@@ -118,7 +128,9 @@ export class RunVisual {
     const plastic = `#${new Color(color).lerp(new Color(run.style.color), 0.55).getHexString()}`;
     this.disc = discModel(shape, plastic, ink, flightNumbers(DISCS[run.entry.discId]!));
     this.badge = landingBadge(number, color, ORDER.badges);
-    this.ghost = run.start && ghostLine(run.start, color);
+    // a flight over another slope would hang in the air here. The side view shows it over its own ground
+    const { ground, start } = run.entry;
+    this.ghost = run.start && sameLand(ground, start.ground) ? ghostLine(run.start, land, color) : null;
     if (this.ghost) root.add(this.ghost);
     root.add(this.trail.mesh, this.blob, this.disc.group, this.badge.sprite);
   }
@@ -139,7 +151,7 @@ export class RunVisual {
   /**
    * `exposure` is the flight time one picture covers, 0 for a still. `whole` shows the full path at any time.
    * `chasing` is true while the camera flies after the disc: then the path it started as would only be in the way.
-   * `sizeAt` gives the drawing scale at a point.
+   * `sharp` is the number of dots of the picture per css pixel. `sizeAt` gives the drawing scale at a point.
    */
   update(
     time: number,
@@ -148,6 +160,7 @@ export class RunVisual {
     pixelAtOne: number,
     clear: number,
     chasing: boolean,
+    sharp: number,
     sizeAt: (at: Vector3) => DrawSize,
   ): void {
     const { samples, landIndex } = this.run.flight;
@@ -163,7 +176,7 @@ export class RunVisual {
     const tilt = Math.sqrt(Math.max(0, 1 - n.z * n.z));
     const reach = (k * (wide * tilt + high * Math.abs(n.z))) / 2;
     const { group, shell } = this.disc;
-    const height = Math.max(s.z, reach);
+    const height = Math.max(s.z, this.land.height(s.x, s.y) + reach);
     group.position.set(s.x, s.y, height);
     group.scale.setScalar(k);
     group.quaternion.setFromUnitVectors(Z, n).multiply(this.turn.setFromAxisAngle(Z, s.phase));
@@ -180,14 +193,26 @@ export class RunVisual {
     // The shadow lies where the sun throws it, with the true shape of the tilted disc. The sun is half a degree wide,
     // so the edge gets softer and the middle paler with height.
     const r = (k * wide) / 2;
-    const soft = (height / SUN.z) * 0.0046;
+    const { land } = this;
+    // where the light through the disc meets the ground: twice is enough, slopes bend slowly
+    let [px, py, long] = [s.x, s.y, 0];
+    for (let i = 0; i < 2; i++) {
+      long = Math.max(0, height - land.height(px, py)) / SUN.z;
+      [px, py] = [s.x - SUN.x * long, s.y - SUN.y * long];
+    }
+    const lean = land.slope(px, py);
+    const ground = land.height(px, py) - lean[0] * px - lean[1] * py + LIFT;
+    const soft = long * 0.0046;
     this.blob.matrix
       .compose(group.position, group.quaternion, this.size.setScalar((r + soft) * 1.06))
-      .premultiply(ONTO_GRASS);
+      .premultiply(shadowMatrix(ground, lean, this.flat));
     this.blob.material.opacity = 0.78 * Math.min(1, (r / (r + soft)) ** 1.5);
 
-    if (whole) this.trail.update(this.end + 99, pixelAtOne, 1, clear);
-    else this.trail.update(time, pixelAtOne, Math.min(1, Math.max(0, 1 - (this.end - time) / 0.5)), clear);
+    if (whole) this.trail.update(this.end + 99, pixelAtOne, 1, clear, sharp);
+    else {
+      const finished = Math.min(1, Math.max(0, 1 - (this.end - time) / 0.5));
+      this.trail.update(time, pixelAtOne, finished, clear, sharp);
+    }
   }
 
   dispose(): void {

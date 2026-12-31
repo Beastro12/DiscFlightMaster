@@ -18,6 +18,7 @@ attribute float at;
 uniform float now;
 uniform float width;
 uniform float pixel;
+uniform float thin;
 uniform float finished;
 varying float vSide;
 varying float vAge;
@@ -30,7 +31,7 @@ void main() {
   vec3 across = cross(along, p.xyz);
   float len = length(across);
   float depth = max(-p.z, 0.0);
-  float w = clamp(0.1 / (pixel * max(depth, 0.1)), 1.3, width) * smoothstep(0.05, 0.25, age);
+  float w = max(thin, clamp(0.1 / (pixel * max(depth, 0.1)), 1.3, width)) * smoothstep(0.05, 0.25, age);
   if (len > 1e-6) p.xyz += across / len * side * 0.5 * max(w, 0.0) * pixel * depth;
   vSide = side;
   vAge = age;
@@ -106,6 +107,7 @@ export class Trail {
           now: { value: 0 },
           width: { value: 2.4 },
           pixel: { value: 0.001 },
+          thin: { value: 1.3 },
           strength: { value: 1 },
           finished: { value: 0 },
           clear: { value: 2.6 },
@@ -127,9 +129,11 @@ export class Trail {
 
   /**
    * `pixel` is the size of one css pixel at one metre from the camera, `finished` goes from 0 to 1 at rest. Nothing is
-   * drawn nearer to the camera than `clear` metres.
+   * drawn nearer to the camera than `clear` metres. `sharp` is the number of dots of the picture per css pixel: a line
+   * narrower than two and a half dots falls apart into dashes where it is steep.
    */
-  update(time: number, pixel: number, finished: number, clear: number): void {
+  update(time: number, pixel: number, finished: number, clear: number, sharp: number): void {
+    this.mesh.material.uniforms.thin!.value = Math.max(1.3, 2.6 / sharp);
     this.mesh.material.uniforms.clear!.value = clear;
     this.mesh.material.uniforms.finished!.value = finished;
     this.mesh.material.uniforms.now!.value = time;

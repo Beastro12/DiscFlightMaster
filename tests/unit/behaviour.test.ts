@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { destroyer, wraith } from "../../src/data/discs";
+import { destroyer } from "../../src/data/discs";
 import { collide } from "../../src/physics/ground";
-import { CALM, FT, fly, MPH, REF } from "./helpers";
+import { STARTER_THROW } from "../../src/state/fields";
+import { CALM, fly, MPH, REF } from "./helpers";
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -57,10 +58,11 @@ describe("aim", () => {
 });
 
 describe("trends", () => {
-  const right = (rpm: number) => fly(destroyer, { spinRpm: rpm, noseDeg: -3 }).summary.maxRightM;
+  // far too little spin turns the disc into the ground early, so the way it has gone right says less than the landing
+  const end = (rpm: number) => fly(destroyer, { spinRpm: rpm }).summary.landingY;
   it("more spin gives less turn", () => {
-    expect(right(1500)).toBeLessThan(right(1100));
-    expect(right(1100)).toBeLessThan(right(800));
+    expect(end(1500)).toBeGreaterThan(end(1100));
+    expect(end(1100)).toBeGreaterThan(end(800));
   });
 
   it("more nose-up gives more drag, a higher and shorter flight", () => {
@@ -118,21 +120,31 @@ describe("trends", () => {
   });
 });
 
-describe("Destroyer behaviour (estimate, not a measurement)", () => {
-  it("60 mph gives a normal distance, height and flight time", () => {
-    const s = fly(destroyer).summary;
-    expect(s.carryM / FT).toBeGreaterThan(340);
-    expect(s.carryM / FT).toBeLessThan(360);
-    expect(s.apexM / FT).toBeGreaterThan(15);
-    expect(s.apexM / FT).toBeLessThan(35);
-    expect(s.airTimeS).toBeGreaterThan(6);
-    expect(s.airTimeS).toBeLessThan(8);
+// Filmed flights of this disc and the owner's own throws, see docs/DISCS.md. Not the distances out of review texts.
+describe("Destroyer behaviour", () => {
+  const flat = (mph: number) =>
+    fly(destroyer, { speedMs: mph * MPH, spinRpm: 20 * mph, launchDeg: 10, heightM: 1.5 }).summary;
+
+  it("fades up to 50 mph, ends near the line at 60, turns over at 70, thrown flat", () => {
+    expect(flat(40).landingY).toBeGreaterThan(3);
+    expect(flat(50).landingY).toBeGreaterThan(3);
+    expect(Math.abs(flat(60).landingY)).toBeLessThan(12);
+    expect(flat(60).maxRightM).toBeGreaterThan(1);
+    expect(flat(70).landingY).toBeLessThan(-30);
   });
 
-  it("turns right first, then fades left", () => {
-    const s = fly(destroyer).summary;
-    expect(s.maxRightM).toBeGreaterThan(1);
-    expect(s.landingY).toBeGreaterThan(1);
+  it("60 mph gives a normal distance, height and flight time", () => {
+    const s = flat(60);
+    expect(Math.abs(s.carryM - 117)).toBeLessThan(6);
+    expect(s.apexM).toBeLessThan(14);
+    expect(s.airTimeS).toBeGreaterThan(6);
+    expect(s.airTimeS).toBeLessThan(9);
+  });
+
+  it("comes back left with the hyzer an experienced player throws", () => {
+    const s = fly(destroyer, STARTER_THROW).summary;
+    expect(s.landingY).toBeGreaterThan(8);
+    expect(s.landingY).toBeLessThan(30);
   });
 
   it("where a wobble starts in its cone hardly matters", () => {
@@ -140,15 +152,6 @@ describe("Destroyer behaviour (estimate, not a measurement)", () => {
       (wobbleStartDeg) => fly(destroyer, { wobbleDeg: 5 }, CALM, { wobbleStartDeg }).summary.landingY,
     );
     expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(2);
-  });
-
-  it("holds up to 65 mph, thrown flat", () => {
-    for (const mph of [45, 50, 55, 60, 65])
-      expect(fly(destroyer, { speedMs: mph * MPH }).summary.landingY).toBeGreaterThan(3);
-  });
-
-  it("is more stable than the plain Wraith data", () => {
-    expect(fly(destroyer).summary.landingY).toBeGreaterThan(fly(wraith).summary.landingY);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { AirInput, ThrowInput } from "../physics";
+import { type AirInput, type Cover, type GroundInput, LEVEL, type ThrowInput } from "../physics";
 import type { Kind } from "./units";
 
 /** Every number a user can set. SI units. `min` and `max` are what is allowed: controls, links and storage use them. */
@@ -161,12 +161,53 @@ export const AIR_FIELDS = [
   },
 ] as const satisfies readonly Field[];
 
+/**
+ * Slopes: 10 % is already steep for a hole (PDGA course design), ski hills reach 25 to 30 %. A raised tee: about
+ * three times a house at most.
+ */
+export const GROUND_FIELDS = [
+  {
+    key: "uphillPct",
+    label: "Slope ahead",
+    hint: "Level. Uphill is positive, downhill negative",
+    kind: "slope",
+    min: -40,
+    max: 40,
+    slide: [-25, 25],
+    step: 1,
+    digits: 0,
+  },
+  {
+    key: "sidePct",
+    label: "Slope to the side",
+    hint: "Level. Falling to the right is positive",
+    kind: "slope",
+    min: -40,
+    max: 40,
+    slide: [-25, 25],
+    step: 1,
+    digits: 0,
+  },
+  {
+    key: "teeM",
+    label: "Raised tee",
+    hint: "Height of the tee above the field",
+    kind: "height",
+    min: 0,
+    max: 60,
+    slide: [0, 30],
+    step: 1,
+    digits: 0,
+  },
+] as const satisfies readonly Field[];
+
+export type GroundKey = (typeof GROUND_FIELDS)[number]["key"];
 export type ThrowKey = (typeof THROW_FIELDS)[number]["key"];
 export type AirKey = (typeof AIR_FIELDS)[number]["key"];
 
 /** The field with this key, whichever list it is in. */
-export const fieldOf = (key: ThrowKey | AirKey): Field =>
-  [...THROW_FIELDS, ...AIR_FIELDS].find((f) => f.key === key)!;
+export const fieldOf = (key: ThrowKey | AirKey | GroundKey): Field =>
+  [...THROW_FIELDS, ...AIR_FIELDS, ...GROUND_FIELDS].find((f) => f.key === key)!;
 
 export const clampTo = (f: Field, v: number): number => Math.min(f.max, Math.max(f.min, v));
 
@@ -197,6 +238,59 @@ export const STARTER_THROW: ThrowInput = {
 export const TYPICAL_SPIN = { backhand: 1270, forehand: 750 } as const;
 
 export const DEFAULT_AIR: AirInput = { windMs: 0, windFromDeg: 0, elevationM: 0, temperatureC: 15 };
+export const DEFAULT_GROUND = LEVEL;
+
+/** What the disc lands on. The letter stands in share links, so it never changes. */
+export const COVERS: readonly (readonly [cover: Cover, letter: string, name: string, hint: string])[] = [
+  ["grass", "g", "Short grass", "Skips and rolls a little"],
+  ["long", "l", "Long grass", "Stops soon"],
+  ["hard", "h", "Hard, dry ground", "Skips and rolls far"],
+  ["snow", "s", "Loose snow", "Stops where it lands"],
+  ["ice", "i", "Ice, trodden snow", "Slides a long way"],
+];
+export const coverName = (cover: Cover): string => COVERS.find(([c]) => c === cover)![2];
+
+/** Everything around a throw at once: a start to change things from. */
+export interface Place {
+  name: string;
+  air: AirInput;
+  ground: GroundInput;
+}
+const place = (name: string, ground: Partial<GroundInput>, air: Partial<AirInput> = {}): Place => ({
+  name,
+  air: { ...DEFAULT_AIR, ...air },
+  ground: { ...LEVEL, ...ground },
+});
+export const PLACES: readonly Place[] = [
+  place("Open field, calm", {}),
+  place("Field, headwind", {}, { windMs: 18 * KMH }),
+  place("Field, tailwind", {}, { windMs: 18 * KMH, windFromDeg: 180 }),
+  place("Uphill", { uphillPct: 8 }),
+  place("Downhill", { uphillPct: -8 }),
+  place("Raised tee", { teeM: 15 }),
+  place("Along a hillside", { sidePct: 12, cover: "long" }),
+  place("High mountains", { uphillPct: -8, cover: "hard" }, { elevationM: 2500, temperatureC: 12 }),
+  place("Hot, dry summer", { cover: "hard" }, { temperatureC: 35 }),
+  place("Winter, loose snow", { cover: "snow" }, { temperatureC: -8 }),
+  place("Winter, trodden snow", { cover: "ice" }, { temperatureC: -8 }),
+];
+const like = <T extends object>(a: T, b: T) => (Object.keys(a) as (keyof T)[]).every((k) => a[k] === b[k]);
+/** The place with exactly this air and ground, if there is one. */
+export const placeOf = (air: AirInput, ground: GroundInput): Place | undefined =>
+  PLACES.find((p) => like(p.air, air) && like(p.ground, ground));
+
+/** A slope as an angle, degrees. */
+export const slopeDeg = (pct: number): number => (Math.atan(pct / 100) * 180) / Math.PI;
+
+export function uphillReading(pct: number): string | undefined {
+  if (pct === 0) return undefined;
+  const size = Math.abs(pct);
+  const word = size < 4 ? "Gentle" : size <= 10 ? "Clear" : size <= 18 ? "Steep" : "Like a ski hill";
+  return `${word}, ${slopeDeg(size).toFixed(1)}° ${pct > 0 ? "up" : "down"}`;
+}
+export function sideReading(pct: number): string | undefined {
+  return pct === 0 ? undefined : `Falls to the ${pct > 0 ? "right" : "left"}, ${slopeDeg(Math.abs(pct)).toFixed(1)}°`;
+}
 
 /** What a wobble angle means to a player. Scale given by the project owner (P). */
 export function wobbleReading(deg: number): string {

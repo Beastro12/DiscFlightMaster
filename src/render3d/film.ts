@@ -1,5 +1,5 @@
 import { Vector3 } from "three";
-import type { Flight, Sample } from "../physics";
+import { type Flight, LEVEL, type Sample, type Terrain, terrain } from "../physics";
 import { sampleAt } from "../state/sampling";
 
 export interface Shot {
@@ -12,6 +12,9 @@ export interface Shot {
 export type Film = (time: number) => Shot;
 
 const DEG = Math.PI / 180;
+const FLAT = terrain(LEVEL);
+/** the least room between a camera that follows a disc and the ground under it, metres */
+const OVER_GROUND = 1.1;
 const DT = 1 / 120;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -65,12 +68,17 @@ const FAST = 27;
 
 /**
  * How high a camera that follows the disc flies: `clear` metres above it, at every moment. So the disc is seen from
- * above and never stands against the sky. The camera looks ahead by as much as the spring lags behind.
+ * above and never stands against the sky. The camera looks ahead by as much as the spring lags behind. On a slope it
+ * also keeps clear of the ground at `under`, which can lie higher than the disc.
  */
-function above(flight: Flight, from: number, quick: number): (t: number, clear: number) => number {
+function above(
+  flight: Flight,
+  from: number,
+  quick: number,
+): (t: number, clear: number, under: number) => number {
   const height = new Chase(from, quick);
   height.v = Math.max(0, during(flight, 0).vz);
-  return (t, clear) => height.to(during(flight, t + 2 / quick).z + clear);
+  return (t, clear, under) => height.to(Math.max(during(flight, t + 2 / quick).z + clear, under));
 }
 
 /**
@@ -78,17 +86,17 @@ function above(flight: Flight, from: number, quick: number): (t: number, clear: 
  * behind while the disc is fast, catches up while it slows down, stops short of the landing and looks down at the
  * disc. One move, no cuts.
  */
-export function flightFilm(flight: Flight, aspect: number): Film {
+export function flightFilm(flight: Flight, aspect: number, land: Terrain = FLAT): Film {
   const lens = aspect < 1.2 ? 56 : 50;
-  const land = flight.samples[flight.landIndex]!;
+  const touch = flight.samples[flight.landIndex]!;
   // The way over the ground. After the landing only while the disc still goes about the same way: one that rolls in
   // a curl must not drag the camera round.
   const way: { x: number; y: number; at: number; t: number }[] = [];
   const last = flight.samples.length - 1;
   for (let i = 0; i <= last; i = i < last ? Math.min(last, i + 8) : last + 1) {
     const s = flight.samples[i]!;
-    if (s.t > land.t) {
-      const straight = (s.vx * land.vx + s.vy * land.vy) / (Math.hypot(land.vx, land.vy) || 1);
+    if (s.t > touch.t) {
+      const straight = (s.vx * touch.vx + s.vy * touch.vy) / (Math.hypot(touch.vx, touch.vy) || 1);
       if (straight < 0.7 * Math.hypot(s.vx, s.vy)) break;
     }
     const p = way[way.length - 1];
@@ -134,8 +142,8 @@ export function flightFilm(flight: Flight, aspect: number): Film {
     x.to(gx);
     y.to(gy);
     // higher for the landing, to look down on it
-    const falling = clamp(1 - (land.t - t) / 1.6, 0, 1);
-    const up = rise(t, 2 + falling);
+    const falling = clamp(1 - (touch.t - t) / 1.6, 0, 1);
+    const up = rise(t, 2 + falling, land.height(x.x, y.x) + OVER_GROUND);
     const s = during(flight, t + 0.12);
     const [dx, dy] = [s.x - x.x, s.y - y.x];
     const flat = Math.hypot(dx, dy);
@@ -159,13 +167,13 @@ export function flightFilm(flight: Flight, aspect: number): Film {
 }
 
 /** Close: right behind the disc and above it, all the way. Rises and falls with it, so it aims at the disc as it is. */
-export function closeFilm(flight: Flight, aspect: number): Film {
+export function closeFilm(flight: Flight, aspect: number, land: Terrain = FLAT): Film {
   const tall = aspect < 1.2;
   const lens = tall ? 66 : 58;
   // near enough to see the stamp turn, the wobble and the tilt
   const base = tall ? 1.4 : 1.15;
-  const clear = tall ? 0.75 : 0.62;
-  const land = flight.samples[flight.landIndex]!;
+  const clear = tall ? 0.75 : 0.64;
+  const touch = flight.samples[flight.landIndex]!;
   const quick = 7;
   const s0 = during(flight, 0);
   const early = during(flight, 0.35);
@@ -179,10 +187,10 @@ export function closeFilm(flight: Flight, aspect: number): Film {
   return record(endOf(flight), (t) => {
     const ahead = during(flight, t + 1.85 / quick);
     // a disc that rolls in a curl would swing the camera round, so the direction stays as it was at landing
-    const s = during(flight, Math.min(t + 0.3, land.t));
+    const s = during(flight, Math.min(t + 0.3, touch.t));
     const h = heading.to(Math.hypot(s.vx, s.vy) > 1 ? Math.atan2(s.vy, s.vx) : heading.x);
     const [px, py] = [x.to(ahead.x), y.to(ahead.y)];
-    const up = rise(t, clear);
+    const up = rise(t, clear, land.height(px - Math.cos(h) * base, py - Math.sin(h) * base) + 0.3);
     const disc = Math.atan2(during(flight, t).z - up, base);
     const e = el.to(disc + 0.02 * lens * DEG);
     const [c, n] = [Math.cos(h), Math.sin(h)];

@@ -14,8 +14,10 @@ import {
   SRGBColorSpace,
   type Texture,
   Vector3,
-  type Vector4,
+  Vector4,
 } from "three";
+import { type Cover, type GroundInput, terrain } from "../physics";
+import { HEIGHT_GLSL } from "../physics/terrain";
 import fairwayUrl from "./assets/fairway.webp";
 import roughUrl from "./assets/rough.webp";
 import { HAZE_GLSL, makeCanvas, type Pictures, random, SKY_LIGHT, SKY_URL, SUN, SUN_LIGHT } from "./light";
@@ -36,8 +38,24 @@ export const ORDER = {
   discs: 100,
 } as const;
 
+/** The lie of the land and what covers it, for every shader that draws something on it. */
+export class Land {
+  readonly land = { value: new Vector3() };
+  /** share of long grass, dry earth, loose snow and ice */
+  readonly cover = { value: new Vector4() };
+  shape = terrain({ uphillPct: 0, sidePct: 0, teeM: 0 });
+  set({ uphillPct, sidePct, teeM, cover }: GroundInput): void {
+    this.land.value.set(uphillPct / 100, sidePct / 100, teeM);
+    const on = (c: Cover) => Number(cover === c);
+    this.cover.value.set(on("long"), on("hard"), on("snow"), on("ice"));
+    this.shape = terrain({ uphillPct, sidePct, teeM });
+  }
+}
+
 /** What the ground shaders share: where the sun gets through, and how the field differs from place to place. */
 interface Field {
+  land: Land["land"];
+  cover: Land["cover"];
   sky: { value: Texture };
   shade: { value: Texture };
   area: { value: Vector4 };
@@ -60,6 +78,7 @@ export function addEnvironment(
   shade: Texture,
   area: Vector4,
   paint: Vector4,
+  land: Land,
 ): Mesh {
   const photo = (url: string, plain: string) =>
     pictures.load(url, plain, (t) => {
@@ -67,6 +86,8 @@ export function addEnvironment(
       t.wrapT = RepeatWrapping;
     });
   const field: Field = {
+    land: land.land,
+    cover: land.cover,
     sky: { value: sky },
     shade: { value: shade },
     area: { value: area },
@@ -220,21 +241,42 @@ const vec3 = (c: { r: number; g: number; b: number }, k = 1) =>
 
 /** The field at a place in metres: how much sun and sky it gets, and what grows there. */
 const FIELD_GLSL = /* glsl */ `
+${HEIGHT_GLSL}
+uniform vec4 cover;
+/** how squarely the sun meets the slope here, 1 on level ground */
+float sunOn(vec2 p) {
+  if (land == vec3(0.0)) return 1.0;
+  vec2 lean = vec2(landAt(p + vec2(0.3, 0.0)) - landAt(p - vec2(0.3, 0.0)), landAt(p + vec2(0.0, 0.3)) - landAt(p - vec2(0.0, 0.3))) / 0.6;
+  return max(0.0, dot(normalize(vec3(-lean, 1.0)), ${vec3({ r: SUN.x, g: SUN.y, b: SUN.z })}) / ${SUN.z.toFixed(4)});
+}
 uniform sampler2D shade;
 uniform vec4 area;
 uniform sampler2D patches;
-/** light that falls on level ground */
+/** light that falls on the ground */
 vec3 lightAt(vec2 p) {
   vec2 s = texture2D(shade, (p - area.xy) / area.zw).rg;
   vec2 edge = min(p - area.xy, area.xy + area.zw - p);
   s *= smoothstep(0.0, 12.0, min(edge.x, edge.y));
-  return ${vec3(SUN_LIGHT, SUN.z)} * (1.0 - s.r) + ${vec3(SKY_LIGHT)} * (1.0 - s.g);
+  return ${vec3(SUN_LIGHT, SUN.z)} * (1.0 - s.r) * sunOn(p) + ${vec3(SKY_LIGHT)} * (1.0 - s.g);
 }
 /** 0 on the mown fairway, 1 in the rough */
 float roughAt(vec2 p, vec3 far) {
   float wide = 10.5 + 0.1 * max(0.0, p.x) + 4.0 * smoothstep(6.0, -6.0, p.x);
   float edge = abs(p.y) - wide + (far.r - 0.5) * 9.0;
-  return max(smoothstep(-0.6, 1.6, edge), smoothstep(238.0, 244.0, p.x + far.g * 8.0));
+  return max(cover.x, max(smoothstep(-0.6, 1.6, edge), smoothstep(238.0, 244.0, p.x + far.g * 8.0)));
+}
+/** dry earth or snow in place of the grass. Bits of grass come through where there was much of it. */
+vec3 covered(vec3 c, vec2 p, vec3 far, vec3 near, float rough) {
+  if (cover.y + cover.z + cover.w == 0.0) return c;
+  float grain = dot(c, vec3(1.3, 2.4, 1.0));
+  vec3 earth = mix(vec3(0.34, 0.235, 0.14), vec3(0.47, 0.36, 0.235), far.g) * (0.5 + 1.1 * grain) * (0.8 + 0.4 * near.g);
+  c = mix(c, earth, cover.y * smoothstep(1.25, 0.75, rough * 0.75 + near.r * 0.6));
+  float drift = 0.9 + 0.12 * far.g + 0.08 * near.g + 0.05 * grain;
+  c = mix(c, vec3(0.62, 0.66, 0.73) * drift, cover.z * (1.0 - 0.18 * rough * smoothstep(0.55, 0.9, near.r)));
+  // trodden: greyer, with icy places
+  float icy = smoothstep(0.45, 0.62, far.b * 0.6 + near.g * 0.4);
+  c = mix(c, mix(vec3(0.56, 0.6, 0.66), vec3(0.4, 0.5, 0.58), icy) * (0.86 + 0.16 * near.r + 0.08 * grain), cover.w);
+  return c;
 }
 /** colour differences from hand size to room size. They are what the eye uses to see speed. */
 vec3 variety(vec3 c, vec2 p, vec3 far, vec3 near, float rough) {
@@ -248,14 +290,18 @@ vec3 variety(vec3 c, vec2 p, vec3 far, vec3 near, float rough) {
 }`;
 
 const GROUND_VERTEX = /* glsl */ `
-varying vec2 off;
+varying vec3 off;
+uniform float sink;
+${HEIGHT_GLSL}
 void main() {
-  off = position.xy;
-  gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition.xy + position.xy, 0.0, 1.0);
+  vec2 at = cameraPosition.xy + position.xy;
+  float high = landAt(at);
+  off = vec3(position.xy, high - cameraPosition.z);
+  gl_Position = projectionMatrix * viewMatrix * vec4(at, high - sink, 1.0);
 }`;
 const GROUND_FRAGMENT = /* glsl */ `
 /** from the point below the camera, in metres */
-varying vec2 off;
+varying vec3 off;
 uniform sampler2D lawn;
 uniform sampler2D rough;
 uniform vec4 paint;
@@ -279,8 +325,8 @@ float painted(vec2 p) {
   return max(a, middle);
 }
 void main() {
-  vec2 at = cameraPosition.xy + off;
-  vec3 to = vec3(off, -cameraPosition.z);
+  vec2 at = cameraPosition.xy + off.xy;
+  vec3 to = off;
   float d = length(to);
   vec3 far = texture2D(patches, at / 97.0).rgb;
   vec3 near = texture2D(patches, at.yx / 17.3 + 0.37).rgb;
@@ -290,22 +336,27 @@ void main() {
   vec3 a = texture2D(lawn, at / 2.6).rgb * 0.62 + texture2D(lawn, turned).rgb * 0.38;
   vec3 b = texture2D(rough, at / 2.6).rgb * 0.55 + texture2D(rough, turned).rgb * 0.45;
   vec3 c = variety(mix(a * vec3(1.06, 0.87, 1.5), b * vec3(0.84, 0.8, 0.84), r), at, far, near, r) * 0.62;
-  c = mix(c, vec3(0.66, 0.68, 0.62) * (0.8 + 0.6 * a.g), painted(at) * 0.6);
+  c = covered(c, at, far, near, r);
+  // white on grass and earth, blue on snow
+  vec3 spray = mix(vec3(0.66, 0.68, 0.62) * (0.8 + 0.6 * a.g), vec3(0.05, 0.2, 0.5), cover.z + cover.w);
+  c = mix(c, spray, painted(at) * 0.6);
   gl_FragColor = vec4(develop(c * lightAt(at), to / d, d), 1.0);
   #include <colorspace_fragment>
 }`;
 
 /**
- * Flat ground around the point below the camera, in pieces that are small where they are near. A graphics chip rounds
+ * Ground around the point below the camera, in pieces that are small where they are near. A graphics chip rounds
  * places inside a triangle in proportion to its size. On two triangles of 3 km the grass stood still for a few pictures
- * and then jumped 7 cm, which looked as if the ground shook.
+ * and then jumped 7 cm, which looked as if the ground shook. On a slope the pieces also have to bend with the land while
+ * they move with the camera: with pieces of a quarter of their distance the bank of a raised tee jumped up to 6 pixels,
+ * with these it stays under half a pixel.
  */
 export function groundPieces(): BufferGeometry {
-  const around = 32;
+  const around = 160;
   const points = [0, 0, 0];
   const faces: number[] = [];
   let ring = 0;
-  for (let r = 0.5; r <= 2048; r *= 2, ring++) {
+  for (let r = 0.5; r <= 2400; r *= 1.08, ring++) {
     for (let i = 0; i < around; i++) {
       const a = (i / around) * 2 * Math.PI;
       points.push(r * Math.cos(a), r * Math.sin(a), 0);
@@ -322,32 +373,53 @@ export function groundPieces(): BufferGeometry {
 }
 
 function addGround(root: Group, field: Field, paint: Vector4): void {
+  const pieces = groundPieces();
   const ground = new Mesh(
-    groundPieces(),
+    pieces,
     new ShaderMaterial({
       vertexShader: GROUND_VERTEX,
       fragmentShader: GROUND_FRAGMENT,
-      uniforms: { ...field, paint: { value: paint } },
+      uniforms: { ...field, paint: { value: paint }, sink: { value: 0 } },
       depthWrite: false,
     }),
   );
   ground.renderOrder = ORDER.ground;
   // it moves with the camera, so it is always in view
   ground.frustumCulled = false;
-  root.add(ground);
+  // Hills hide what is behind them. The ground itself leaves no depth, or it would cut the lines and shadows lying on
+  // it. A copy that is never seen, a little lower, does it instead.
+  const hill = new Mesh(
+    pieces,
+    new ShaderMaterial({
+      vertexShader: GROUND_VERTEX,
+      fragmentShader: "void main() {}",
+      uniforms: { land: field.land, sink: { value: 0.35 } },
+      colorWrite: false,
+    }),
+  );
+  hill.name = "hill";
+  hill.visible = false;
+  hill.renderOrder = ORDER.ground - 1;
+  hill.frustumCulled = false;
+  root.add(hill, ground);
 }
 
 /** Concrete, 3.6 by 1.7 m, its front edge just ahead of the release point. */
-const PAD = { x: -1.5, long: 3.6, wide: 1.7, high: 0.05 } as const;
+const PAD_WIDE = 1.7;
+const PAD = { x: -1.5, long: 3.6, wide: PAD_WIDE, high: 0.05 } as const;
 const PAD_VERTEX = /* glsl */ `
 varying vec2 at;
 varying vec3 facing;
 varying vec3 world;
+${HEIGHT_GLSL}
 void main() {
   at = position.xy;
   facing = normal;
   world = position;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  // level on a hillside too: built up on the low side, down to the ground all round
+  if (position.z > 0.0) world.z += abs(land.y) * ${(PAD_WIDE / 2).toFixed(2)};
+  else world.z = landAt(at);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
 }`;
 const PAD_FRAGMENT = /* glsl */ `
 varying vec2 at;
@@ -365,6 +437,7 @@ void main() {
   vec3 c = vec3(0.4, 0.385, 0.35) * (0.62 + 0.5 * grain) * (0.72 + 0.45 * stain) * (1.0 - 0.2 * worn);
   // the broom lines across that give the foot a hold
   c *= 0.97 + 0.06 * step(0.5, fract(at.x * 22.0)) * (1.0 - smoothstep(4.0, 14.0, d));
+  c = mix(c, vec3(0.5, 0.53, 0.58), (cover.z + 0.6 * cover.w) * smoothstep(0.35, 0.6, stain + 0.5 * length((at - vec2(-0.6, 0.0)) / vec2(1.6, 0.8)) - 0.35));
   vec3 light = lightAt(at);
   if (facing.z < 0.5) light *= 0.35 + 0.5 * max(0.0, dot(facing, ${vec3({ r: SUN.x, g: SUN.y, b: SUN.z })}));
   gl_FragColor = vec4(develop(c * light, to / d, d), 1.0);
@@ -431,12 +504,17 @@ void main() {
   vec3 near = textureLod(patches, at.yx / 17.3 + 0.37, 0.0).rgb;
   float r = roughAt(at, far);
   float size = spot.z * mix(0.42, 2.0 + 1.6 * far.b, r) * (1.0 - smoothstep(0.55, 0.98, off));
+  // taller where it is never cut, little on dry earth, only the tips of the rough above snow
+  size *= 1.0 + 0.5 * cover.x;
+  size *= 1.0 - cover.y * mix(0.6, 1.0, step(0.3, spot.w));
+  size *= 1.0 - cover.z * mix(1.0, step(0.12, spot.w), r) - cover.w;
   // the tee pad is bare
   if (at.x > -3.4 && at.x < 0.4 && abs(at.y) < 0.95) size = 0.0;
-  vec3 p = vec3(at, 0.0) + position * vec3(min(size, 0.14 + 0.35 * size), min(size, 0.14 + 0.35 * size), size);
+  vec3 p = vec3(at, landAt(at)) + position * vec3(min(size, 0.14 + 0.35 * size), min(size, 0.14 + 0.35 * size), size);
   // the same grass as below it, so that a tuft grows out of the photo
   vec3 c = mix(textureLod(lawn, at / 2.6, 6.0).rgb * vec3(1.06, 0.87, 1.5), textureLod(rough, at / 2.6, 6.0).rgb * vec3(0.84, 0.8, 0.84), r);
-  c = variety(c, at, far, near, r) * 0.62 * lightAt(at);
+  c = variety(c, at, far, near, r) * 0.62;
+  c = mix(c, vec3(0.3, 0.24, 0.13), 0.7 * (cover.y + cover.z)) * lightAt(at);
   low = c * mix(0.9, 0.5, r);
   high = c * mix(vec3(1.15, 1.13, 1.05), vec3(1.9, 1.7, 1.35), spot.w);
   vUv = uv;

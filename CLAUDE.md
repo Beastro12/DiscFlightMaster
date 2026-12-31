@@ -3,7 +3,10 @@
 Disc golf flight simulator. Physics in `src/physics` (pure, no UI imports), data in `src/data`, views in `src/render2d`, `src/render3d`, `src/ui`. Read `docs/CALCULATIONS.md` before touching anything that affects a flight.
 
 ## The goal (P)
-Show realistic and accurate shots, so that a player sees: "I throw like this. If I work on one thing, which one, and what will it do to my shots?" Everything is judged by that.
+1. **First:** a disc golf simulator where you can change the disc, the throw, the surroundings and the terrain, and see what happens if x is applied in y conditions. Get that right.
+2. **Then:** a player sees "I throw like this. If I work on one thing, which one, and what will it do to my shots?"
+
+Shots are realistic and accurate in both. Everything is judged by that.
 - Work already done is no reason to keep something. Ask of each part: would we build it this way today?
 - Stop refining when the next step no longer changes what the player sees or decides.
 
@@ -65,3 +68,5 @@ Show realistic and accurate shots, so that a player sees: "I throw like this. If
 | "A flat Destroyer at 70 mph fades back" used as a check, from review texts. The filmed discs of The Disc Lab turn over there too | Ask who measured a yardstick before calling the model wrong |
 | A limit taken from another disc (Flick), checked at one angle only | A limit has to hold over the whole range that is flown |
 | "Roll from spin is not the cause", written after one of four calculations, at the angle where it is smallest | Wait for the whole range before writing a verdict |
+| A disc that rolled to a stop on its edge stood there for ever. Found by a test over many throws, not by the drive I looked at | Fly a wide mix of throws after every change to the ground |
+| "Thrown for it, a tail wind is longer" written down as a yardstick without a source. The model disagreed, and it was the yardstick that was wrong | A yardstick needs a source as much as a number does |

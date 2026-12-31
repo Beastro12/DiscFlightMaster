@@ -80,7 +80,7 @@
 }
 .verdict dl {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px 32px;
   margin: 0;
 }
@@ -98,6 +98,24 @@
   display: block;
   margin-bottom: 4px;
   font: 700 34px / 1.15 var(--display);
+}
+
+/* in the middle of a sentence, on the dark sign */
+.accuracy .verdict a {
+  display: inline;
+  color: inherit;
+}
+/* a light sheet on the dark sign */
+.verdict .scroll {
+  margin-top: 24px;
+  color: var(--ink);
+}
+.verdict .off {
+  font-variant-numeric: tabular-nums;
+}
+.verdict .off td,
+.verdict .off thead th + th {
+  text-align: right;
 }
 
 /* drawings */

@@ -1,5 +1,6 @@
 import { useMemo } from "preact/hooks";
-import { activeRun, framed, type Run, units, visibleRuns } from "../state/store";
+import { terrain } from "../physics";
+import { activeRun, framed, type Run, sameLand, units, visibleRuns } from "../state/store";
 import { quantity, show, type Units } from "../state/units";
 import {
   type Box,
@@ -38,11 +39,36 @@ const boxOf = (width: number): Box => ({
 /** Room above the highest flight for its label. */
 const SIDE_PAD = { ...MAP_PAD, top: 34 };
 
+/** The ground under a throw, from behind the tee to well past where it stopped: distance and height, metres. */
+function groundUnder({ entry, flight: { samples } }: Run): [number, number][] {
+  const land = terrain(entry.ground);
+  const end = samples[samples.length - 1]!;
+  const out: [number, number][] = [];
+  for (let x = -60; x < 0; x += 4) out.push([x, land.height(x, 0)]);
+  let last = -1;
+  for (const { x, y } of samples) {
+    if (x < last + 1) continue;
+    last = x;
+    out.push([x, land.height(x, y)]);
+  }
+  for (let x = Math.max(0, last) + 2; x < Math.max(0, last) + 200; x += 4) out.push([x, land.height(x, end.y)]);
+  return out;
+}
+
 /** Distance against height. Height is stretched when needed, and the picture says by how much. */
 export function SideView() {
   const list = visibleRuns.value;
   const active = activeRun.value;
-  const extent = useMemo(() => extentOf(framed(list, active)), [list, active]);
+  const extent = useMemo(() => {
+    const e = extentOf(framed(list, active));
+    for (const run of list)
+      for (const [x, z] of groundUnder(run))
+        if (x >= e.x0 && x <= e.x1) {
+          e.z0 = Math.min(e.z0, z);
+          e.z1 = Math.max(e.z1, z);
+        }
+    return e;
+  }, [list, active]);
   const scaleAt = (width: number) => sideScale(extent, boxOf(width), SIDE_PAD);
   const note = (width: number) => {
     const { stretch } = scaleAt(width);
@@ -82,6 +108,15 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
     const q = quantity("distance", u);
     const xStep = niceStep(q.toShown(46 / scale.sx));
     const zStep = niceStep(q.toShown(30 / scale.sv));
+    /** ground line inside the picture */
+    const soil = (run: Run) => {
+      const pts = groundUnder(run)
+        .map(([gx, gz]) => toPx(scale, gx, gz))
+        .filter(([gx]) => gx >= box.left && gx <= box.right);
+      return pts.map(([gx, gz], i) => `${i ? "L" : "M"}${gx.toFixed(1)} ${gz.toFixed(1)}`).join("");
+    };
+    const level = terrain(active.entry.ground).flat;
+    const own = soil(active);
     const x = (shown: number) => scale.ox + q.toSi(shown) * scale.sx;
     const y = (shown: number) => scale.oy - q.toSi(shown) * scale.sv;
     return {
@@ -89,6 +124,11 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
       stretch: scale.stretch,
       traces,
       ghost,
+      soil: level ? null : `${own}L${box.right} ${box.bottom}L${box.left} ${box.bottom}Z`,
+      // throws over other ground get the line of theirs
+      others: list
+        .filter((r) => !sameLand(r.entry.ground, active.entry.ground))
+        .map((r) => ({ run: r, d: soil(r) })),
       peak,
       label,
       tags: placeOnLines(
@@ -106,7 +146,11 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
         q.toShown((box.right - scale.ox) / scale.sx),
         xStep,
       ),
-      up: ticks(0, q.toShown((box.bottom - box.top) / scale.sv), zStep),
+      up: ticks(
+        q.toShown((scale.oy - box.bottom) / scale.sv),
+        q.toShown((scale.oy - box.top) / scale.sv),
+        zStep,
+      ),
     };
   }, [width, extent, list, active, u]);
   const { box, x, y } = m;
@@ -131,6 +175,10 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
             </text>
           ))}
       </g>
+      {m.soil && <path class="soil" d={m.soil} />}
+      {m.others.map(({ run, d }) => (
+        <path key={run.entry.id} class="other-soil" d={d} stroke={run.style.color} />
+      ))}
       {m.ghost && <Ghost {...m.ghost} color={active.style.color} />}
       {m.traces.map((t) => (
         <Path key={t.run.entry.id} trace={t} active={t.run === active} />

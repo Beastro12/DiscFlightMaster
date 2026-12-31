@@ -10,6 +10,7 @@ import {
   windField,
 } from "../../data/validation/fieldThrows";
 import { cleanName, MAX_FLIGHTS } from "../../state/codec";
+import { DEFAULT_GROUND } from "../../state/fields";
 import { addFlight, rewind, units, view } from "../../state/store";
 import { show, showSide, type Units } from "../../state/units";
 import { NumInput, Pick } from "./bits";
@@ -64,7 +65,7 @@ export function OwnThrows() {
         </li>
         <li>Distances from a tracking device are calculated, not measured. They do not count here.</li>
         <li>
-          The model flies the estimated Destroyer from {show("height", units.value, 1, 1)} up, on flat ground
+          The model flies the Destroyer from {show("height", units.value, 1, 1)} up, on flat ground
           at sea level and {show("temperature", units.value, 15)}. Other discs will not match.
         </li>
         <li>Your throws stay in this browser. Nothing is sent anywhere.</li>
@@ -259,7 +260,7 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
   const openInSimulator = () => {
     const launch = toLaunch(t);
     if (!launch) return;
-    if (!addFlight({ name: cleanName(t.label), discId: DEFAULT_DISC_ID, ...launch })) {
+    if (!addFlight({ name: cleanName(t.label), discId: DEFAULT_DISC_ID, ground: DEFAULT_GROUND, ...launch })) {
       setFull(true);
       return;
     }

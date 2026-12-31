@@ -8,14 +8,25 @@ import {
   TorusGeometry,
   Vector3,
 } from "three";
+import type { Terrain } from "../physics";
 import { ORDER } from "./environment";
 import { SUN } from "./light";
 
-/** Presses everything flat on the ground at height `z`, in the direction of the sunlight: the shape of a shadow. */
-export const shadowMatrix = (z: number): Matrix4 => {
-  const [x, y] = [SUN.x / SUN.z, SUN.y / SUN.z];
-  return new Matrix4().set(1, 0, -x, x * z, 0, 1, -y, y * z, 0, 0, 0, z, 0, 0, 0, 1);
-};
+/**
+ * Presses everything flat on the ground, in the direction of the sunlight: the shape of a shadow. The ground is the
+ * plane through (0, 0, z) that rises by `lean` metres per metre ahead and to the left.
+ */
+export function shadowMatrix(z: number, lean: readonly [number, number] = [0, 0], into = new Matrix4()): Matrix4 {
+  const [a, b] = lean;
+  const down = SUN.z - a * SUN.x - b * SUN.y;
+  const [x, y, h] = [SUN.x / down, SUN.y / down, SUN.z / down];
+  return into.set(
+    ...[1 + x * a, x * b, -x, x * z],
+    ...[y * a, 1 + y * b, -y, y * z],
+    ...[h * a, h * b, 1 - h, h * z],
+    ...[0, 0, 0, 1],
+  );
+}
 
 /**
  * A target of real size, so distances and speeds can be judged. Rim 82 cm above the ground, chains hung about 52 cm
@@ -72,8 +83,18 @@ export function basket(): Group {
     flat.renderOrder = ORDER.groundShadow;
     shadow.add(flat);
   }
-  shadow.matrix.copy(shadowMatrix(0.015));
+  shadow.name = "shadow";
+  shadowMatrix(0.015, [0, 0], shadow.matrix);
   shadow.matrixAutoUpdate = false;
   g.add(shadow);
   return g;
+}
+
+/** Puts the basket on the ground where it stands. */
+export function plant(target: Group, land: Terrain): void {
+  const { x, y } = target.position;
+  target.position.z = land.height(x, y);
+  const shadow = target.getObjectByName("shadow")!;
+  shadowMatrix(0.015, land.slope(x, y), shadow.matrix);
+  shadow.matrixWorldNeedsUpdate = true;
 }
