@@ -67,3 +67,16 @@ So the model is probably not stable enough at high speed. The next tuning has to
 Hypothesis for the next tuning (INF, not in use): shift +0.015 with 10 % less drag gives 348 ft at 60 mph, 399 at 65 and 464 at 70 mph with 38 ft of turn and a finish 12 ft left. It still turns over at 75 mph. It waits for the spin forces, because they change stability too.
 
 Check against an experienced player's own release averages (P, INF): with launch 6-12° and hyzer 0-10° the model carries 105-134 m where the player reports 101-130 m. The reported session distances come from a simulator, so this is a plausibility check, not proof, and they are not used for tuning.
+
+## First measured distances (P, 31 Dec 2026)
+An experienced player measured controlled backhand drives with a **range finder**: 125-130 m at 103-105 km/h, about 1,300 rpm, nose −1 to −3°, wobble 2-5°. Not recorded: disc, launch, hyzer, wind, side offset.
+
+Model over those releases, with launch 6-12° and hyzer 0-10° filled in (INF), distance to where the disc rests:
+
+| Settings | Median | 10 to 90 % |
+|---|---|---|
+| In use | 129 m | 115-142 m |
+| Shift 0.015, drag ×0.9 | 128 m | 117-141 m |
+| Shift 0.018, drag ×0.8, lift ×0.95 | 126 m | 118-133 m |
+
+The distance agrees, for all three. So it supports lift and drag together, but **cannot tell which stability is right**: the three differ in where they land sideways (middle value 3, 17 and 25 m left). Side offset with a known disc, launch and hyzer is what decides.
