@@ -18,6 +18,7 @@ The rule for every number that affects a flight:
 | **Rolling moment from spin** | 0 | **Guess, large effect** | CFD with a turning disc |
 | **Side force from spin** | 0 | **Guess, large effect** | CFD with a turning disc |
 | Wobble damping | −0.21 | Calculated, solver checked | Compare with CFD of a rocking disc if feasible |
+| Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 12°. Open question: 10° should hurt more than it does now, see below |
 | Spin loss | −1.9e-5 s/rad | Calculated by hand | Take the torque from the same CFD |
 | Wind with height | Standard profile over short grass | Calculated | Done |
 | Landing, skip, roll | Rigid-body collision | Calculated | Done |
@@ -29,3 +30,11 @@ The rule for every number that affects a flight:
 2. Turn the disc: roll, side force, spin torque, and lift, drag and moment at several spin ratios.
 3. Put the results in the disc file, refit the one remaining tuned number, and compare with the three measured throws again.
 4. Change the rim of the shape towards Destroyer dimensions and see how the moment curve moves.
+
+## Open question: why a bad wobble hardly shortens the flight
+By the owner's scale 10° is really bad (P). The model says 10° takes away most of the fade but hardly any distance (INF). The reason is known: in the model a wobble dies out within a few tenths of a second, so its extra drag acts only briefly. Possible explanations, none confirmed:
+- the real wobble lasts longer or drags more than steady tables show: to be checked with an airflow calculation of a rocking disc;
+- a bad wobble comes with a bad release, so the lost speed and spin do most of the damage;
+- the measured number is defined differently from ours (half-angle of the cone).
+
+The number is not adjusted to fit until one of these is shown.

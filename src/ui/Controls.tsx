@@ -1,5 +1,5 @@
 import { DISCS } from "../data/discs";
-import { AIR_FIELDS, type AirKey, THROW_FIELDS, type ThrowKey } from "../state/fields";
+import { AIR_FIELDS, type AirKey, THROW_FIELDS, type ThrowKey, wobbleReading } from "../state/fields";
 import { activeRun, resetActive, setAir, setThrow } from "../state/store";
 import { NumberField } from "./NumberField";
 import { Segmented } from "./Segmented";
@@ -28,7 +28,13 @@ export function Controls() {
   const air = entry.air;
   const disc = DISCS[entry.discId]!;
   const throwField = (key: ThrowKey) => (
-    <NumberField key={key} field={field(key)} value={t[key]} onChange={(v) => setThrow({ [key]: v })} />
+    <NumberField
+      key={key}
+      field={field(key)}
+      value={t[key]}
+      reading={key === "wobbleDeg" ? wobbleReading(t[key]) : undefined}
+      onChange={(v) => setThrow({ [key]: v })}
+    />
   );
   return (
     <form class="panel" onSubmit={(e) => e.preventDefault()} aria-label={`Settings for ${entry.name}`}>

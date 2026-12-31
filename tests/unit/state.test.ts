@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DISCS } from "../../src/data/discs";
 import { simulate } from "../../src/physics";
 import { decode, encode, type Shared } from "../../src/state/codec";
-import { AIR_FIELDS, DEFAULT_AIR, DEFAULT_THROW, THROW_FIELDS } from "../../src/state/fields";
+import { AIR_FIELDS, DEFAULT_AIR, DEFAULT_THROW, THROW_FIELDS, wobbleReading } from "../../src/state/fields";
 import { sampleAt } from "../../src/state/sampling";
 import { quantity, show, showSide } from "../../src/state/units";
 
@@ -67,6 +67,18 @@ describe("share link", () => {
     const d = decode(text + f.repeat(6))!;
     expect(d.flights).toHaveLength(5);
     expect(d.problems[0]).toMatch(/holds 7 throws/);
+  });
+});
+
+describe("wobble scale", () => {
+  it("reads the way players judge it", () => {
+    expect([1, 2.5, 4, 5, 10].map(wobbleReading)).toEqual([
+      "Elite",
+      "Great",
+      "Good to decent",
+      "Bad",
+      "Really bad",
+    ]);
   });
 });
 

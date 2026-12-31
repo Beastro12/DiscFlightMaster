@@ -71,8 +71,8 @@ export const THROW_FIELDS = [
     hint: "Size of the wobble at release",
     kind: "angle",
     min: 0,
-    max: 25,
-    step: 0.5,
+    max: 12,
+    step: 0.1,
     digits: 1,
   },
   {
@@ -148,3 +148,12 @@ export const DEFAULT_THROW: ThrowInput = {
   heightM: 1,
 };
 export const DEFAULT_AIR: AirInput = { windMs: 0, windFromDeg: 0, elevationM: 0, temperatureC: 15 };
+
+/** What a wobble angle means to a player. Scale given by the project owner (P). */
+export function wobbleReading(deg: number): string {
+  if (deg < 2) return "Elite";
+  if (deg <= 3) return "Great";
+  if (deg < 5) return "Good to decent";
+  if (deg < 10) return "Bad";
+  return "Really bad";
+}
