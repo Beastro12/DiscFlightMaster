@@ -1,6 +1,6 @@
 import { Fragment } from "preact";
 import { useState } from "preact/hooks";
-import { DISC_TYPES, DISCS, flightNumbers, fullName, shortName } from "../data/discs";
+import { shortName } from "../data/discs";
 import { discOf, makeOf, plainId, wornWord } from "../data/discs/own";
 import { type GroundInput, shelter } from "../physics";
 import { difference } from "../state/difference";
@@ -27,7 +27,6 @@ import {
   uphillReading,
   wobbleReading,
 } from "../state/fields";
-import { ownDiscs, savedDiscs } from "../state/owndiscs";
 import {
   isOpen,
   isThrownForIt,
@@ -36,7 +35,6 @@ import {
   replay,
   resetActive,
   setAir,
-  setDisc,
   setGround,
   setMake,
   setPlace,
@@ -50,6 +48,7 @@ import {
 } from "../state/store";
 import { spanInWords } from "../state/units";
 import { DiscFace } from "./DiscFace";
+import { DiscPick } from "./DiscPick";
 import { shortcuts } from "./keys";
 import { phone } from "./layout";
 import { NumberField } from "./NumberField";
@@ -105,50 +104,6 @@ export function Change() {
         Standard throw
       </button>
     </div>
-  );
-}
-
-export function DiscPick() {
-  const { entry, style } = ownRun.value;
-  const disc = discOf(entry.discId);
-  return (
-    <label class="pick-disc">
-      <DiscFace color={style.color} ink={style.ink} size={44} disc={disc} />
-      <span>
-        Disc
-        {entry.discId !== entry.start.discId && <small>was {fullName(discOf(entry.start.discId))}</small>}
-      </span>
-      <select
-        value={plainId(entry.discId)}
-        onChange={(e) => {
-          setDisc(e.currentTarget.value);
-          replay();
-        }}
-      >
-        {ownDiscs.value.length > 0 && (
-          <optgroup label="Set on own throws">
-            {ownDiscs.value.map((d) => (
-              <option key={d.id} value={d.id}>
-                {`${shortName(d)}${savedDiscs.value.includes(d.id) ? "" : ", older or shared"}`}
-              </option>
-            ))}
-          </optgroup>
-        )}
-        {DISC_TYPES.filter(([type]) => Object.values(DISCS).some((d) => d.type === type)).map(
-          ([type, title]) => (
-            <optgroup key={type} label={title}>
-              {Object.values(DISCS)
-                .filter((d) => d.type === type)
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {`${shortName(d)}  ${flightNumbers(d)}`}
-                  </option>
-                ))}
-            </optgroup>
-          ),
-        )}
-      </select>
-    </label>
   );
 }
 
@@ -473,13 +428,6 @@ export function AboutDisc({ open = false }: { open?: boolean }) {
   );
 }
 
-/** Said openly: players look for one. */
-export function NoPutter() {
-  return (
-    <p class="hint">No putter yet: the wind tunnel data of the Aviar do not match its filmed flights.</p>
-  );
-}
-
 /** Everything one below the other, where there is room for it. A phone has it in parts, see Sheet.tsx. */
 export function Controls() {
   return (
@@ -491,7 +439,6 @@ export function Controls() {
       <Change />
       <div class="pick-all">
         <DiscPick />
-        <NoPutter />
         <PlacePick />
       </div>
       <MakePick />

@@ -3,7 +3,7 @@
   "name": "Innova Roc",
   "kind": "estimated",
   "type": "midrange",
-  "note": "Lift, drag and turn measured in a wind tunnel, then set on flights of this disc.",
+  "note": "Lift and drag from the wind tunnel. Turn and fade set on flights of this disc.",
   "flightNumbers": [4, 4, 0, 3],
   "massKg": 0.18,
   "diameterM": 0.217,

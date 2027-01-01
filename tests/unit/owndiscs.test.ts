@@ -53,9 +53,9 @@ describe("a disc set on own throws", () => {
       "destroyer.0.1000.1e3",
       "destroyer.0.400.1000",
       ownId(destroyer, { ...destroyer.adjust, cdScale: destroyer.adjust.cdScale + REACH[1] / 1000 + 0.001 }),
-      "zone.0.1000.1000",
+      "judge.0.1000.1000",
       "constructor.0.1000.1000",
-      "aviar.0.1000.1000",
+      "rhyno.0.1000.1000",
       "destroyer.",
       "",
     ])

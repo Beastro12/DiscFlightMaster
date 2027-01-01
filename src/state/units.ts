@@ -13,16 +13,7 @@ export interface Quantity {
 const scale = (unit: string, k: number): Quantity => ({ unit, toShown: (v) => v / k, toSi: (v) => v * k });
 
 export type Kind =
-  | "distance"
-  | "height"
-  | "speed"
-  | "spin"
-  | "angle"
-  | "time"
-  | "temperature"
-  | "slope"
-  | "weight"
-  | "steps";
+  "distance" | "height" | "speed" | "spin" | "angle" | "time" | "temperature" | "slope" | "weight" | "steps";
 
 export function quantity(kind: Kind, units: Units): Quantity {
   const m = units === "metric";

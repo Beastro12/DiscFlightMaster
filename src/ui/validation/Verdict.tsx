@@ -1,5 +1,5 @@
 import { useMemo } from "preact/hooks";
-import { ALL_DISCS, DISCS, SETTINGS, shortName } from "../../data/discs";
+import { ALL_DISCS, DISC_TYPES, DISCS, HELD, isSlow, SETTINGS, shortName } from "../../data/discs";
 import { flyPublishedThrow, PUBLISHED } from "../../data/validation";
 import { units } from "../../state/store";
 import { quantity, show } from "../../state/units";
@@ -18,7 +18,9 @@ export function Verdict() {
     return [Math.min(...off), Math.max(...off)];
   }, []);
   const u = units.value;
-  const all = Object.values(DISCS);
+  const all = Object.values(DISCS).filter((d) => !isSlow(d));
+  const held = Object.entries(HELD);
+  const reasons = [...new Set(Object.values(HELD))];
   const worst = (speeds: number[]) =>
     Math.max(...all.flatMap((d) => speeds.map((i) => SETTINGS[d.id]!.keptOutM[i]!)));
   const dist = quantity("distance", u);
@@ -26,16 +28,26 @@ export function Verdict() {
     <section class="verdict" aria-labelledby="verdict-h">
       <h2 id="verdict-h">How accurate is it?</h2>
       <p class="lead">
-        Every disc here follows flights of that same disc. <a href="https://thedisclab.com">The Disc Lab</a>{" "}
-        filmed real throws and calculated flights from them. We set three numbers per disc on those.
+        Every driver here follows flights of that same disc. <a href="https://thedisclab.com">The Disc Lab</a>{" "}
+        filmed real throws and calculated flights from them. We set three numbers per disc on those. Midranges
+        and putters take lift and drag from a wind tunnel instead.
       </p>
       <dl>
         <div>
-          <dt>Flat throws up to {show("speed", u, SPEEDS[2]!)}</dt>
+          <dt>Drivers, flat throws up to {show("speed", u, SPEEDS[2]!)}</dt>
           <dd>
             <strong>Within {show("distance", u, Math.ceil(worst([0, 1, 2])))}</strong>
             of a flight the disc was not set on, along the whole path. At {show("speed", u, SPEEDS[3]!)} it is
             within {show("distance", u, Math.ceil(worst([3])))}.
+          </dd>
+        </div>
+        <div>
+          <dt>Midranges and putters</dt>
+          <dd>
+            <strong>The wind tunnel decides</strong>
+            The filmed flights put a putter about as far as a fairway driver. A wind tunnel and players say
+            otherwise, so those flights only set where the disc bends. The distance can be off by about a
+            tenth.
           </dd>
         </div>
         <div>
@@ -68,7 +80,8 @@ export function Verdict() {
       <Wide label="How far each disc is off">
         <table class="off">
           <caption>
-            How far each disc is off on a flat throw it was not set on, {dist.unit}, middle of the whole path
+            How far each disc is off on a flat throw it was not set on, {dist.unit}, middle of the whole path.
+            Midranges and putters: to the side only
           </caption>
           <thead>
             <tr>
@@ -81,17 +94,36 @@ export function Verdict() {
             </tr>
           </thead>
           <tbody>
-            {all.map((d) => (
+            {DISC_TYPES.flatMap(([type]) => Object.values(DISCS).filter((d) => d.type === type)).map((d) => (
               <tr key={d.id}>
                 <th scope="row">{shortName(d)}</th>
-                {SETTINGS[d.id]!.keptOutM.map((m, i) => (
-                  <td key={SPEEDS[i]}>{dist.toShown(m).toFixed(u === "metric" ? 1 : 0)}</td>
-                ))}
+                {SPEEDS.map((v, i) => {
+                  const m = SETTINGS[d.id]!.keptOutM[i];
+                  return (
+                    <td key={v}>{m === undefined ? "–" : dist.toShown(m).toFixed(u === "metric" ? 1 : 0)}</td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
         </table>
       </Wide>
+      <h3>{held.length} discs are held back</h3>
+      <p>
+        Every disc also has to agree with a source it was not set on: the maker's numbers, and how far players
+        throw it. These do not, and nobody knows yet which source is right.
+      </p>
+      <ul>
+        {reasons.map((why) => (
+          <li key={why}>
+            {why}:{" "}
+            {held
+              .filter(([, w]) => w === why)
+              .map(([id]) => shortName(ALL_DISCS[id]!))
+              .join(", ")}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

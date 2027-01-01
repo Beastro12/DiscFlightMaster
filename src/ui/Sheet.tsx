@@ -8,17 +8,16 @@ import {
   AboutDisc,
   Air,
   Change,
-  DiscPick,
   ForIt,
   Ground,
   MakePick,
-  NoPutter,
   Parts,
   PlacePick,
   Release,
   Styles,
 } from "./Controls";
 import { DiscFace } from "./DiscFace";
+import { DiscPick } from "./DiscPick";
 import { Flights } from "./Flights";
 import { Foot } from "./Foot";
 import { go, Share, Units } from "./Header";
@@ -107,7 +106,6 @@ function Part({ of }: { of: Tab }) {
     return (
       <>
         <DiscPick />
-        <NoPutter />
         <MakePick />
         <Change />
         <AboutDisc open />

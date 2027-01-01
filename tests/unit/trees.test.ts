@@ -10,10 +10,10 @@ import {
   woodOf,
 } from "../../src/physics";
 import { crownAt, TREE_KINDS, trunkAt, Wood } from "../../src/physics/trees";
-import { shotsAt, steady, TYPICAL_SPREAD } from "../../src/state/shots";
 import { STARTER_THROW } from "../../src/state/fields";
 import { basketWords, fromBasket, hitsBasket, treeMet, treeWords } from "../../src/state/place";
 import { rangeOf, whyWide } from "../../src/state/range";
+import { shotsAt, steady, TYPICAL_SPREAD } from "../../src/state/shots";
 import { CALM } from "./helpers";
 
 const ONE: Tree = { x: 20, y: 0, height: 18, crown: 3, kind: 0, mirrored: false, shade: 0 };

@@ -6,10 +6,10 @@ An open-source disc golf simulator for the browser. Choose a disc, a throw and a
 
 The flight comes from aerodynamics (lift, drag and pitching moment against angle of attack), stepped through time. No turn or fade is drawn from flight numbers.
 
-> **How accurate is it?** Each disc is set on flat flights of that same disc, calculated by [The Disc Lab](https://thedisclab.com) from throws they filmed. On flights it was not set on it is within 3 m up to 60 mph and within 6 m at 70 mph. Slopes come out as course designers count them. In a tail wind three measured throws went 15 to 20 % farther than the model says. How far a disc skips is an estimate. See the accuracy page in the app and [docs/DISCS.md](docs/DISCS.md).
+> **How accurate is it?** Each driver is set on flat flights of that same disc, calculated by [The Disc Lab](https://thedisclab.com) from throws they filmed. On flights it was not set on it is within 3 m up to 60 mph and within 5 m at 70 mph. Midranges and putters get lift and drag from wind tunnel measurements. Only discs that also agree with a second source are shown. Slopes come out as course designers count them. In a tail wind three measured throws went 15 to 20 % farther than the model says. How far a disc skips is an estimate. See the accuracy page in the app and [docs/DISCS.md](docs/DISCS.md).
 
 ## What it does
-- Seven discs: Destroyer, Wraith, Firebird, Roadrunner, Teebird, Buzzz, Roc
+- 28 discs, from putters to distance drivers, with search and your own bag on top. Set the weight and the wear of the one in your hand
 - Speed, spin, launch, aim, nose, hyzer, wobble and release height; backhand or forehand, right or left hand
 - Sixteen places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
 - Wind, elevation and temperature
@@ -53,7 +53,7 @@ npm run dev
 `npm run check` runs types, lint, unit tests and the build. `npm run model` compares the flights with what is known about real discs. `npm run e2e` drives the built app in Chromium (first time: `npx playwright install chromium`).
 
 ## Add a disc
-Add a JSON file in `src/data/discs/`, with a source for every number and the golf disc it comes from, and list it in `src/data/discs/index.ts`. Its level of lift, drag, turn and fade comes from flights of that disc: `scripts/standard.ts`.
+Add a row to `BAG` in `scripts/build_discs.py` and run it. `scripts/standard.ts` then sets lift, drag, turn and fade on flights of that disc, and `scripts/bag.ts` says whether a second source agrees. See [docs/DISCS.md](docs/DISCS.md).
 
 ## Documents
 [Plan](docs/PLAN.md) · [Physics](docs/PHYSICS.md) · [Discs](docs/DISCS.md) · [Data catalogue](docs/DATA_CATALOGUE.md) · [Third-party data](NOTICE.md)

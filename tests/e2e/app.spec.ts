@@ -2,6 +2,14 @@ import { expect, type Page, test } from "@playwright/test";
 import { holdTime, pass, passUntil } from "./clock";
 
 const number = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
+const disc = (page: Page) => page.getByRole("button", { name: /^Disc: / });
+/** One line of the list of discs. In the bag a disc is there twice. */
+const inList = (page: Page, name: string) =>
+  page.locator(".disc-list .take").filter({ has: page.locator("b", { hasText: new RegExp(`^${name}$`) }) });
+async function choose(page: Page, name: string): Promise<void> {
+  await disc(page).click();
+  await inList(page, name).first().click();
+}
 const clock = (page: Page) => page.getByRole("slider", { name: "Time in the flight" });
 const carry = (page: Page) => page.locator(".sign .distance");
 /** One number of a throw from the tables: `cell(page, 0, "Lands")` is where the first throw lands. */
@@ -199,11 +207,11 @@ test("saves own throws to a file, with the disc of each, and reads it back", asy
   // made-up sample, not a real export
   const csv =
     "Name,Disc,Speed (mph),Spin (rpm),Launch angle,Nose angle,Hyzer angle\n" +
-    "One,Star Destroyer,60,1100,9,0,0\nTwo,Wraith,58,1000,8,0,0\nThree,Zone,50,900,9,0,0\n";
+    "One,Star Destroyer,60,1100,9,0,0\nTwo,Wraith,58,1000,8,0,0\nThree,Rhyno,50,900,9,0,0\n";
   const file = page.locator('input[type="file"]');
   await file.setInputFiles({ name: "made-up.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.getByRole("button", { name: "Add 3 throws" }).click();
-  await expect(page.getByText(/Disc says “Zone”/)).toBeVisible();
+  await expect(page.getByText(/Disc says “Rhyno”/)).toBeVisible();
   await expect(page.getByText(/^Wraith: /)).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Disc", exact: true })).toContainText("Wraith, 0 usable");
 
@@ -219,7 +227,7 @@ test("saves own throws to a file, with the disc of each, and reads it back", asy
   await file.setInputFiles(path);
   await page.getByRole("button", { name: "Add 3 throws" }).click();
   await expect(page.getByText(/^Wraith: /)).toBeVisible();
-  await expect(page.getByText(/Disc says “Zone”/)).toBeVisible();
+  await expect(page.getByText(/Disc says “Rhyno”/)).toBeVisible();
 });
 
 test("ten measured throws make a disc of one's own, and it can be thrown", async ({ page }) => {
@@ -233,15 +241,14 @@ test("ten measured throws make a disc of one's own, and it can be thrown", async
   await page.getByRole("button", { name: "Fly My Teebird" }).click();
   // from far down that page to the top of this one
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  const disc = page.getByRole("combobox", { name: /^Disc/ });
-  await expect(disc.locator("option:checked")).toHaveText("My Teebird");
+  await expect(disc(page)).toContainText("My Teebird");
   await expect(page.getByText("Set on throws measured by hand")).toBeVisible();
   const own = (await carry(page).textContent())!;
   // another disc and back, and after a reload
-  await disc.selectOption("teebird");
+  await choose(page, "Teebird");
   await expect(carry(page)).not.toHaveText(own);
   await page.reload();
-  await disc.selectOption({ label: "My Teebird" });
+  await choose(page, "My Teebird");
   await expect(carry(page)).toHaveText(own);
 });
 
@@ -621,25 +628,54 @@ test("can be saved to a phone's home screen", async ({ page, request }) => {
 });
 
 test("another disc for the same throw: compared, reset and kept", async ({ page }) => {
-  const disc = page.getByRole("combobox", { name: "Disc" });
-  await expect(disc).toHaveValue("destroyer");
+  await expect(disc(page)).toContainText("Destroyer");
   const far = await card(page, "Carry").innerText();
-  await disc.selectOption({ value: "roc" });
+  await choose(page, "Roc");
   await expect(page.locator(".card .held")).toContainText("Roc");
   await expect(page.locator(".card .held")).toContainText("was Destroyer");
   await expect(card(page, "Carry")).not.toHaveText(far);
 
   // the same throw with another disc, side by side
   await page.getByRole("button", { name: "New throw" }).first().click();
-  await disc.selectOption({ value: "destroyer" });
+  await choose(page, "Destroyer");
   expect(await cell(page, 0, "Disc")).toBe("Roc");
   expect(await cell(page, 1, "Disc")).toBe("Destroyer");
 
-  await page.getByRole("button", { name: "Reset" }).click();
-  await expect(disc).toHaveValue("roc");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(disc(page)).toContainText("Roc");
 
   await page.reload();
-  await expect(disc).toHaveValue("roc");
+  await expect(disc(page)).toContainText("Roc");
+});
+
+test("the list of discs: by name, by kind, and the own bag on top", async ({ page }) => {
+  const rows = page.locator(".disc-list .take");
+  await disc(page).click();
+  const many = await rows.count();
+  expect(many).toBeGreaterThan(30);
+  const search = page.getByRole("searchbox", { name: "Search the discs" });
+  await search.fill("innova fire");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Firebird");
+  await search.fill("no such disc");
+  await expect(page.locator(".disc-list")).toContainText("No disc like that here yet");
+  await search.fill("");
+  await page.getByRole("button", { name: "Putter", exact: true }).click();
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.count()).toBeLessThan(many / 2);
+  await page.getByRole("button", { name: "All", exact: true }).click();
+
+  const bag = page.locator(".disc-list section", { hasText: "My bag" });
+  await expect(bag.locator(".take", { hasText: "Wraith" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Wraith in my bag" }).click();
+  await expect(bag.locator(".take", { hasText: "Wraith" })).toHaveCount(1);
+  await page.reload();
+  await disc(page).click();
+  await expect(bag.locator(".take", { hasText: "Wraith" })).toHaveCount(1);
+  // Escape closes the list and changes nothing
+  await page.keyboard.press("Escape");
+  await expect(rows).toHaveCount(0);
+  await expect(disc(page)).toContainText("Destroyer");
 });
 
 test("the disc in the hand: lighter and worn, and back to the one as filmed", async ({ page }) => {
@@ -647,7 +683,7 @@ test("the disc in the hand: lighter and worn, and back to the one as filmed", as
   await set(page, "Weight", "155");
   await set(page, "Wear", "1");
   await expect(page.locator(".card .held")).toContainText("Destroyer, 155 g, broken in");
-  await expect(page.getByRole("combobox", { name: "Disc" })).toHaveValue("destroyer");
+  await expect(disc(page)).toContainText("Destroyer");
   await expect(card(page, "Carry")).not.toHaveText(far);
   await page.reload();
   await expect(number(page, "Weight")).toHaveValue("155");

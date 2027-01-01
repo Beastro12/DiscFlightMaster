@@ -5,11 +5,16 @@
 //   ... FIT=1 WRITE=1                                                     and write src/data/discs/settings.json
 //   DISC=destroyer                                                        only this one
 //
+// Fast discs: lift, drag and level are set on all four flights. A disc without an airflow table of its own takes the one,
+// out of four, that predicts its kept-out flights best.
+// Slow discs (midranges, putters): lift from the wind tunnel, drag from the width of the rim, and only the level of turn
+// and fade is set on the flights, on where they bend at 40 and 50 mph. Why: docs/DISCS.md, "Slow discs".
+//
 // The flights are by The Disc Lab (thedisclab.com): filmed throws of real discs, a flight model fitted to each mold, and
 // its flights at 40, 50, 60 and 70 mph. No licence is stated there, so their files are not part of this repository. The
 // folder has <disc>-Beginner.json to <disc>-Professional.json, and tern-film-1, -3, -5 (filmed) with tern-model-*.
 import { readFileSync, writeFileSync } from "node:fs";
-import { ALL_DISCS } from "../src/data/discs";
+import { ALL_DISCS, BAG, fromBag, isSlow } from "../src/data/discs";
 import { flyPublishedThrow, PUBLISHED } from "../src/data/validation";
 import { type Disc, type DiscVersion, type Flight, simulate, type ThrowInput } from "../src/physics";
 import { DEFAULT_AIR, DEFAULT_THROW } from "../src/state/fields";
@@ -180,39 +185,117 @@ function versions(disc: Disc, start: Three): DiscVersion[] {
 }
 
 const three = (p: Three) => `lift ${p[0].toFixed(3)} drag ${p[1].toFixed(3)} level ${p[2].toFixed(4)}`;
+const asAdjust = (p: Three) => ({ cmShift: round(p[2], 4), cdScale: round(p[1], 3), clScale: round(p[0], 3) });
 const land = (d: Disc, c: Case) => {
   const f = fly(d, c);
   const e = f.samples[f.landIndex]!;
   return `${e.x.toFixed(0)}/${(-e.y).toFixed(0)}`;
 };
-const wanted = Object.keys(ALL_DISCS).filter((id) => !process.env.DISC || process.env.DISC === id);
 
+// --- slow discs
+/** Drag at 0 degrees from the width of the rim: seven tables, each left out once, at most 13 % off (build_discs.py). */
+const rimDrag = (d: Disc) => 0.011 + 0.0654 / (100 * d.rimWidthM);
+const dragAt0 = ({ aero: { alphaDeg, CD } }: Disc) => {
+  const k = alphaDeg.findIndex((a) => a >= 0);
+  const f = alphaDeg[k] === 0 ? 1 : -alphaDeg[k - 1]! / (alphaDeg[k]! - alphaDeg[k - 1]!);
+  return CD[k - 1]! + f * (CD[k]! - CD[k - 1]!);
+};
+/** Metres to the side between flight and standard, compared at the same distance from the tee, every 2 m. */
+function bendGaps(d: Disc, c: Case): number[] {
+  const { samples, landIndex } = fly(d, c);
+  const end = Math.min(samples[landIndex]!.x, c.track.x.at(-1)!);
+  const out: number[] = [];
+  let [i, j] = [1, 1];
+  for (let x = 2; x <= end; x += 2) {
+    while (i < landIndex && samples[i]!.x < x) i++;
+    while (j < c.track.x.length - 1 && c.track.x[j]! < x) j++;
+    const [a, b] = [samples[i - 1]!, samples[i]!];
+    const mine = a.y + ((x - a.x) / (b.x - a.x || 1)) * (b.y - a.y);
+    const [p, q] = [c.track.x[j - 1]!, c.track.x[j]!];
+    const theirs = -(c.track.z[j - 1]! + ((x - p) / (q - p || 1)) * (c.track.z[j]! - c.track.z[j - 1]!));
+    out.push(mine - theirs);
+  }
+  return out.map((v) => v / Math.sqrt(out.length));
+}
+const bend = (d: Disc, c: Case) => size(bendGaps(d, c));
+/** The level that bends like the flights, with lift and drag given. */
+function fitLevel(d: Disc, lift: number, drag: number, list: Case[]): { p: Three; rms: number } {
+  const e = (level: number) => size(list.flatMap((c) => bendGaps(set(d, [lift, drag, level]), c)));
+  let [at, best, step] = [0, Number.POSITIVE_INFINITY, 0.004];
+  for (let v = -0.02; v <= 0.05; v += step) if (e(v) < best) [at, best] = [v, e(v)];
+  while (step > 5e-5) {
+    step /= 2;
+    for (const v of [at - step, at + step]) if (e(v) < best) [at, best] = [v, e(v)];
+  }
+  return { p: [lift, drag, at], rms: best / Math.sqrt(list.length) };
+}
+
+interface Found {
+  table?: string;
+  p: Three;
+  keptOut: number[];
+  versions: () => DiscVersion[];
+  disc: Disc;
+}
+/** own table, or the best of those of other golf discs */
+function tablesFor(id: string): { table?: string; disc: Disc }[] {
+  const row = BAG.find((b) => b.id === id);
+  if (!row) return [{ disc: ALL_DISCS[id]! }];
+  const slow = isSlow(row);
+  const tables = slow ? (row.sizeMm[3]! < 12 ? ["aviar"] : ["buzzz", "roc"]) : ["wraith", "firebird", "roadrunner", "teebird"];
+  return tables.map((table) => ({ table, disc: fromBag(row, table, { adjust: ALL_DISCS[table]!.adjust, versions: [] }) }));
+}
+function findFast(id: string, list: Case[]): Found {
+  const all = tablesFor(id).map(({ table, disc }) => {
+    const { p } = fit(disc, list);
+    const keptOut = list.map((c, i) => apart(set(disc, fit(disc, list.filter((_, k) => k !== i), [p]).p), c));
+    return { ...(table ? { table } : {}), disc, p, keptOut, versions: () => versions(disc, p) };
+  });
+  const miss = ({ keptOut: [a, b, c, d] }: Found) => a! + b! + c! + d! / 2;
+  return all.reduce((a, b) => (miss(b) < miss(a) ? b : a));
+}
+function findSlow(id: string, list: Case[]): Found {
+  const few = list.slice(0, 2);
+  const all = tablesFor(id).map(({ table, disc }) => {
+    const drag = table ? rimDrag(disc) / dragAt0(disc) : 1;
+    const { p, rms } = fitLevel(disc, 1, drag, few);
+    const keptOut = few.map((c, i) => bend(set(disc, fitLevel(disc, 1, drag, few.filter((_, k) => k !== i)).p), c));
+    const others = () =>
+      L9.map(({ roll, spin, damp, own }) => {
+        const d = { ...disc, spinRoll: 0.002 * roll, pitchDamping: round(disc.pitchDamping * 1.6 ** damp, 3) };
+        // drag: a tenth either way, as the rule for it is off
+        const q = fitLevel(d, 1, drag * (1 + 0.1 * spin), cases(id, SPIN_PER_MPH + 4 * spin).slice(0, 2)).p;
+        return { adjust: asAdjust([q[0], q[1], q[2] + 0.0025 * own]), spinRoll: d.spinRoll, pitchDamping: d.pitchDamping };
+      });
+    return { ...(table ? { table } : {}), disc, p, keptOut, versions: others, rms };
+  });
+  return all.reduce((a, b) => (b.rms < a.rms ? b : a));
+}
+
+const wanted = [...new Set([...Object.keys(ALL_DISCS), ...BAG.map((b) => b.id)])].filter((id) => !process.env.DISC || process.env.DISC.split(",").includes(id));
 const found: Record<string, unknown> = {};
 console.log("Metres ahead / to the right at landing, then metres apart along the whole path\n");
 for (const id of wanted) {
-  const disc = ALL_DISCS[id]!;
   const list = cases(id);
   const line = (d: Disc) => list.map((c) => `${c.name} ${land(d, c)}, ${apart(d, c).toFixed(1)}`).join(" | ");
   console.log(`${id}\n  standard  ${list.map((c) => `${c.name} ${c.track.x.at(-1)!.toFixed(0)}/${c.track.z.at(-1)!.toFixed(0)}`).join(" | ")}`);
-  console.log(`  as set    ${line(disc)}`);
-  if (process.env.FIT) {
-    const best = fit(disc, list);
-    console.log(`  fitted    ${line(set(disc, best.p))}   ${three(best.p)}, ${best.rms.toFixed(1)} m`);
-    const keptOutM = list.map((c, i) => apart(set(disc, fit(disc, list.filter((_, k) => k !== i)).p), c));
-    console.log(`  kept out  ${list.map((c, i) => `${c.name} ${keptOutM[i]!.toFixed(1)}`).join(" | ")}`);
-    const adjust = { cmShift: round(best.p[2], 4), cdScale: round(best.p[1], 3), clScale: round(best.p[0], 3) };
-    found[id] = {
-      adjust,
-      versions: versions(disc, best.p),
-      apartM: list.map((c) => round(apart({ ...disc, adjust }, c), 1)),
-      keptOutM: keptOutM.map((v) => round(v, 1)),
-    };
-  }
+  if (ALL_DISCS[id]) console.log(`  as set    ${line(ALL_DISCS[id]!)}`);
+  if (!process.env.FIT) continue;
+  const slow = isSlow(tablesFor(id)[0]!.disc);
+  const best = (slow ? findSlow : findFast)(id, list);
+  console.log(`  fitted    ${line(set(best.disc, best.p))}   ${three(best.p)}${best.table ? `, table of the ${best.table}` : ""}`);
+  console.log(`  kept out  ${best.keptOut.map((v, i) => `${list[i]!.name} ${v.toFixed(1)}`).join(" | ")}${slow ? " (to the side)" : ""}`);
+  found[id] = {
+    ...(best.table ? { table: best.table } : {}),
+    adjust: asAdjust(best.p),
+    versions: best.versions(),
+    keptOutM: best.keptOut.map((v) => round(v, 1)),
+  };
 }
 if (process.env.WRITE && process.env.FIT) {
   const file = "src/data/discs/settings.json";
-  const old = JSON.parse(readFileSync(file, "utf8")) as { text: string; discs: Record<string, unknown> };
-  const text = JSON.stringify({ ...old, discs: { ...old.discs, ...found } }, null, 2);
+  const old = JSON.parse(readFileSync(file, "utf8")) as { discs: Record<string, unknown> };
+  const text = JSON.stringify({ ...old, discs: { ...old.discs, ...found } }, null, 1);
   // short lists and small objects on one line
   writeFileSync(file, `${text.replace(/[[{]\s+([^[\]{}]*?)\s+[\]}]/g, (m) => m.replace(/\s*\n\s*/g, " "))}\n`);
 }

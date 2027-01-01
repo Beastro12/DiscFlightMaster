@@ -1,4 +1,4 @@
-import { fullName, shortName } from "../data/discs";
+import { fullName, isSlow, shortName } from "../data/discs";
 import { discOf } from "../data/discs/own";
 import { difference } from "../state/difference";
 import {
@@ -246,7 +246,8 @@ export function Likely({ run }: { run: Run }) {
   const { entry, flight } = run;
   const u = units.value;
   const { hand, throwType } = entry.throw;
-  const why = range && whyWide(range, flight, (hand === "right") === (throwType === "backhand"), entry.air.windMs);
+  const why =
+    range && whyWide(range, flight, (hand === "right") === (throwType === "backhand"), entry.air.windMs);
   return (
     <div class="likely">
       <p>
@@ -295,7 +296,10 @@ export function Sign() {
       )}
       {discOf(entry.discId).kind === "estimated" && (
         <p class="est">
-          Set on filmed flights of a {shortName(discOf(entry.discId))}. Yours may fly a little differently.
+          {isSlow(discOf(entry.discId))
+            ? `Lift and drag from a wind tunnel, turn and fade from filmed flights of a ${shortName(discOf(entry.discId))}.`
+            : `Set on filmed flights of a ${shortName(discOf(entry.discId))}.`}{" "}
+          Yours may fly a little differently.
         </p>
       )}
       {discOf(entry.discId).kind === "own" && (

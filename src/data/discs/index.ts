@@ -7,6 +7,7 @@ import rocTunnel from "./aero-roc-tunnel.json";
 import teebirdCfd from "./aero-teebird-cfd.json";
 import wraithCfd from "./aero-wraith-cfd.json";
 import aviarJson from "./aviar.json";
+import bag from "./bag.json";
 import buzzzJson from "./buzzz.json";
 import destroyerJson from "./destroyer.json";
 import firebirdJson from "./firebird.json";
@@ -23,34 +24,146 @@ const tables = Object.fromEntries(
   ]),
 ) as Record<string, AeroTable | undefined>;
 
+const MAKERS = /^(Innova|Discraft|Discmania|Dynamic Discs|Latitude 64|Westside) /;
 type DiscFile = Omit<Disc, "aero" | "adjust" | "versions"> & { aero: string };
 interface Settings {
+  /** for a disc without an airflow table of its own: whose table it uses */
+  table?: string;
   adjust: Adjust;
   versions: DiscVersion[];
-  /** metres off its own flights along the whole path at 40, 50, 60 and 70 mph; and when that flight was kept out */
-  apartM: number[];
+  /** metres off each of its flights when that one was kept out. Slow discs: to the side, at 40 and 50 mph only */
   keptOutM: number[];
 }
 /** Lift, drag and level of each disc, set on flights of that disc. Written by scripts/standard.ts. */
 export const SETTINGS = settings.discs as Record<string, Settings>;
 
+/** Midranges and putters: lift and drag come from the wind tunnel, see docs/DISCS.md, "Slow discs". */
+export const isSlow = ({ type }: { type: string }): boolean => type === "midrange" || type === "putter";
+
 function load(file: DiscFile): Disc {
   const aero = tables[file.aero];
   if (!aero) throw new Error(`Disc ${file.id}: unknown aero table ${file.aero}`);
   const { adjust, versions } = SETTINGS[file.id]!;
-  const source = { tag: "INF" as const, on: [shortName(file)], text: settings.text };
+  const source = {
+    tag: "INF" as const,
+    on: [shortName(file)],
+    text: isSlow(file) ? settings.slow : settings.text,
+  };
   return { ...file, aero, adjust, versions, sources: { ...file.sources, adjust: source } };
 }
 
-/** Every disc there is a file for, in the order of the list. To add one: scripts/build_discs.py, then load it here. */
-export const ALL_DISCS: Record<string, Disc> = Object.fromEntries(
+/** The discs with a file of their own: their airflow was calculated or measured, or the Destroyer's. */
+const OWN = Object.fromEntries(
   [destroyerJson, wraithJson, firebirdJson, roadrunnerJson, teebirdJson, buzzzJson, rocJson, aviarJson].map(
     (f) => [f.id, load(f as unknown as DiscFile)],
   ),
+) as Record<string, Disc>;
+
+export type BagRow = (typeof bag)[number];
+/** The rest of the bag, see scripts/build_discs.py. */
+export const BAG: readonly BagRow[] = bag;
+/** A disc from the list, flying with the airflow table of another golf disc. */
+export function fromBag(
+  row: BagRow,
+  table: string,
+  { adjust, versions }: Pick<Settings, "adjust" | "versions">,
+): Disc {
+  const like = OWN[table]!;
+  const [d, h, depth, rim] = row.sizeMm as [number, number, number, number];
+  const on = [row.name];
+  const size = (what: string) => ({
+    tag: "VER" as const,
+    on,
+    text: `PDGA approved disc listing, ${row.name}, approved ${row.approved}: ${what}`,
+  });
+  const slow = isSlow(row);
+  return {
+    id: row.id,
+    name: `${row.maker} ${row.name}`,
+    kind: "estimated",
+    type: row.type as DiscType,
+    note: slow
+      ? `Lift from the wind tunnel (${shortName(like)}), drag from the width of its rim, turn and fade set on flights of this disc.`
+      : `The airflow of the ${shortName(like)}, then lift, drag and turn set on flights of this disc.`,
+    flightNumbers: row.flightNumbers,
+    massKg: row.maxGrams > 180 ? 0.18 : 0.175,
+    diameterM: d / 1000,
+    heightM: h / 1000,
+    rimWidthM: rim / 1000,
+    rimDepthM: depth / 1000,
+    inertiaPerMass: { axial: row.inertia[0]!, transverse: row.inertia[1]! },
+    aero: like.aero,
+    adjust,
+    pitchDamping: like.pitchDamping,
+    spinDecay: like.spinDecay,
+    spinRoll: 0,
+    versions,
+    sources: {
+      flightNumbers: {
+        tag: "VER",
+        on,
+        text: "The maker's numbers, as listed in DiscIt (github.com/cdleveille/discit-api)",
+      },
+      massKg: size(`maximum ${row.maxGrams} g`),
+      diameterM: size(`${d / 10} cm`),
+      heightM: size(`${h / 10} cm`),
+      rimWidthM: size(`rim thickness ${rim / 10} cm`),
+      rimDepthM: size(`rim depth ${depth / 10} cm`),
+      inertiaPerMass: {
+        tag: "INF",
+        on,
+        text: "Calculated from the PDGA sizes (scripts/build_discs.py). The method is at most 3.3 % off on four drivers with a known answer",
+      },
+      aero: {
+        ...like.sources.aero!,
+        tag: "INF",
+        text: `The table of the ${shortName(like)}: this disc has none of its own. ${like.sources.aero!.text}`,
+      },
+      adjust: { tag: "INF", on, text: slow ? settings.slow : settings.text },
+      pitchDamping: like.sources.pitchDamping!,
+      spinDecay: like.sources.spinDecay!,
+      spinRoll: like.sources.spinRoll!,
+    },
+  };
+}
+
+/** Every disc there are settings for. To add one: scripts/build_discs.py, then scripts/standard.ts. */
+export const ALL_DISCS: Record<string, Disc> = {
+  ...OWN,
+  ...Object.fromEntries(
+    BAG.flatMap((row) => {
+      const s = SETTINGS[row.id];
+      return s?.table ? [[row.id, fromBag(row, s.table, s)]] : [];
+    }),
+  ),
+};
+/**
+ * Worked out, but not to be chosen: two sources disagree about these, and nobody knows yet which one is right. Judged by
+ * scripts/bag.ts, which ends with an error when a disc is on the wrong side. See docs/DISCS.md.
+ */
+const TURN = "The filmed flights and the maker's numbers disagree about how it turns";
+const OWN_FLIGHTS = "The model does not hit its filmed flights well enough";
+const TOO_FAR = "It flies farther in the model than players report for putters";
+export const HELD: Readonly<Record<string, string>> = {
+  boss: TURN,
+  beast: OWN_FLIGHTS,
+  force: OWN_FLIGHTS,
+  valkyrie: TURN,
+  fd: OWN_FLIGHTS,
+  escape: TURN,
+  roc3: TURN,
+  mako3: TURN,
+  md3: TURN,
+  luna: TOO_FAR,
+  challenger: TURN,
+  judge: TOO_FAR,
+  pure: TURN,
+  harp: TOO_FAR,
+};
+/** The discs to choose from: only those that pass both tests. */
+export const DISCS: Record<string, Disc> = Object.fromEntries(
+  Object.entries(ALL_DISCS).filter(([id]) => !(id in HELD)),
 );
-/** The discs to choose from: only those that pass, see docs/DISCS.md. */
-const SHOWN = ["destroyer", "wraith", "firebird", "roadrunner", "teebird", "buzzz", "roc"];
-export const DISCS: Record<string, Disc> = Object.fromEntries(SHOWN.map((id) => [id, ALL_DISCS[id]!]));
 export const DEFAULT_DISC_ID = "destroyer";
 
 export const destroyer = ALL_DISCS.destroyer!;
@@ -72,7 +185,7 @@ export const DISC_TYPES: readonly (readonly [DiscType, string])[] = [
 
 /** "Firebird": without the maker, a remark, or its weight and wear. */
 export function shortName(disc: Pick<Disc, "name">): string {
-  return disc.name.replace(/ \(.*|, .*/, "").replace(/^(Innova|Discraft) /, "");
+  return disc.name.replace(/ \(.*|, .*/, "").replace(MAKERS, "");
 }
 
 /** "Firebird, 160 g, worn": with what makes this one different from the others. */

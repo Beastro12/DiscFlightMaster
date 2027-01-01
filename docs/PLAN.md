@@ -8,9 +8,9 @@
 - **Speed against distance:** nobody has published a controlled measurement with golf discs. The app gives a range. Ten measured throws of one disc would settle it for that disc.
 - **Peak height:** never compared with film. The best throws in the model stay low.
 - **Bounce off a trunk, speed lost in leaves, metres on the ground:** estimates.
-- **Putter:** stays out until there is a second source for one.
+- **Fourteen discs are held back,** because two sources disagree about them: [DISCS.md](DISCS.md). Ten throws of each in the field would settle it.
 
-**Kept for later:** disc weight and plastic, use without internet, video export, a cloud of landing points, real holes.
+**Kept for later:** plastic, use without internet, video export, a cloud of landing points, real holes.
 
 What follows is the first plan, kept for its reasons.
 

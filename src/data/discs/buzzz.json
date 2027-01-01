@@ -3,7 +3,7 @@
   "name": "Discraft Buzzz",
   "kind": "estimated",
   "type": "midrange",
-  "note": "Lift and turn measured in a wind tunnel, partly filled in from the Roc, then set on flights of this disc.",
+  "note": "Lift and drag from the wind tunnel, partly filled in from the Roc. Turn and fade set on flights of this disc.",
   "flightNumbers": [5, 4, -1, 1],
   "massKg": 0.18,
   "diameterM": 0.217,

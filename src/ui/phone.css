@@ -500,6 +500,9 @@ body:has(.sim.phone) {
   padding: 4px 0;
   border: 0;
 }
+.drawer .disc-list {
+  scroll-margin-top: 0;
+}
 .drawer .pick-disc {
   padding: 2px 0;
 }

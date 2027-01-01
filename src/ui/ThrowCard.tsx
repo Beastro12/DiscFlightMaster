@@ -221,9 +221,7 @@ function WideCard() {
           <h2>{entry.name}</h2>
           <p class="held">
             {fullName(discOf(entry.discId))}
-            {entry.discId !== entry.start.discId && (
-              <small>was {fullName(discOf(entry.start.discId))}</small>
-            )}
+            {entry.discId !== entry.start.discId && <small>was {fullName(discOf(entry.start.discId))}</small>}
           </p>
           <p class="where">{where(entry, u)}</p>
           <p class="about">{about(entry, u)}</p>

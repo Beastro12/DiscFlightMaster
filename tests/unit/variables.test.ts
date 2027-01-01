@@ -1,9 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import { DISCS, destroyer, fullName, shortName } from "../../src/data/discs";
-import { baseOf, discOf, GRAMS, isDisc, makeOf, ownId, plainId, WORN, withMake } from "../../src/data/discs/own";
+import {
+  baseOf,
+  discOf,
+  GRAMS,
+  isDisc,
+  makeOf,
+  ownId,
+  plainId,
+  WORN,
+  withMake,
+} from "../../src/data/discs/own";
 import { LEVEL, shelter, simulate } from "../../src/physics";
 import { decode, encode } from "../../src/state/codec";
-import { DEFAULT_AIR, DEFAULT_GROUND, speedReading, STARTER_THROW } from "../../src/state/fields";
+import { DEFAULT_AIR, DEFAULT_GROUND, STARTER_THROW, speedReading } from "../../src/state/fields";
 import { blown, gusty, rangeOf, whyWide } from "../../src/state/range";
 import { kindOf } from "../../src/state/shots";
 
@@ -13,7 +23,13 @@ describe("weight and wear", () => {
   const worn = withMake("destroyer", { grams: 160, worn: 2 });
 
   it("are part of the disc, so a link carries them", () => {
-    const flight = { name: "a", discId: worn, throw: STARTER_THROW, air: DEFAULT_AIR, ground: DEFAULT_GROUND };
+    const flight = {
+      name: "a",
+      discId: worn,
+      throw: STARTER_THROW,
+      air: DEFAULT_AIR,
+      ground: DEFAULT_GROUND,
+    };
     const back = decode(encode({ units: "metric", flights: [flight] }))!;
     expect(back.problems).toEqual([]);
     expect(back.flights[0]!.discId).toBe(worn);
@@ -48,14 +64,15 @@ describe("weight and wear", () => {
       "destroyer@60w1",
       "destroyer@900w0",
       "destroyer@160w1@160w1",
-      "aviar@160w1",
+      "judge@160w1",
       "@160w1",
     ])
       expect(isDisc(bad), bad).toBe(false);
   });
 
   it("turn a disc more: lighter, and each step of wear", () => {
-    const end = (id: string) => simulate({ ...STARTER_THROW, hyzerDeg: 2 }, discOf(id), DEFAULT_AIR).summary.landingY;
+    const end = (id: string) =>
+      simulate({ ...STARTER_THROW, hyzerDeg: 2 }, discOf(id), DEFAULT_AIR).summary.landingY;
     expect(end(withMake("destroyer", { grams: 150 }))).toBeLessThan(end("destroyer"));
     for (let w = WORN.min; w < WORN.max; w++)
       expect(end(withMake("teebird", { worn: w + 1 }))).toBeLessThan(end(withMake("teebird", { worn: w })));
@@ -116,5 +133,7 @@ it("lines have the name a player would give them, also mirrored", () => {
   expect(named("buzzz", { speedMs: 21, spinRpm: 1000, hyzerDeg: 0, launchDeg: 6 })).toBe("straight");
   for (const disc of Object.keys(DISCS))
     for (const hyzerDeg of [-20, 0, 20])
-      expect(named(disc, { hyzerDeg, throwType: "forehand", aimDeg: 10 })).toBe(named(disc, { hyzerDeg, aimDeg: -10 }));
+      expect(named(disc, { hyzerDeg, throwType: "forehand", aimDeg: 10 })).toBe(
+        named(disc, { hyzerDeg, aimDeg: -10 }),
+      );
 });

@@ -72,14 +72,19 @@ export function withMake(id: string, change: Partial<Make>): string {
 }
 /** In words: "more stable", "worn", "very worn". */
 export const wornWord = (worn: number): string =>
-  worn === 0 ? "as filmed" : worn < 0 ? "more stable" : worn === 1 ? "broken in" : worn === 2 ? "worn" : "very worn";
+  worn === 0
+    ? "as filmed"
+    : worn < 0
+      ? "more stable"
+      : worn === 1
+        ? "broken in"
+        : worn === 2
+          ? "worn"
+          : "very worn";
 
 function remake(plain: Disc, id: string, { grams, worn }: Make): Disc {
   const moved = (a: Adjust): Adjust => ({ ...a, cmShift: a.cmShift - WEAR * worn });
-  const says = [
-    ...(grams === gramsOf(plain) ? [] : [`${grams} g`]),
-    ...(worn ? [wornWord(worn)] : []),
-  ];
+  const says = [...(grams === gramsOf(plain) ? [] : [`${grams} g`]), ...(worn ? [wornWord(worn)] : [])];
   return {
     ...plain,
     id,

@@ -121,7 +121,8 @@ function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number,
     const { x, y } = flight.samples[flight.samples.length - 1]!;
     const away = Math.hypot(x - bx, y - by);
     const flown = flight.summary.carryM >= FLOWN * flight.summary.totalM;
-    if (!best || (flown === best.flown ? away < best.away : flown)) best = { throw: t, power, kind: kindOf(flight, t), away, flown };
+    if (!best || (flown === best.flown ? away < best.away : flown))
+      best = { throw: t, power, kind: kindOf(flight, t), away, flown };
     if (away < 1.5) break;
     const off = line + Math.atan2(y, x) / DEG;
     aimDeg = Math.min(line + 50, Math.max(line - 50, aimDeg + off));

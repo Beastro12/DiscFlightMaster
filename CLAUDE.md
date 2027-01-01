@@ -34,7 +34,7 @@ Shots are realistic and accurate in both. Everything is judged by that.
 - Tag claims: VER checked at the source, INF calculated or concluded, UNV second-hand, P project owner.
 
 ## Before showing anything
-- Run `npm run model`: the model against known disc behaviour, every variable, the places and the advice. A mismatch is reported first, not buried.
+- Run `npm run model`: the model against known disc behaviour, every disc against a second source, every variable, the places and the advice. A mismatch is reported first, not buried.
 - Ask: would a player who has thrown 10,000 discs laugh at this? Check slider ranges, defaults, words and pictures with that eye.
 - Design in rounds: the idea in one sentence, a sketch, what is wrong with it in writing, the next round. Judge it at the size and place where it is seen. Never show the first thing that works (P).
 - The place where it is seen (P): an iPhone 17 Pro Max held sideways, in a browser with its own bar and the camera island at one side. That leaves about 956 × 369.
@@ -93,4 +93,5 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | Discs kept to those with their own airflow table, for weeks, without testing if that is needed. It is not | Write down all routes and test them before choosing one. Keep asking if the first choice still holds |
 | "16 of 16 discs pass" read as proof. It showed that we can match one source. At full power that source had a putter 40 m farther than the wind tunnel and the owner | A fit says nothing about the source. Ask a second one |
 | The finder aimed the landing at the basket, and the disc slid 23 m past | Aim at what the player wants in the end: where the disc lies |
+| Four yardsticks broke when very understable discs joined the list. They were measured at the landing, where a disc that has turned over cannot go further right | Measure an effect where it can still show, and over every disc |
 | Wear built in with the wrong sign, seen only because the expectation was written down first | Every new input gets its line in `scripts/variables.ts` before it gets a slider |

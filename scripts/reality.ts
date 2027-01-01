@@ -130,8 +130,9 @@ check("the same throw into a headwind turns more", into.end < calmThrow.end && i
 const thin = own({}, { elevationM: 1600 });
 check("high altitude: more fade", thin.end > calmThrow.end, say(thin));
 
-// Discs next to each other, each with the ordinary throw
-const each = Object.fromEntries(Object.entries(DISCS).map(([id, d]) => [id, own({ speedMs: 85 * KMH, spinRpm: 1150, hyzerDeg: 5 }, {}, d)]));
+// Discs next to each other, each with the ordinary throw. These are the ones players agree on; the rest: scripts/bag.ts
+const known = ["destroyer", "wraith", "firebird", "roadrunner", "teebird", "buzzz", "roc", "aviar"];
+const each = Object.fromEntries(known.map((id) => [id, DISCS[id]!] as const).map(([id, d]) => [id, own({ speedMs: 85 * KMH, spinRpm: 1150, hyzerDeg: 5 }, {}, d)]));
 const list = Object.entries(each).map(([id, x]) => `${id} ${m(x.carry)} m/${m(x.end)}`).join(", ");
 const drivers = ["destroyer", "wraith", "firebird", "roadrunner", "teebird"];
 check("Firebird fades harder than the other drivers", drivers.every((id) => id === "firebird" || each[id]!.end / each[id]!.carry < each.firebird!.end / each.firebird!.carry), list);

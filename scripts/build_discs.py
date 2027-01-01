@@ -196,7 +196,79 @@ def disc(name):
         }})
 
 
+# --- the rest of the bag ---------------------------------------------------------------------------------------
+# Discs without an airflow table of their own. scripts/standard.ts gives each one the table of another golf disc.
+# Flight numbers: the makers' numbers as listed in DiscIt (github.com/cdleveille/discit-api, MIT), read 1 Jan 2027.
+# Sizes: PDGA approved disc listing, as above. diameter, height, rim depth, rim width in mm, maximum weight in g, date.
+BAG = [
+    ("Innova", "Tern", "distance", (12, 6, -3, 2), (211, 17, 11, 23, 175.1, "Dec 3, 2012")),
+    ("Innova", "Shryke", "distance", (13, 6, -2, 2), (211, 17, 12, 23, 175.1, "Nov 14, 2016")),
+    ("Innova", "Boss", "distance", (13, 5, -1, 3), (212, 15, 12, 25, 176.0, "Aug 26, 2008")),
+    ("Innova", "Beast", "distance", (10, 5, -2, 2), (212, 14, 11, 20, 176.0, "Dec 2, 2002")),
+    ("Innova", "Mamba", "distance", (11, 6, -5, 1), (211, 17, 11, 21, 175.1, "Jan 22, 2012")),
+    ("Discraft", "Force", "distance", (12, 5, 0, 3), (211, 17, 12, 23, 175.1, "Feb 21, 2008")),
+    ("Discraft", "Nuke", "distance", (13, 5, -1, 3), (212, 16, 12, 25, 176.0, "Oct 31, 2009")),
+    ("Discmania", "PD", "distance", (10, 4, 0, 3), (211, 17, 12, 19, 175.1, "Jul 2, 2008")),
+    ("Innova", "Thunderbird", "fairway", (9, 5, 0, 2), (212, 16, 11, 19, 176.0, "Aug 5, 2014")),
+    ("Innova", "Valkyrie", "fairway", (9, 4, -2, 2), (211, 14, 12, 19, 175.1, "Aug 28, 2000")),
+    ("Innova", "Sidewinder", "fairway", (9, 5, -3, 1), (211, 14, 12, 18, 175.1, "Nov 24, 2004")),
+    ("Innova", "TL", "fairway", (7, 5, -1, 1), (211, 16, 12, 18, 175.1, "Mar 8, 2007")),
+    ("Innova", "Eagle", "fairway", (7, 4, -1, 3), (212, 16, 12, 17, 176.0, "Mar 12, 1999")),
+    ("Innova", "Leopard", "fairway", (6, 5, -2, 1), (212, 16, 11, 16, 176.0, "May 12, 1999")),
+    ("Discraft", "Undertaker", "fairway", (9, 5, -1, 2), (211, 18, 11, 19, 175.1, "Apr 6, 2016")),
+    ("Discmania", "FD", "fairway", (7, 6, 0, 1), (212, 18, 11, 18, 176.0, "Nov 13, 2011")),
+    ("Dynamic Discs", "Felon", "fairway", (9, 3, 0.5, 4), (212, 18, 11, 20, 176.0, "Jul 14, 2014")),
+    ("Dynamic Discs", "Escape", "fairway", (9, 5, -1, 2), (211, 20, 11, 20, 175.1, "Dec 7, 2012")),
+    ("Latitude 64", "Explorer", "fairway", (7, 5, 0, 2), (212, 17, 11, 18, 176.0, "Dec 11, 2017")),
+    ("Latitude 64", "River Pro", "fairway", (7, 7, -1, 1), (214, 18, 13, 18, 177.6, "Apr 13, 2017")),
+    ("Innova", "Roc3", "midrange", (5, 4, 0, 3), (218, 20, 13, 14, 180.9, "Aug 29, 2017")),
+    ("Innova", "Mako3", "midrange", (5, 5, 0, 0), (217, 19, 14, 14, 180.1, "Aug 29, 2017")),
+    ("Discraft", "Comet", "midrange", (4, 5, -2, 1), (218, 21, 13, 12, 180.9, "Oct 31, 1995")),
+    ("Discmania", "MD3", "midrange", (5, 5, 0, 1), (218, 19, 13, 14, 180.9, "Mar 29, 2013")),
+    ("Dynamic Discs", "Truth", "midrange", (5, 5, -1, 1), (217, 17, 12, 15, 180.1, "Jun 18, 2013")),
+    ("Latitude 64", "Compass", "midrange", (5, 5, 0, 1), (216, 23, 13, 13, 179.3, "Dec 9, 2015")),
+    ("Innova", "Aviar3", "putter", (3, 2, 0, 2), (212, 19, 15, 10, 176.0, "Feb 8, 2017")),
+    ("Discraft", "Zone", "putter", (4, 3, 0, 3), (211, 20, 13, 12, 175.1, "May 28, 2008")),
+    ("Discraft", "Luna", "putter", (3, 3, 0, 3), (211, 20, 14, 11, 175.1, "Dec 28, 2018")),
+    ("Discraft", "Challenger", "putter", (2, 3, 0, 2), (210, 22, 16, 10, 174.3, "Jan 26, 2003")),
+    ("Discmania", "P2", "putter", (2, 3, 0, 1), (212, 21, 15, 10, 176.0, "Mar 8, 2007")),
+    ("Dynamic Discs", "Judge", "putter", (2, 4, 0, 1), (212, 20, 15, 11, 176.0, "Dec 7, 2012")),
+    ("Latitude 64", "Pure", "putter", (3, 3, -1, 1), (212, 18, 14, 10, 176.0, "Apr 13, 2009")),
+    ("Westside", "Harp", "putter", (4, 3, 0, 3), (212, 16, 14, 11, 176.0, "Oct 28, 2013")),
+]
+
+
+def bag():
+    rows = [{
+        "id": name.lower().replace(" ", "_"), "maker": maker, "name": name, "type": type_, "flightNumbers": numbers,
+        "sizeMm": [d, h, depth, w], "maxGrams": grams, "approved": date,
+        "inertia": [round(x, 6) for x in inertia(d, w, depth)],
+    } for maker, name, type_, numbers, (d, h, depth, w, grams, date) in BAG]
+    write(OUT / "bag.json", rows)
+
+
+def check_drag():
+    """Drag at 0 degrees follows the width of the rim: a thin, blunt rim drags more. Each table left out once."""
+    names = ["Wraith", *(n for n in FLIGHT if n != "Wraith")]
+    cd0 = []
+    for n in names:
+        t = json.loads((OUT / f"aero-{n.lower()}-{'cfd' if n in FILES else 'tunnel'}.json").read_text())
+        cd0.append(float(np.interp(0, t["alphaDeg"], t["CD"])))
+    x, y = np.array([10 / PDGA[n][3] for n in names]), np.array(cd0)
+    b, a = np.polyfit(x, y, 1)
+    off = []
+    for i in range(len(x)):
+        k = np.arange(len(x)) != i
+        q, p = np.polyfit(x[k], y[k], 1)
+        off.append(100 * ((p + q * x[i]) / y[i] - 1))
+    print(f"drag at 0 degrees = {a:.4f} + {b:.4f} / rim width in cm. Left out once:",
+          ", ".join(f"{n} {o:+.0f} %" for n, o in zip(names, off)))
+    assert max(map(abs, off)) < 15, "the rule for the drag fails its test"
+
+
 check_inertia()
 for n in FLIGHT:
     disc(n)
-print("written:", ", ".join(FLIGHT))
+check_drag()
+bag()
+print("written:", ", ".join([*FLIGHT, *(b[1] for b in BAG)]))

@@ -51,8 +51,13 @@ check(
   perMph.every((v) => v > 5.5 && v < 8),
   perMph.map((v) => v.toFixed(1)).join(", "),
 );
-const spun = (d: Disc) => fly(d, drive(60, { spinRpm: 1500 })).left - fly(d, drive(60, { spinRpm: 1000 })).left;
-check("Spin", "more spin, less turn: ends further left", every(all, (d) => spun(d) > 0), list(all, (d) => m(spun(d))));
+// On the way, not at the landing: a disc that turns over and dives ends at the same slant with any spin, only farther out
+const out40 = (d: Disc, t: Partial<ThrowInput>, mph = 60) =>
+  simulate(drive(mph, t), d, DEFAULT_AIR, { dt: 2e-3, sampleEvery: 5, ground: LEVEL }).samples.find((p) => p.x >= 40)!.y;
+const spun = (d: Disc) => out40(d, { spinRpm: 1500 }) - out40(d, { spinRpm: 1000 });
+// a Firebird does not turn. Spin holds back its fade, so there it goes the other way
+const turns = all.filter((d) => fly(d, drive(60, { hyzerDeg: 0 })).turned > 1);
+check("Spin", "more spin, less turn: a disc that turns is further left 40 m out", turns.length > 15 && every(turns, (d) => spun(d) > 0), list(turns, (d) => spun(d).toFixed(1)));
 const nosed = (d: Disc) => {
   const [a, b] = [fly(d, drive(60)), fly(d, drive(60, { noseDeg: 3 }))];
   return { carry: (b.carry - a.carry) / 3, left: (b.left - a.left) / 3, high: b.high - a.high };
@@ -72,10 +77,7 @@ check(
 );
 // how far off the line on the way, 40 m out: a steep throw also drops sooner, so where it lands says something else
 const bent = (d: Disc) =>
-  [-10, 0, 10, 20, 30].map((hyzerDeg) => {
-    const f = simulate(drive(50, { hyzerDeg }), d, DEFAULT_AIR, { dt: 2e-3, sampleEvery: 5, ground: LEVEL });
-    return f.samples.find((p) => p.x >= 40)!.y;
-  });
+  [-10, 0, 10, 20, 30].map((hyzerDeg) => out40(d, { hyzerDeg }, 50));
 check(
   "Hyzer",
   "each step of it bends the throw further left, 40 m out",
@@ -139,8 +141,9 @@ const worn = (d: Disc) =>
 const steps = (d: Disc) => worn(d).slice(1).map((v, i) => worn(d)[i]! - v);
 const middle = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
 const step = middle(all.flatMap(steps));
-// the Roadrunner lies on its side already, more turn cannot bring it further
-check("Wear", "a flat throw ends further right with each step, in the middle by one point of turn: 5 to 15 % of the distance (24 discs)", step > 5 && step < 15 && all.every((d) => d.id === "roadrunner" || steps(d).every((v) => v > 0)), `middle ${step.toFixed(0)} %. ${list(all, (d) => worn(d).map(m).join(" "))} % left`);
+// the direction on the way, as for the spin: a disc that lies on its side already cannot end further out
+const wornOut = (d: Disc) => [-1, 0, 1, 2].map((w) => out40(discOf(withMake(d.id, { worn: w })), { hyzerDeg: 0 }));
+check("Wear", "a flat throw is further right 40 m out with each step, and ends further right, in the middle by one point of turn: 5 to 15 % of the distance (24 discs)", step > 5 && step < 15 && all.every((d) => wornOut(d).every((v, i, a) => i === 0 || v < a[i - 1]!)), `middle ${step.toFixed(0)} %. ${list(all, (d) => worn(d).map(m).join(" "))} % left`);
 
 // --- the place
 const sloped = (d: Disc, uphillPct: number) => fly(d, drive(55), {}, { uphillPct }).carry;
@@ -156,7 +159,9 @@ const ran = (d: Disc, cover: GroundInput["cover"]) => {
 check("Ground", "snow stops it, long grass soon, ice lets it slide farthest", every(some, (d) => ran(d, "snow") < ran(d, "long") && ran(d, "long") < ran(d, "ice") && ran(d, "grass") < ran(d, "ice")), list(some, (d) => (["snow", "long", "grass", "hard", "ice"] as const).map((c) => ran(d, c).toFixed(0)).join(" ")));
 const rolled = (d: Disc, cover: GroundInput["cover"]) =>
   Math.max(...[0, 3, 6, 9].flatMap((launchDeg) => [-30, -40, -50, -60, -70].map((hyzerDeg) => fly(d, drive(60, { launchDeg, hyzerDeg, wobbleDeg: 3 }), {}, { cover }).total)));
-const rollers = (cover: GroundInput["cover"]) => some.map((d) => rolled(d, cover) / top(d, 60));
+// drivers only: nobody threw a midrange in that contest
+const contest = ["destroyer", "wraith", "teebird"].map((id) => DISCS[id]!);
+const rollers = (cover: GroundInput["cover"]) => contest.map((d) => rolled(d, cover) / top(d, 60));
 check("Rollers on short grass", "as far as through the air, 80 to 115 % (Pro Worlds 2002, VER)", rollers("grass").every((v) => v > 0.8 && v < 1.15), rollers("grass").map((v) => `${(100 * v).toFixed(0)} %`).join(", "));
 check("Rollers on hard ground", "somewhat farther than on grass (Innova, UNV)", rollers("hard").every((v, i) => v > rollers("grass")[i]! && v < 1.4), rollers("hard").map((v) => `${(100 * v).toFixed(0)} %`).join(", "));
 const lane = (d: Disc, gapM: number) => {

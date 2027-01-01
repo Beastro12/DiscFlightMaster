@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ALL_DISCS, DISCS, SETTINGS } from "../../src/data/discs";
+import {
+  ALL_DISCS,
+  BAG,
+  DISCS,
+  flightNumbers,
+  HELD,
+  isSlow,
+  SETTINGS,
+  shortName,
+} from "../../src/data/discs";
 import { flyPublishedThrow, PUBLISHED } from "../../src/data/validation";
 import type { AirInput, ThrowInput } from "../../src/physics";
 import { simulate } from "../../src/physics";
@@ -19,10 +28,31 @@ describe("the settings of each disc", () => {
   it("stand only on discs that passed: at most 3 m off up to 60 mph and 8 m at 70 mph, on flights kept out", () => {
     for (const id of Object.keys(DISCS)) {
       const off = SETTINGS[id]!.keptOutM;
-      expect(Math.max(...off.slice(0, 3)), id).toBeLessThan(3);
-      expect(off[3]!, id).toBeLessThan(8);
+      // slow discs: two flights, and only how far to the side. Their distance comes from the wind tunnel
+      expect(off.length, id).toBe(isSlow(DISCS[id]!) ? 2 : 4);
+      expect(Math.max(...off.slice(0, 3)), id).toBeLessThanOrEqual(3);
+      expect(off[3] ?? 0, id).toBeLessThanOrEqual(8);
       expect(DISCS[id]!.versions.length, id).toBeGreaterThan(5);
     }
+  });
+  it("leave out the discs that two sources disagree about, each with a reason", () => {
+    for (const [id, why] of Object.entries(HELD)) {
+      expect(ALL_DISCS[id], id).toBeDefined();
+      expect(DISCS[id], id).toBeUndefined();
+      expect(why.length).toBeGreaterThan(20);
+    }
+    expect(Object.keys(DISCS).length + Object.keys(HELD).length).toBe(Object.keys(ALL_DISCS).length);
+  });
+  it("borrow only the table of another disc that has one, and keep their own size and numbers", () => {
+    const own = ["wraith", "firebird", "roadrunner", "teebird", "buzzz", "roc", "aviar"];
+    for (const row of BAG) {
+      const d = ALL_DISCS[row.id]!;
+      expect(own, row.id).toContain(SETTINGS[row.id]!.table);
+      expect(1000 * d.rimWidthM).toBeCloseTo(row.sizeMm[3]!, 6);
+      expect(d.flightNumbers).toEqual(row.flightNumbers);
+      expect(shortName(d)).toBe(row.name);
+    }
+    expect(flightNumbers(ALL_DISCS.felon!)).toBe("9 · 3 · 0.5 · 4");
   });
 });
 
@@ -69,6 +99,7 @@ describe("disc files", () => {
   const GOLF_DISCS = [
     ...["Destroyer", "Wraith", "Flick", "Firebird", "Teebird", "Roadrunner"],
     ...["Buzzz", "Roc", "Aviar"],
+    ...BAG.map((b) => b.name),
   ];
   it("name the golf disc behind every number, and nothing but golf discs", () => {
     for (const d of Object.values(ALL_DISCS)) {

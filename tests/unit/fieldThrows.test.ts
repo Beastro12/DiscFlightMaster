@@ -232,13 +232,13 @@ describe("disc, temperature and slope", () => {
         readDisc,
       ),
     ).toEqual(["destroyer", "destroyer", "destroyer", "firebird", "buzzz"]);
-    expect(["Zone", "Buzzz SS", "Roc3", "Teebird3", "Aviar", ""].map(readDisc)).toEqual(Array(6).fill(null));
+    expect(["Rhyno", "Buzzz SS", "Roc3", "Teebird3", "Judge", ""].map(readDisc)).toEqual(Array(6).fill(null));
   });
 
   it("flags a disc that is not ours and does not replace it", () => {
-    const rows = read("speed,spin,launch,nose,hyzer,Mold\n60,1100,9,0,0,Zone\n60,1100,9,0,0,\n");
-    expect(rows[0]).toMatchObject({ discId: null, unread: { disc: "Zone" } });
-    expect(problemsOf(rows[0]!, "metric")[0]).toContain("Disc says “Zone”.");
+    const rows = read("speed,spin,launch,nose,hyzer,Mold\n60,1100,9,0,0,Rhyno\n60,1100,9,0,0,\n");
+    expect(rows[0]).toMatchObject({ discId: null, unread: { disc: "Rhyno" } });
+    expect(problemsOf(rows[0]!, "metric")[0]).toContain("Disc says “Rhyno”.");
     expect(problemsOf(rows[1]!, "metric")).toEqual(["Disc is missing."]);
     expect(rows.map(toLaunch)).toEqual([null, null]);
   });
@@ -272,7 +272,7 @@ describe("disc, temperature and slope", () => {
     const [t] = restore(old);
     expect(t).toMatchObject({ discId: "destroyer", temperatureC: 15, uphillPct: 0, distanceM: 90 });
     expect(problemsOf(t!, "metric")).toEqual([]);
-    expect(restore('[{"discId":"zone"}]')[0]).toMatchObject({ discId: null, unread: { disc: "zone" } });
+    expect(restore('[{"discId":"rhyno"}]')[0]).toMatchObject({ discId: null, unread: { disc: "rhyno" } });
     expect(restore('[{"discId":"toString"}]')[0]!.discId).toBeNull();
   });
 });
@@ -325,7 +325,7 @@ describe("saving to a file", () => {
   });
 
   it("keeps what could not be used as unusable", () => {
-    const bad = read("speed,spin,launch,nose,hyzer,disc,type\nfast,,9,0,0,Zone,overhead\n")[0]!;
+    const bad = read("speed,spin,launch,nose,hyzer,disc,type\nfast,,9,0,0,Rhyno,overhead\n")[0]!;
     const broken: FieldThrow = { ...bad, windMs: null, temperatureC: null, uphillPct: null };
     const [got] = back(toOwnCsv([broken]));
     expect(got).toMatchObject({
@@ -334,7 +334,7 @@ describe("saving to a file", () => {
       temperatureC: null,
       uphillPct: null,
       release: { speedMs: null, spinRpm: null },
-      unread: { disc: "Zone", speedMs: "fast", throwType: "overhead" },
+      unread: { disc: "Rhyno", speedMs: "fast", throwType: "overhead" },
     });
     expect(toLaunch(got!)).toBeNull();
   });

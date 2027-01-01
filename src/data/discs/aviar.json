@@ -3,7 +3,7 @@
   "name": "Innova Aviar",
   "kind": "estimated",
   "type": "putter",
-  "note": "Lift, drag and turn measured in a wind tunnel, then set on flights of this disc.",
+  "note": "Lift and drag from the wind tunnel. Turn and fade set on flights of this disc.",
   "flightNumbers": [2, 3, 0, 1],
   "massKg": 0.175,
   "diameterM": 0.212,

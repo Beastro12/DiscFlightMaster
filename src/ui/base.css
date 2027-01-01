@@ -508,6 +508,106 @@ input[type="range"] {
 .pick-cover .hint {
   font-weight: 400;
 }
+/* the disc in the hand, and the list to choose another from */
+.disc-pick .chosen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 5px 14px 5px 6px;
+  text-align: left;
+}
+.disc-pick .chosen b {
+  display: block;
+  font: 700 22px / 1.1 var(--display);
+}
+.disc-pick small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.disc-list {
+  /* under the row that stays at the top of the settings */
+  scroll-margin-top: 100px;
+  display: grid;
+  gap: 8px;
+  padding: 10px 0 14px;
+}
+.disc-list input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--paper);
+  color: inherit;
+  /* under 16 px an iPhone zooms in on it */
+  font: 16px var(--body);
+}
+.disc-list .kinds {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.disc-list .kinds button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 4px;
+  border-radius: 0;
+  margin-left: -1px;
+  font-size: 14px;
+}
+.disc-list .kinds button[aria-pressed="true"],
+.disc-row .take[aria-pressed="true"] {
+  background: var(--sign);
+  color: #fff;
+}
+.disc-list h3 {
+  margin: 8px 0 2px;
+  font-size: 18px;
+}
+.disc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  border-bottom: 1px solid var(--line);
+}
+.disc-row button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.disc-row .take {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 8px;
+  text-align: left;
+}
+.disc-row .take span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.disc-row .take[aria-pressed="true"] small {
+  color: inherit;
+}
+.disc-row .star {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--control);
+}
+.disc-row .star path {
+  fill: none;
+}
+.disc-row .star[aria-pressed="true"] {
+  color: var(--sign);
+}
+.disc-row .star[aria-pressed="true"] path {
+  fill: var(--disc);
+}
 /* belongs to the place above it */
 .for-it {
   display: grid;

@@ -1,11 +1,4 @@
-import {
-  type AirInput,
-  type Disc,
-  type GroundInput,
-  LEVEL,
-  simulate,
-  type ThrowInput,
-} from "../physics";
+import { type AirInput, type Disc, type GroundInput, LEVEL, simulate, type ThrowInput } from "../physics";
 
 /**
  * "I throw like this. Which one thing should I work on, and what will it do to my shots?"
