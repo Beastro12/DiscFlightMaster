@@ -15,10 +15,22 @@ Shots are realistic and accurate in both. Everything is judged by that.
 - **When a topic is finished, one message** with: the answer first, why, what it changes for the owner, what is still open.
 - Several finished topics go into one message, each under its own heading.
 - Enough context that it can be understood without scrolling back.
-- Short, plain sentences. Name what was missed or taken out without being asked: silence counts as hiding it.
+- Name what was missed or taken out without being asked: silence counts as hiding it.
 - Before something is handed over: a short QA block. CHECKED: which stated wishes were verified. ASSUMED: what was not said. DIVERGED: where the work leaves these rules, and why.
 - Plan first for every larger step, and wait for the go-ahead. Ask with a question card, not in running text.
 - Every third turn one short line that reminds the owner to look at their usage.
+
+## How to write (P)
+The owner asked for this after the timeline page was rewritten in the manner of Orwell. It holds for every message, plan, question, page and document the owner reads.
+- Use the short word, and the everyday one. Explain a technical word in the same sentence, or do without it.
+- One thought to a sentence. Cut every word that can go.
+- Say who did it: "I blamed other work", not "other work was blamed". Own a mistake in the first person.
+- Write whole sentences, not notes: "The next remark overtook them", not "Overtaken by next remark".
+- Be concrete. Give the number, the disc, the place: "The backhand lands 32 m shorter", not "performance drops in wind".
+- No stock phrases, no worn pictures, no praise of the work.
+- Plain does not mean vague. Keep every fact, doubt and limit, and say what is not known.
+- Leave the owner's own words as they were written.
+- Before sending, read it once as somebody who was not there. Rewrite what they would have to read twice.
 
 ## Before starting on any subject
 1. **Research it.** What do players, makers and studies already know? What values are normal, good, bad, impossible?
