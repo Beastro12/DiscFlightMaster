@@ -97,3 +97,4 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | A button that keeps a shot worked in the unit tests. In the app the list put its shots back over the kept throw at once | After a button that ends something, look at what is still running beside it |
 | Wear built in with the wrong sign, seen only because the expectation was written down first | Every new input gets its line in `scripts/variables.ts` before it gets a slider |
 | The list of shots said 90 of 100, and 96 with an obstacle in the way. The quick search had missed the better line, and every check had passed | Ask what cannot be: an extra limit never makes the best answer better. Measure a shortcut against the slow, complete way |
+| The mando made every link unreadable that had been shared before it. The unit tests read only links of older kinds and of today | Keep one real link of each kind in the tests, and add the newest before a new input goes in |

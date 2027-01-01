@@ -42,16 +42,17 @@ export interface Decoded extends Shared {
 }
 
 /**
- * In the order of the link. What came later stands last: links from before the aim, before the ground and before hill,
- * basket and trees are read as straight ahead over level short grass, with nothing on it.
+ * In the order of the link. What came later stands last: links from before the aim, before the ground, before hill,
+ * basket and trees and before the mando are read as straight ahead over level short grass, with nothing on it.
  */
 const FIRST = [...THROW_FIELDS.filter((f) => f.key !== "aimDeg"), ...AIR_FIELDS];
 const NUMBERS = [...FIRST, ...THROW_FIELDS.filter((f) => f.key === "aimDeg"), ...GROUND_FIELDS];
-const HILL = GROUND_FIELDS.findIndex((f) => f.key === "hillM");
-const LENGTHS = [FIRST.length, FIRST.length + 1, FIRST.length + 1 + HILL, NUMBERS.length];
+/** Every length a link ever had. A new field at the end needs its own line here, or all links from before it break. */
+const upTo = (key: string) => FIRST.length + 1 + GROUND_FIELDS.findIndex((f) => f.key === key);
+const LENGTHS = [FIRST.length, upTo("uphillPct"), upTo("hillM"), upTo("mandoM"), NUMBERS.length];
 const short = (v: number) => String(Number(v.toFixed(4)));
 
-/** `v=1&u=m&f=name~disc~BR~speed~spin~launch~nose~hyzer~wobble~height~wind~from~elevation~temperature~aim~uphill~side~tee~hill~hill at~hill long~basket~basket side~gap&f=...` The third letter of BRg is the ground. */
+/** `v=1&u=m&f=name~disc~BR~speed~spin~launch~nose~hyzer~wobble~height~wind~from~elevation~temperature~aim~uphill~side~tee~hill~hill at~hill long~basket~basket side~gap~mando~mando side&f=...` The third letter of BRg is the ground. */
 export function encode(data: Shared): string {
   const parts = [`v=${VERSION}`, `u=${data.units === "metric" ? "m" : "i"}`];
   for (const f of data.flights.slice(0, MAX_FLIGHTS)) {

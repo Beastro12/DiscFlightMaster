@@ -121,6 +121,23 @@ describe("share link", () => {
     expect(d.flights[0]!.air).toEqual({ windMs: 3, windFromDeg: 90, elevationM: 100, temperatureC: 20 });
   });
 
+  // Links as they were really sent. Never change one. After a new input, add the link of the day before
+  it.each([
+    "v=1&u=m&f=x~destroyer~BRg~26.8224~1100~9~0~4~2~1~3~90~100~20~5~8~-3~2",
+    "v=1&u=m&f=x~destroyer~BRg~26.8224~1100~9~0~4~2~1~3~90~100~20~5~8~-3~2~6~60~80~95~-4~14",
+    "v=1&u=m&f=x~destroyer~BRg~26.8224~1100~9~0~4~2~1~3~90~100~20~5~8~-3~2~6~60~80~95~-4~14~45~-10",
+  ])("still reads a link that was sent out: %s", (link) => {
+    const d = decode(link)!;
+    expect(d.problems).toEqual([]);
+    const sent = link.split("~").slice(15).map(Number);
+    const all = (g: typeof DEFAULT_GROUND) => [
+      ...[g.uphillPct, g.sidePct, g.teeM, g.hillM, g.hillAtM, g.hillLongM],
+      ...[g.basketM, g.basketSideM, g.gapM, g.mandoM, g.mandoSideM],
+    ];
+    // what the link does not know is as on an empty field
+    expect(all(d.flights[0]!.ground)).toEqual([...sent, ...all(DEFAULT_GROUND).slice(sent.length)]);
+  });
+
   it("survives broken links", () => {
     expect(decode("#validation")).toBeNull();
     expect(decode("")).toBeNull();
