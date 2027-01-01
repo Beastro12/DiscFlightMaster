@@ -284,6 +284,10 @@ body:has(.sim.full) {
   opacity: 0;
   visibility: hidden;
 }
+/* the sentence of the fan needs the whole width. The finger is on a number then, not on the pad */
+.phone.upright:has(.said .fan) .aim {
+  visibility: hidden;
+}
 .phone .aiming {
   right: calc(var(--r) + 118px);
   bottom: calc(var(--play) + var(--strip) + 28px);

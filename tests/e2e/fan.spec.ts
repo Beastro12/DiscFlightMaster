@@ -168,6 +168,8 @@ for (const [width, height] of [
         type,
         touchPoints: at === undefined ? [] : [{ x: at, y }],
       });
+    const pad = page.locator(".aim");
+    await expect(pad).toBeVisible();
     await touch("touchStart", x);
     for (const d of [15, 40, 80]) await touch("touchMove", x + d);
     await touch("touchEnd");
@@ -179,6 +181,12 @@ for (const [width, height] of [
     const line = (await said(page).boundingBox())!;
     expect(line.x).toBeGreaterThanOrEqual(0);
     expect(line.x + line.width).toBeLessThanOrEqual(width);
+    // nothing that can be seen lies under the sentence
+    if (await pad.isVisible()) {
+      const at = (await pad.boundingBox())!;
+      const clear = at.x >= line.x + line.width || line.x >= at.x + at.width;
+      expect(clear || at.y >= line.y + line.height || line.y >= at.y + at.height).toBe(true);
+    }
     for (const d of [6, 20, 40]) await touch("touchMove", x + d);
     await expect(page.locator(".above")).toHaveText("Hyzer 13.0°");
     const above = (await page.locator(".above").boundingBox())!;
