@@ -11,7 +11,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 ## What it does
 - 28 discs, from putters to distance drivers, with search and your own bag on top. Set the weight and the wear of the one in your hand
 - Speed, spin, launch, aim, nose, hyzer, wobble and release height; backhand or forehand, right or left hand
-- Sixteen places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
+- Eighteen places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
 - Wind, elevation and temperature
 - "What should I work on?": farther, straighter or more even. One answer, or two when they are close, and a tap flies it next to your throw
 - "Which shot should I throw?" Put a basket on the field and get up to five shots that reach it, side by side: backhand or forehand, hyzer, straight, turnover or flex, each with the disc from your bag that does it best, and how often a throw like yours stops near the basket. Turn the wind and all of them are worked out again
@@ -32,6 +32,8 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Your own throws: type them in or import them, compare them with distances you measured, and save them to a file. Ten measured throws of one disc make it "My Destroyer", or whichever disc it is
 
 No account, no server, no tracking.
+
+**Does a flight look wrong, or do you have measured throws?** See [CONTRIBUTING.md](CONTRIBUTING.md). Field experience is worth more here than the model.
 
 ## Keyboard
 | Key | Action |
