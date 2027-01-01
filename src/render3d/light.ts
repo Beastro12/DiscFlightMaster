@@ -86,5 +86,7 @@ vec3 develop(vec3 light, vec3 d, float far) {
   light = mix(light, light * light * (3.0 - 2.0 * light), 0.3);
   light *= light;
   vec3 haze = textureLod(sky, vec2(skyAt(d).x, 0.035), 5.0).rgb;
+  // haze lies near the ground: who looks down through it from high up sees more than who looks along it
+  far *= 1.0 - 0.6 * smoothstep(0.5, 0.95, -d.z);
   return mix(haze, light, exp(-far * 0.0009 - far * far * 0.0000022));
 }`;

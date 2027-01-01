@@ -1,6 +1,6 @@
 .field3d {
   position: relative;
-  height: clamp(300px, 54vh, 640px);
+  height: 100%;
   overflow: hidden;
   background: #d6e7ec;
 }
@@ -31,9 +31,4 @@
   margin: 0;
   padding: 20px;
   text-align: center;
-}
-@media (max-width: 1000px) {
-  .field3d {
-    height: max(280px, 46svh);
-  }
 }

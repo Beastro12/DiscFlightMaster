@@ -21,7 +21,6 @@ import {
 } from "../state/store";
 import { show, showSide, span, type Units } from "../state/units";
 import { AimPad } from "./AimPad";
-import { phone } from "./layout";
 import { TheirsLine } from "./Theirs";
 
 /** Name and text of each number, rounded like the box where it was typed. */
@@ -98,12 +97,11 @@ const result = (s: FlightSummary, u: Units): Numbers =>
     ["In the air", show("time", u, s.airTimeS, 1)],
   ]);
 
-/** "Right-hand backhand, basket 95 m". Thin or cold air is named only when it is not the normal one. */
-function about(s: Settings, u: Units): string {
-  const parts = [`${s.throw.hand === "right" ? "Right" : "Left"}-hand ${s.throw.throwType}`];
-  if (s.ground.cover !== "grass") parts.push(coverName(s.ground.cover).toLowerCase());
-  return [...parts, ...stands(s, u), ...airWords(s, u)].join(", ");
-}
+/** "Right-hand backhand", and before it what is not normal about the place, because that is easier to forget. */
+const how = ({ throw: t }: Settings, there: string): string =>
+  there
+    ? `${there}, ${t.hand}-hand ${t.throwType}`
+    : `${t.hand === "right" ? "Right" : "Left"}-hand ${t.throwType}`;
 
 /** numbers that are left out while the ground is level */
 const LEVEL_NAMES = new Set(["Slope", "Falls", "Tee"]);
@@ -177,7 +175,7 @@ function Said({ run }: { run: Run }) {
   return (
     <div class="said">
       <TheirsLine held="sideways" />
-      {phone.value && trial.value && <p class="met">Only trying: {trial.value.name.toLowerCase()}</p>}
+      {trial.value && <p class="met">Only trying: {trial.value.name.toLowerCase()}</p>}
       {open && place.length > 0 && <p class="met">{place.join(". ")}</p>}
       {open && start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
     </div>
@@ -205,50 +203,6 @@ function Picks() {
   );
 }
 
-/**
- * Every number of the selected throw, on the picture of its flight. A wide window has them in a card at the left with
- * the old value of what was changed; a small one in a strip at the lower edge, with the other throws one tap away.
- */
-export function ThrowCard() {
-  return phone.value ? <PhoneCard /> : <WideCard />;
-}
-
-function WideCard() {
-  const run = activeRun.value;
-  const { entry, style } = run;
-  const u = units.value;
-  const { windMs, windFromDeg } = entry.air;
-  return (
-    <section
-      class="card"
-      aria-label="Numbers of this throw"
-      style={{ "--run": style.color, "--on-run": style.ink }}
-    >
-      <Picks />
-      {!lineup.value && <AimPad />}
-      <div class="numbers">
-        <header>
-          <span class="badge">{entry.slot + 1}</span>
-          <h2>{entry.name}</h2>
-          <p class="held">
-            {fullName(discOf(entry.discId))}
-            {entry.discId !== entry.start.discId && <small>was {fullName(discOf(entry.start.discId))}</small>}
-          </p>
-          <p class="where">{where(entry, u)}</p>
-          <p class="about">{about(entry, u)}</p>
-        </header>
-        <Said run={run} />
-        <List
-          now={release(entry, u)}
-          before={release(entry.start, u)}
-          windFrom={windMs > 0 ? windFromDeg : undefined}
-        />
-        <Outcome run={run} />
-      </div>
-    </section>
-  );
-}
-
 /** The numbers of the strip. What is missing here, height, slope and air, stands beside the name of the disc. */
 const STRIP = ["Speed", "Spin", "Launch", "Aim", "Nose", "Hyzer", "Wobble", "Wind"];
 
@@ -257,8 +211,55 @@ const Opener = ({ to, says }: { to: Tab; says: string }) => (
   <button type="button" class="opener" aria-label={says} onClick={() => openTab(to)} />
 );
 
+/** Under the field of a wide window: every number of the selected throw, with the old value of what was changed. */
+export function Strip() {
+  const run = activeRun.value;
+  const { entry, style } = run;
+  const u = units.value;
+  const [now, before] = [entry, entry.start].map((e) => {
+    const all = release(e, u);
+    const list = new Map([...STRIP, "Height"].map((name) => [name, all.get(name)!]));
+    const from = all.get("Wind from");
+    if (from) list.set("Wind", `${list.get("Wind")} ${from}`);
+    return list;
+  }) as [Numbers, Numbers];
+  const [disc, was] = [entry, entry.start].map((e) => fullName(discOf(e.discId)));
+  return (
+    <section
+      class="card strip"
+      aria-label="Numbers of this throw"
+      style={{ "--run": style.color, "--on-run": style.ink }}
+    >
+      <Said run={run} />
+      <button
+        type="button"
+        class="whose-throw"
+        title={how(entry, where(entry, u))}
+        onClick={() => openTab("disc")}
+      >
+        <span class="badge">{entry.slot + 1}</span>
+        <span class="thrown">{entry.name}</span>
+        <b class="held">{disc}</b>
+        {disc === was ? (
+          <span class="about">{how(entry, placeWords(entry, u))}</span>
+        ) : (
+          <small>was {was}</small>
+        )}
+      </button>
+      <div class="release">
+        <List now={now} before={before} windFrom={entry.air.windMs > 0 ? entry.air.windFromDeg : undefined} />
+        <Opener to="throw" says="Change the release" />
+      </div>
+      <div class="outcome">
+        <Outcome run={run} />
+        <Opener to="result" says="All results" />
+      </div>
+    </section>
+  );
+}
+
 /** On a phone the picture has the whole screen. The numbers are one line on it, everything else is a tap away. */
-function PhoneCard() {
+export function ThrowCard() {
   const run = activeRun.value;
   const { entry, style } = run;
   const u = units.value;

@@ -9,16 +9,37 @@ import {
   removeFlight,
   rename,
   setVisible,
+  showAllThrows,
+  showOnly,
   units,
 } from "../state/store";
 import { show } from "../state/units";
 import { Undo } from "./Controls";
+import { Eye } from "./Eye";
 import { phone } from "./layout";
 import { TheirsChoice } from "./Theirs";
 
 /** Keeps the keyboard in the list: without this the focus would fall back to the page. */
 const focusName = () =>
   requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".flights li.active input")?.focus());
+
+/** All lines at once. In a wide window these stand on the field. */
+function ShowHide() {
+  const list = entries.value;
+  const others = list.some((e) => e.visible && e.id !== activeId.value);
+  const hidden = list.some((e) => !e.visible);
+  if (!others && !hidden) return null;
+  return (
+    <div class="menu-pair">
+      <button type="button" disabled={!hidden} onClick={showAllThrows}>
+        Show all
+      </button>
+      <button type="button" disabled={!others} onClick={() => showOnly(activeId.value)}>
+        Hide others
+      </button>
+    </div>
+  );
+}
 
 /** The list of throws to compare. Selecting one makes it the throw being edited. */
 export function Flights() {
@@ -73,24 +94,12 @@ export function Flights() {
               <button
                 type="button"
                 class="icon"
-                aria-pressed={entry.visible || active}
+                aria-pressed={entry.visible}
                 aria-label={`Show ${entry.name}`}
-                title={active ? "The selected throw is always shown" : "Show or hide"}
-                disabled={active}
+                title={entry.visible ? "Hide this line" : "Show this line"}
                 onClick={() => setVisible(entry.id, !entry.visible)}
               >
-                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-                  <path
-                    d="M1 10s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  />
-                  <circle cx="10" cy="10" r="2.6" fill="currentColor" />
-                  {!(entry.visible || active) && (
-                    <path d="M3 17 17 3" stroke="currentColor" stroke-width="2" />
-                  )}
-                </svg>
+                <Eye open={entry.visible} />
               </button>
               <button
                 type="button"
@@ -111,7 +120,8 @@ export function Flights() {
           );
         })}
       </ul>
-      {phone.value && <Undo />}
+      {phone.value && <ShowHide />}
+      <Undo />
       <button type="button" onClick={newThrow} disabled={full}>
         {full ? "Five throws is the limit" : "Copy to a new throw"}
       </button>

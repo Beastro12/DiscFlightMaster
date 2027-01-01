@@ -15,6 +15,7 @@ import {
   STARTER_THROW,
   WITH_WOBBLE,
 } from "./fields";
+import { rememberLook } from "./look";
 import { numbers, ownPart, typical } from "./numbers";
 import { fromBasket, mandoBy } from "./place";
 import { flyVersions, type Range } from "./range";
@@ -78,7 +79,8 @@ export const STYLES: readonly Style[] = [
  * after the disc, or flying along with it.
  */
 export type OwnMode = "stay" | "look" | "follow";
-export type CameraMode = "flight" | "tee" | "close" | OwnMode;
+export const READY_MODES = ["flight", "tee", "close", "side", "above"] as const;
+export type CameraMode = (typeof READY_MODES)[number] | OwnMode;
 export const isOwn = (m: CameraMode): m is OwnMode => m === "stay" || m === "look" || m === "follow";
 export type View = "simulator" | "validation";
 
@@ -91,11 +93,11 @@ export const view = signal<View>("simulator");
 export const mine = signal<Decoded | null>(null);
 /** Auto mode: a new throw, a chosen throw and every changed value fly at once. Off: they wait for the Throw button. */
 export const auto = signal(false);
-/** On a phone: true while the settings lie over the picture. */
+/** True while the settings lie over the picture. */
 export const panel = signal(false);
 export const TABS = ["throw", "disc", "place", "shots", "result", "work", "more"] as const;
 export type Tab = (typeof TABS)[number];
-/** On a phone: which part of the settings is open. */
+/** Which part of the settings is open. */
 export const tab = signal<Tab>("throw");
 export function openTab(t: Tab): void {
   batch(() => {
@@ -462,8 +464,23 @@ export function setPlace({ air, ground }: Pick<Place, "air" | "ground">): void {
 export function rename(id: number, name: string): void {
   entries.value = entries.value.map((e) => (e.id === id ? { ...e, name } : e));
 }
+/** Shows or hides the line of a throw. The selected one keeps its disc, so that there is something to throw. */
 export function setVisible(id: number, visible: boolean): void {
-  change(id, (e) => ({ ...e, visible }));
+  entries.value = entries.value.map((e) => (e.id === id ? { ...e, visible } : e));
+}
+/** Every line again. */
+export function showAllThrows(): void {
+  if (entries.value.some((e) => !e.visible))
+    entries.value = entries.value.map((e) => ({ ...e, visible: true }));
+}
+/** Selects this throw and hides all others. */
+export function showOnly(id: number): void {
+  batch(() => {
+    pick(id);
+    entries.value = entries.value.map((e) =>
+      e.visible === (e.id === id) ? e : { ...e, visible: e.id === id },
+    );
+  });
 }
 
 /**
@@ -497,10 +514,11 @@ export function addFlight(from?: SharedFlight, full?: Full): boolean {
 export function newThrow(): void {
   if (addFlight()) replay();
 }
-/** Selects a throw. In auto mode it flies at once. */
+/** Selects a throw. One that was hidden comes back. In auto mode it flies at once. */
 export function pick(id: number): void {
   if (id === frontId.value) return;
   batch(() => {
+    if (entries.value.some((e) => e.id === id && !e.visible)) setVisible(id, true);
     trial.value = null;
     backToTee();
     if (id < 0) lineup.value = { ...lineup.value!, front: linedId(id) };
@@ -783,6 +801,7 @@ export function start(): void {
   wholeRelease.value = readText(WOBBLE_KEY) !== "alone";
   preview.value = readText(PATH_KEY) !== "off";
   thrower.value = readText(THROWER_KEY) !== "off";
+  rememberLook();
   effect(() => void writeText(THROWER_KEY, thrower.value ? "on" : "off"));
   effect(() => void writeText(AUTO_KEY, auto.value ? "on" : "off"));
   effect(() => void writeText(WOBBLE_KEY, wholeRelease.value ? "whole" : "alone"));

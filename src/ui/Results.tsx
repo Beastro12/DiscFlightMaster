@@ -339,12 +339,3 @@ export function Tables() {
     </div>
   );
 }
-
-export function Results() {
-  return (
-    <section class="sign" aria-label="Results">
-      <Sign />
-      <Tables />
-    </section>
-  );
-}

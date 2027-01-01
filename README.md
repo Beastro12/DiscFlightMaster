@@ -24,9 +24,11 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - A bad wobble brings the rest of a bad release along, as in real throws, or comes alone
 - 3D fairway with photographed trees, grass and sky. Ready views: Flight, Tee and Close. Your own: Stay, Look and Follow. Slow motion and scrubbing
 - A thrower runs up and lets the disc go exactly as your numbers say: backhand and forehand, either hand. A switch sends the thrower away
-- Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then it can Stay, Look after the disc or Follow it
+- Look at a flight from behind, from the tee, from close by, from the side or from above, or press Fit to get every throw into the picture
+- Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then it can Stay, Look after the disc or Follow it, and one place can be kept
 - Every distance comes with a range: what the disc versions that fit the same filmed flights say about this throw
-- Hide the path and the result until the disc has landed, with the Path switch
+- Show the lines behind the disc, whole or not at all, thick or thin, and hide any throw
+- Hide the path and the result until the disc has landed, with "Path before the throw" under Lines
 - Aim with a thumb pad on the picture: sideways turns the throw, up and down changes the launch, a double tap aims straight. Nothing flies until you press Throw. Switch Auto on and every change flies at once
 - Top view, side view, and speed, spin and height over time
 - Up to five throws side by side, saved in your browser, shared as a link
@@ -44,10 +46,13 @@ No account, no server, no tracking.
 | Space | Play or pause |
 | ← → | Move 0.1 s (with Shift: 1 s) |
 | C | Next camera |
+| F | Fit every shown throw in |
+| L | Lines: off, behind the disc, whole |
+| H | Hide everything but the field and the numbers, and back |
 | 1-5 | Select a throw |
 | Arrows, + and − | Turn and zoom your own camera, with Shift move it, when the 3D view has focus |
 
-C and 1-5 can be switched off below the settings.
+Letters and numbers can be switched off behind "⋯", under "Keys for the field".
 
 ## Run it
 Needs Node 22.

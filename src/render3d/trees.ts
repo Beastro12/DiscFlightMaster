@@ -35,6 +35,7 @@ import {
   woodOf,
 } from "../physics";
 import { HEIGHT_GLSL } from "../physics/terrain";
+import { sampleAt } from "../state/sampling";
 import broad from "./assets/broad.webp";
 import firA from "./assets/fir-a.webp";
 import firB from "./assets/fir-b.webp";
@@ -176,6 +177,24 @@ export function outOfTheWay(
         })),
   );
 }
+
+/**
+ * For a look from the side or from above: trees between the eye and a flight are left out, real ones too, as in a
+ * drawing that is cut open. Only a tree the disc has hit stays.
+ */
+export function cutOpen(
+  spots: readonly Tree[],
+  flights: readonly Flight[],
+  sights: readonly Sight[],
+  land?: Terrain,
+): Tree[] {
+  if (!sights.length) return [...spots];
+  const hits = flights.flatMap((f) => f.trees.filter((h) => h.part === "trunk").map((h) => sampleAt(f, h.t)));
+  const hit = (t: Tree) => hits.some((h) => Math.hypot(t.x - h.x, t.y - h.y) < 1);
+  return spots.filter((t) => hit(t) || !outOfSight(t, sights, land));
+}
+const outOfSight = (t: Tree, sights: readonly Sight[], land?: Terrain) =>
+  outOfTheWay([t], [], sights, land).length === 0;
 
 /** Finds the picture of the tree for a view from azimuth `a`. A mirrored tree is mirrored in the plane of the sun, so that its light stays right. */
 const VIEW_GLSL = /* glsl */ `
@@ -497,13 +516,17 @@ export class Trees {
     this.fill();
   }
 
-  arrange(flights: readonly Flight[], sights: readonly Sight[]): void {
+  /** `over` are the looks of a camera that shows all throws from the side or from above. */
+  arrange(flights: readonly Flight[], sights: readonly Sight[], over: readonly Sight[] = []): void {
     const same = (a: Tree[], b: Tree[]) => a.length === b.length && a.every((s, i) => s === b[i]);
     const { real } = this;
-    const now = real ? [...real] : outOfTheWay(this.spots, flights, sights, this.land.shape);
+    const all = [...sights, ...over];
+    const now = real
+      ? cutOpen(real, flights, over, this.land.shape)
+      : outOfTheWay(this.spots, flights, all, this.land.shape);
     // a throw that is aimed far to the side goes into the wood
     const scenery = real ? this.wood.filter(outside(this.gap)) : this.wood;
-    const wood = outOfTheWay(scenery, flights, real ? [] : sights, this.land.shape);
+    const wood = outOfTheWay(scenery, flights, real ? over : all, this.land.shape);
     if (same(now, this.standing) && same(wood, this.open)) return;
     this.standing = now;
     this.open = wood;

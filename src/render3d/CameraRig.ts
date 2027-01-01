@@ -1,8 +1,10 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { type Flight, LEVEL, type Sample, type Terrain, terrain } from "../physics";
+import type { Viewpoint } from "../state/look";
 import { sampleAt } from "../state/sampling";
 import { type CameraMode, isOwn, type Run } from "../state/store";
 import { closeFilm, type Film, flightFilm, type Shot } from "./film";
+import { frameBox, type Room, seeAll } from "./frame";
 import { OVER_GROUND, OwnCamera } from "./own";
 import type { Sight } from "./trees";
 
@@ -26,10 +28,21 @@ const STEP = 4 * DEG;
 const HEADROOM_PX = 68;
 /** how far a finger turns the camera, radians per css pixel */
 const TURN = 0.0062;
+/** Side looks down a little, so that the grass shows where a disc lands. Above is not quite straight down: trees and hills keep their shape */
+const LOOKS = { side: { az: 90, down: 7 }, above: { az: 0, down: 72 } } as const;
+/** Fit never looks along the grass, where one line hides the other, and never straight down */
+const [FIT_LOW, FIT_HIGH] = [18 * DEG, 80 * DEG];
+/** room at the sides, css pixels */
+const MARGIN_PX = 26;
 /** seconds for the picture to slide aside when the settings open */
 const SLIDE_S = 0.07;
 
+type Pose = ReturnType<typeof seeAll>;
 const shot = (): Shot => ({ position: new Vector3(), target: new Vector3(), fov: 45 });
+const sightsOf = (eye: Vector3, flights: readonly Flight[]): Sight[] =>
+  flights.flatMap(({ samples }) =>
+    samples.filter((_, i) => i % 40 === 0).map((s): Sight => [eye, new Vector3(s.x, s.y, s.z)]),
+  );
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Parts of the picture that lie under something else, css pixels. */
@@ -37,6 +50,8 @@ export interface Covered {
   left: number;
   right: number;
   below: number;
+  /** height of the strip of buttons at the lower edge of the free part: a camera that frames throws keeps them above it */
+  low?: number;
   /** too small to move the picture for, but no sign is put behind them */
   buttons: readonly Box[];
 }
@@ -87,6 +102,7 @@ export class CameraRig {
   /** share of the picture width and height that is free */
   private open = 1;
   private openHigh = 1;
+  private low = 12;
   private width = 1;
   private height = 1;
   /** how far the middle of the free part is from the middle of the picture, css pixels, now and wanted */
@@ -104,13 +120,14 @@ export class CameraRig {
   }
 
   /** The strips at the edges lie under numbers or settings. The scene is centred in the rest. */
-  setSize(width: number, height: number, { left, right, below }: Covered): void {
+  setSize(width: number, height: number, { left, right, below, low = 12 }: Covered): void {
     const same = this.width === width && this.height === height;
     this.camera.aspect = width / height;
     this.width = width;
     this.height = height;
     this.open = (width - left - right) / width;
     this.openHigh = (height - below) / height;
+    this.low = Math.min(low, 0.25 * (height - below));
     const { slide } = this;
     slide.toX = (right - left) / 2;
     slide.toY = below / 2;
@@ -133,6 +150,39 @@ export class CameraRig {
   }
   zoom(by: number): void {
     if (isOwn(this.mode)) this.own.zoom(by, this.mode);
+  }
+  get viewpoint(): Viewpoint {
+    const own = isOwn(this.mode);
+    const { eye, at } = own ? this.own : { eye: this.now.position, at: this.now.target };
+    return { eye: eye.toArray(), at: at.toArray() };
+  }
+  set viewpoint({ eye, at }: Viewpoint) {
+    this.hold();
+    this.own.place(new Vector3(...eye), new Vector3(...at));
+  }
+  /** Goes back, looking the way it looks, until everything that is shown is in the picture. */
+  showAll(): void {
+    this.hold();
+    const way = this.now.target.clone().sub(this.now.position).normalize();
+    const az = Math.atan2(way.y, way.x);
+    const down = clamp(-Math.asin(clamp(way.z, -1, 1)), FIT_LOW, FIT_HIGH);
+    const points = this.paths.flat();
+    points.push({ x: 0, y: 0, z: this.land.height(0, 0) + 1 });
+    const { eye, at } = seeAll(points, az, down, this.room());
+    this.own.place(eye, at);
+  }
+  /** The free part of the picture for a camera that frames throws, as tangents from the middle of it. */
+  private room(): Room {
+    const fov = this.own.lens("stay", this.camera.aspect * this.open);
+    const half = Math.tan((fov * DEG) / 2);
+    const perPixel = (2 * half) / this.height;
+    const high = half * this.openHigh;
+    return {
+      fov,
+      side: Math.max(0.4 * half * this.open, half * this.camera.aspect * this.open - MARGIN_PX * perPixel),
+      top: Math.max(0.3 * high, high - Math.min(HEADROOM_PX, 0.3 * this.height) * perPixel),
+      bottom: Math.max(0.3 * high, high - this.low * perPixel),
+    };
   }
   /** Goes to the place on the ground under this point of the picture. False when there is only sky. */
   goTo(x: number, y: number): boolean {
@@ -167,7 +217,7 @@ export class CameraRig {
   get resting(): boolean {
     if (this.mode === "flight")
       return this.phase === "plan" || (this.phase === "rest" && this.rested >= this.look);
-    return this.mode === "tee";
+    return this.mode === "tee" || this.mode === "side" || this.mode === "above";
   }
   private side: -1 | 0 | 1 = 0;
   private basket: readonly [number, number] | null = null;
@@ -207,9 +257,15 @@ export class CameraRig {
     this.films = {};
   }
 
+  /** What a camera looks at that shows all throws from the side or from above. */
+  overviewSights(flights: readonly Flight[]): Sight[] {
+    const { mode } = this;
+    return mode === "side" || mode === "above" ? sightsOf(this.pose(mode).eye, flights) : [];
+  }
+
   /** What the moving cameras look at during the active flight, so that no tree stands in between. */
-  sights(active: Flight): Sight[] {
-    const out: Sight[] = [];
+  sights(active: Flight, all: readonly Flight[]): Sight[] {
+    const out: Sight[] = this.mode === "stay" ? sightsOf(this.own.eye.clone(), all) : [];
     for (const mode of ["flight", "close"] as const) {
       const film = this.film(mode, active);
       for (let i = 0; i < active.samples.length; i += 30) {
@@ -245,6 +301,9 @@ export class CameraRig {
       this.disc.set(x, y, z);
       if (!isOwn(this.mode)) {
         this.own.take(mode, this.started ? this.now.position : this.eye, this.now.target, this.disc);
+        // from a camera that frames all throws it goes on turning round the middle of them
+        if (mode === "stay" && (this.mode === "side" || this.mode === "above"))
+          this.own.place(this.now.position, this.now.target);
       } else {
         this.own.watch("stay", this.disc);
         if (mode !== "stay") this.own.aimAtDisc();
@@ -268,9 +327,27 @@ export class CameraRig {
   }
   private reanchor = false;
 
+  /** everything that is shown, for the cameras that frame it */
+  private paths: readonly (readonly Place[])[] = [];
+  private poses: { side?: Pose; above?: Pose } = {};
+  /** the way the throws go, degrees: in steps, and it stays until they go quite another way */
+  private along = 0;
+  private pose(mode: "side" | "above"): Pose {
+    const known = this.poses[mode];
+    if (known) return known;
+    const { points, along } = frameBox(this.paths, this.along, this.land);
+    this.along = along;
+    const { az, down } = LOOKS[mode];
+    const pose = seeAll(points, (along + az) * DEG, down * DEG, this.room());
+    this.poses[mode] = pose;
+    return pose;
+  }
+
   /** Works out an overview that holds all the given flights. It changes in steps, so small changes keep the picture. */
   fit(flights: readonly (readonly Place[])[]): void {
     this.films = {};
+    this.paths = flights;
+    this.poses = {};
     let left = 0;
     let right = 0;
     let low = Math.atan2(-this.eye.z, -this.eye.x);
@@ -309,7 +386,12 @@ export class CameraRig {
       if (this.rested >= this.look) this.hold(STEP_BACK_S);
     }
     const lie = this.phase === "rest" && this.rested >= CUT_S ? this.lie(active.flight) : null;
-    if (this.resting) this.overview();
+    if (this.mode === "side" || this.mode === "above") {
+      const { eye, at, fov } = this.pose(this.mode);
+      this.want.position.copy(eye);
+      this.want.target.copy(at);
+      this.want.fov = fov;
+    } else if (this.resting) this.overview();
     else if (lie && this.mode === "flight") {
       this.want.position.copy(lie.position);
       this.want.target.copy(lie.target);

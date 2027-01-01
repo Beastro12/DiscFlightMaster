@@ -244,16 +244,21 @@ The owner asked for viewing angles like the best games and simulators (P). Measu
 - **Flight** (first choice): the view above. Two seconds after the disc has stopped it steps back and shows the whole path.
 - **Tee:** stands still behind and above the tee with the whole path in view.
 - **Close:** about 1.3 m behind the disc and 0.6 m above it, to see the stamp turn, wobble and tilt.
-- **Free:** turn, move and zoom yourself.
+- **Side** and **Above:** far enough away that the whole of every shown throw is in the picture. Trees in the way are cut open, and looking down from high the haze gets thinner.
+- **Fit:** brings every shown throw into the picture, from where you look now, and hands the camera over to you.
+- **Yours:** turn, move and zoom yourself, or keep one place and go back to it.
+- `tests/unit/frame.test.ts` holds that Side, Above and Fit show every landing: all places, 200 mixed throws, five sizes of the picture.
 - `tests/unit/film.test.ts` holds these numbers, and that no camera flies through a tree.
 
 ## Screen (31 Dec 2026)
 Asked for by the owner (P):
 - **On a phone the picture has the whole screen.** Numbers and buttons are two lines at its lower edge, the settings slide over it in four parts: from the right when held sideways, from below when upright. Measured on the owner's phone the old layout left the field 27 % of the screen (956 × 369 inside Edge, 62 px kept clear for the camera island); now 70 % is free. `tests/e2e/phone.spec.ts` holds this at seven screen sizes.
+- **In a wide window the field fills it too** (1 Jan 2027). Measured at 1440 × 900 the old page gave the field 40 % of the window, 31 % without the card on it, and was 2.4 windows long. Now 62 to 78 % is free, depending on the window, and the page does not scroll. Six words at the top open their part at the right, a second click closes it. The numbers of the throw and the line to play it stand in a bar below. Key H leaves only field and bar. `tests/e2e/desk.spec.ts` holds that nothing covers anything else at five sizes, and that all of the old page is at most two clicks away.
+- **Throws are chips at the top left:** choose, hide, show only this one. The line of the chosen throw can be hidden too, its disc stays.
 - **Your own camera** (`src/render3d/own.ts`, `gestures.ts`): any place above the ground. Stay keeps place and direction, Look turns after the disc and zooms like television, Follow keeps distance and angle. It keeps its place for the next throw.
 - **Path off** hides everything that tells the result before the landing: line, marker, numbers, table, maps, curves, and the frame of the picture, which would otherwise fit the flight.
 - **Numbers inside the picture**, so nobody scrolls to see them. A small strip leaves out the release height; it is in the settings and the table.
-- **Quiet lines.** 2.4 pixels, fading behind the disc, never drawn across any disc. The path a throw started as is hidden while the camera follows the disc.
+- **Clear lines, or quiet ones.** The owner first asked for discreet lines, then to see them better (P). Clear ones are thick with a dark edge and come first, the thin ones are one switch away. Neither is ever drawn across a disc: measured in five cameras at four moments with five throws, no point of the disc was covered (VER). Lines can be off, behind the disc, or whole. In the Close camera the line behind the disc is not seen, because the camera stands on it. The red line is the hardest to see on grass for eyes that lack red (colour distance 4 to 8, others 11 and more), there its dark edge has to do.
 - **Five colours as far apart as possible**, checked for colour-blind eyes (difference of 10 or more on white, 8 or more on the field), each with a number and a dash pattern.
 - **The disc carries its own stamp, the flying disc golf master (P).** He sits cross-legged on his disc and makes one hover over each hand; basket chains close the ring between "DISC FLIGHT MASTER" and the flight numbers. Drawn for this app, not a maker's art. One drawing in `src/ui/emblem.ts` for the disc in flight, the disc card, the logo and the icons (`scripts/icon.ts`). Small sizes show only his head. It keeps to what disc makers ask of a hot stamp (UNV, several makers' guides): under half of the plate covered, no solid spot wider than 13 mm, no line under 0.7 mm. The first full drawing had 26 % and 7 mm (INF). Light foil on dark plastic, dark foil on light plastic.
 - **The drawn disc has the PDGA sizes of a Destroyer:** 21.1 cm wide, 1.4 cm high, rim 2.2 cm wide and 1.2 cm deep. At 175 g that shape needs plastic of 1.11 g/cm³, and it turns 5 % more easily than the value the flight uses, 7.06 against 7.47 × 10⁻³ m² (INF). `tests/unit/disc.test.ts` holds this.

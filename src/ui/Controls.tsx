@@ -58,7 +58,6 @@ import {
 } from "../state/store";
 import { show, spanInWords } from "../state/units";
 import { DiscFace } from "./DiscFace";
-import { DiscPick } from "./DiscPick";
 import { go } from "./Header";
 import { shortcuts } from "./keys";
 import { phone } from "./layout";
@@ -520,36 +519,21 @@ export function AboutDisc({ open = false }: { open?: boolean }) {
   );
 }
 
-/** Everything one below the other, where there is room for it. A phone has it in parts, see Sheet.tsx. */
-export function Controls() {
+/** Single letters can clash with speech input, so they can be switched off. */
+export function KeysSwitch() {
   return (
-    <form
-      class="panel"
-      onSubmit={(e) => e.preventDefault()}
-      aria-label={`Settings for ${ownRun.value.entry.name}`}
-    >
-      <Change />
-      <div class="pick-all">
-        <DiscPick />
-        <PlacePick />
-      </div>
-      <MakePick />
-      <Measured />
-      <ForIt />
-      <Styles />
-      <Release />
-      <Parts />
-      <Ground />
-      <Air />
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={shortcuts.value}
-          onChange={(e) => (shortcuts.value = e.currentTarget.checked)}
-        />
-        Letter and number shortcuts (C, 1-5)
-      </label>
-      <AboutDisc />
-    </form>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={shortcuts.value}
+        onChange={(e) => (shortcuts.value = e.currentTarget.checked)}
+      />
+      <span>
+        Keys for the field
+        <small class="hint">
+          C next camera, F fit, L lines, H hide the buttons, 1 to 5 throws, + and − nearer and farther
+        </small>
+      </span>
+    </label>
   );
 }

@@ -43,6 +43,7 @@ const FRAGMENT = /* glsl */ `
 uniform vec3 color;
 uniform float strength;
 uniform float finished;
+uniform float bold;
 uniform float clear;
 uniform vec3 holes[${HOLES}];
 varying float vSide;
@@ -55,6 +56,11 @@ void main() {
   vec3 c = mix(color, vec3(1.0), 0.25 * fresh * (1.0 - finished));
   float a = strength * mix(0.22 + 0.36 * exp(-max(vAge, 0.0) / 0.9), 0.7, finished);
   a *= 1.0 - smoothstep(0.35, 1.0, abs(vSide));
+  // or a clear one: full colour with a dark edge, so that it stands out from grass, trees and sky alike
+  float core = 1.0 - smoothstep(0.42, 0.62, abs(vSide));
+  float seen = strength * mix(0.62 + 0.3 * exp(-max(vAge, 0.0) / 1.2), 0.95, finished);
+  c = mix(c, mix(vec3(0.006, 0.02, 0.014), c, core), bold);
+  a = mix(a, seen * mix(0.6, 1.0, core) * (1.0 - smoothstep(0.8, 1.0, abs(vSide))), bold);
   // and never across a disc: x, y and radius in pixels of the picture
   for (int i = 0; i < ${HOLES}; i++)
     if (holes[i].z > 0.0) a *= smoothstep(holes[i].z, 2.0 * holes[i].z, distance(gl_FragCoord.xy, holes[i].xy));
@@ -108,6 +114,7 @@ export class Trail {
           width: { value: 2.4 },
           pixel: { value: 0.001 },
           thin: { value: 1.3 },
+          bold: { value: 0 },
           strength: { value: 1 },
           finished: { value: 0 },
           clear: { value: 2.6 },
@@ -122,10 +129,14 @@ export class Trail {
     this.mesh.frustumCulled = false;
   }
 
-  setWidth(px: number, strength: number): void {
+  /** `bold` is a clear line with a dark edge: never thinner than most of its full width, however far away it is. */
+  setWidth(px: number, strength: number, bold = false): void {
     this.mesh.material.uniforms.width!.value = px;
     this.mesh.material.uniforms.strength!.value = strength;
+    this.mesh.material.uniforms.bold!.value = bold ? 1 : 0;
+    this.least = bold ? 0.8 * px : 1.3;
   }
+  private least = 1.3;
 
   /**
    * `pixel` is the size of one css pixel at one metre from the camera, `finished` goes from 0 to 1 at rest. Nothing is
@@ -133,7 +144,7 @@ export class Trail {
    * narrower than two and a half dots falls apart into dashes where it is steep.
    */
   update(time: number, pixel: number, finished: number, clear: number, sharp: number): void {
-    this.mesh.material.uniforms.thin!.value = Math.max(1.3, 2.6 / sharp);
+    this.mesh.material.uniforms.thin!.value = Math.max(this.least, 2.6 / sharp);
     this.mesh.material.uniforms.clear!.value = clear;
     this.mesh.material.uniforms.finished!.value = finished;
     this.mesh.material.uniforms.now!.value = time;

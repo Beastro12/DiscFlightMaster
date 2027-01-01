@@ -3,7 +3,7 @@
  * the corners, and the settings slide over it: from the right when the phone is held sideways, from below when upright.
  * The picture runs under the camera island and the round corners, text and buttons keep clear of them.
  */
-body:has(.sim.phone) {
+body:has(.sim.full) {
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -26,7 +26,7 @@ body:has(.sim.phone) {
 .phone.open.upright {
   --under: min(52dvh, 460px);
 }
-.phone .stage {
+.full .stage {
   position: fixed;
   inset: 0;
 }
@@ -142,18 +142,16 @@ body:has(.sim.phone) {
   background: #fff;
   color: var(--ink);
 }
-.phone .cameras > .glass {
-  display: flex;
-  align-items: center;
+.menu,
+.menu-part {
+  display: grid;
+  align-content: start;
   gap: 8px;
 }
 .menu {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  display: grid;
-  gap: 8px;
-  width: 268px;
   padding: 12px;
   border-radius: 8px;
   background: var(--paper);
@@ -165,17 +163,26 @@ body:has(.sim.phone) {
   font-size: 15px;
   line-height: 1.3;
 }
-.menu-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+.menu .segmented button {
+  flex: 1 1 auto;
+  padding: 0 7px;
 }
-.menu .lamp[aria-pressed="true"]::before {
-  border-color: var(--sign);
-  background: var(--sign);
+/* the cameras at the left and the lines at the right, or below each other where that is too wide */
+.phone .menu {
+  width: 290px;
+  max-height: calc(100dvh - var(--under) - 64px - var(--cut-top) - var(--cut-below));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sideways:not(.open) .menu {
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 560px;
+}
+.phone .pops > .glass {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* upright the three buttons of the own camera have a line of their own: beside it they lay on the throws */
@@ -598,7 +605,7 @@ body:has(.sim.phone) {
 }
 
 /* a word in between, over the picture */
-.messages:has(+ .sim.phone) {
+.messages:has(+ .sim.full) {
   position: fixed;
   z-index: 7;
   top: calc(8px + var(--cut-top));
@@ -608,7 +615,7 @@ body:has(.sim.phone) {
   width: min(560px, 100vw - var(--cut-left) - var(--cut-right) - 24px);
   transform: translateX(-50%);
 }
-.messages:has(+ .sim.phone) .notices {
+.messages:has(+ .sim.full) .notices {
   flex-wrap: wrap;
   gap: 6px 12px;
   padding: 8px 12px;
@@ -616,7 +623,7 @@ body:has(.sim.phone) {
   box-shadow: 0 4px 18px rgb(13 49 41 / 0.4);
 }
 /* one line, as wide as its words */
-.messages:has(+ .sim.upright) .theirs,
+.messages .theirs,
 .phone .said .theirs {
   flex-wrap: nowrap;
   justify-self: center;

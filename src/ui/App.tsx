@@ -1,17 +1,11 @@
-import { effect, type Signal, signal } from "@preact/signals";
-import type { ComponentChildren } from "preact";
+import { effect } from "@preact/signals";
 import { useEffect } from "preact/hooks";
-import { Charts } from "../render2d/Charts";
-import { SideView } from "../render2d/SideView";
-import { TopView } from "../render2d/TopView";
 import { Field3D } from "../render3d/Field3D";
-import { choosing } from "../state/options";
+import { bare } from "../state/look";
 import {
   adjusting,
   auto,
-  endLineup,
   fieldReady,
-  lineup,
   mine,
   notices,
   panel,
@@ -21,26 +15,18 @@ import {
   throwerReady,
   time,
   togglePlay,
-  trial,
-  tryStep,
   view,
 } from "../state/store";
-import { Backup } from "./Backup";
-import { Controls } from "./Controls";
-import { Feedback } from "./Feedback";
-import { Flights } from "./Flights";
+import { Desk } from "./Desk";
 import { Foot } from "./Foot";
 import { Header } from "./Header";
 import { phone } from "./layout";
 import { Playback } from "./Playback";
-import { Results } from "./Results";
 import { Sheet } from "./Sheet";
-import { LinedUp, Shots } from "./Shots";
 import { TheirsLine } from "./Theirs";
-import { ThrowCard } from "./ThrowCard";
+import { Strip, ThrowCard } from "./ThrowCard";
 import { ValidationPage } from "./ValidationPage";
 import { firstVisit, Welcome } from "./Welcome";
-import { WorkOn } from "./WorkOn";
 
 const FIRST_THROW_MS = 4000;
 
@@ -82,87 +68,27 @@ export function App() {
       </>
     );
   const held = phone.value;
+  const kind = [held ? `phone ${held}` : "wide", panel.value && "open", bare.value && !held && "bare"];
   return (
     <>
-      {!held && <Header />}
       <div class="messages">
         <Notices />
         <TheirsLine held="upright" />
       </div>
-      <main class={held ? `sim phone ${held}${panel.value ? " open" : ""}` : "sim"}>
-        {/* the same place in both layouts, so that turning the phone keeps the picture */}
+      <main class={`sim full ${kind.filter(Boolean).join(" ")}`}>
+        {/* the field keeps its place in every layout, so that turning a phone keeps the picture */}
         <section class="stage" aria-label="Flight">
           <div class="window">
             <Field3D />
-            <ThrowCard />
-            {held && !panel.value && !mine.value && <Welcome />}
+            {held ? <ThrowCard /> : <Desk />}
+            {!panel.value && !mine.value && !kind[2] && <Welcome />}
           </div>
+          {!held && <Strip />}
           <Playback />
         </section>
-        {held ? (
-          panel.value && <Sheet />
-        ) : (
-          <>
-            <div class="controls">
-              {lineup.value ? <LinedUp /> : <Flights />}
-              {/* beside the picture, so a step can be watched while the list is read */}
-              <Folded open={choosing} title="Which shot should I throw?" end={endLineup}>
-                <Shots />
-              </Folded>
-              <Folded open={working} title="What should I work on?" end={() => trial.value && tryStep(null)}>
-                <WorkOn />
-              </Folded>
-              <Controls />
-            </div>
-            <div class="results">
-              <Results />
-              <div class="maps">
-                <TopView />
-                <SideView />
-              </div>
-              <Charts />
-            </div>
-          </>
-        )}
+        {held && panel.value && <Sheet />}
       </main>
-      {!held && (
-        <>
-          <Backup />
-          <Feedback />
-          <Foot />
-        </>
-      )}
     </>
-  );
-}
-
-/** Closed at first: an answer takes a few thousand throws. */
-const working = signal(false);
-interface FoldedProps {
-  open: Signal<boolean>;
-  title: string;
-  /** what was only tried out goes when it is closed */
-  end: () => void;
-  children: ComponentChildren;
-}
-function Folded({ open: signal, title, end, children }: FoldedProps) {
-  const open = signal.value;
-  return (
-    <section class="work-part">
-      <h2>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => {
-            if (open) end();
-            signal.value = !open;
-          }}
-        >
-          {title}
-        </button>
-      </h2>
-      {open && children}
-    </section>
   );
 }
 

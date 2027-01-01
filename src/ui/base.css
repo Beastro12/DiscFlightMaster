@@ -254,27 +254,9 @@ button.primary:hover {
   padding-left: 18px;
 }
 
-/* simulator layout */
-.sim {
-  display: grid;
-  grid-template-columns: 372px minmax(0, 1fr);
-  grid-template-areas: "controls stage" "controls results";
-  grid-template-rows: auto 1fr;
-}
-.stage {
-  grid-area: stage;
-}
+/* the field and what lies on it */
 .window {
   position: relative;
-}
-.results {
-  grid-area: results;
-}
-.controls {
-  grid-area: controls;
-  background: var(--paper);
-  border-right: 1px solid var(--line);
-  padding: 16px 20px 32px;
 }
 .page {
   max-width: 1120px;
@@ -1042,185 +1024,132 @@ input[type="range"] {
   border-bottom: 1px solid var(--line);
 }
 
-/* Not wide enough for a card beside the flight: the numbers are a strip at the lower edge of the picture. */
-@media (max-width: 1240px) {
-  .card {
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: auto;
-  }
-  .picks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px 0 0 8px;
-  }
-  .picks button {
-    width: 36px;
-    min-height: 36px;
-    padding: 0;
-    border: 2px solid transparent;
-    border-radius: 50%;
-    background: var(--run);
-    color: var(--on-run);
-    font: 700 18px / 1 var(--display);
-    pointer-events: auto;
-  }
-  .picks button:hover {
-    background: var(--run);
-  }
-  .picks button[aria-pressed="true"] {
-    border-color: #fff;
-    box-shadow: 0 0 0 2px rgb(13 49 41 / 0.7);
-  }
-  .numbers {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 4px 10px;
-    width: auto;
-    padding: 5px 12px 7px;
-    border-radius: 0;
-    background: rgb(13 49 41 / 0.72);
-  }
-  .aiming {
-    right: 136px;
-    bottom: 132px;
-  }
-  .cameras {
-    top: 8px;
-    right: 8px;
-  }
-  .cameras button {
-    min-height: 38px;
-    padding: 0 10px;
-  }
-  .aim {
-    position: relative;
-    align-self: flex-end;
-    margin: auto 8px 8px 0;
-  }
-  .card header {
-    grid-column: 1 / -1;
-    display: flex;
-    gap: 8px;
-    font: 600 16px / 1.25 var(--display);
-  }
-  .card h2 {
-    flex: 0 1 auto;
-    font: inherit;
-  }
-  /* after the name of the throw, which gives way when there is no room */
-  .card .held {
-    flex: none;
-    color: #cfe0d8;
-  }
-  .card .where {
-    display: block;
-    flex: 0 1 auto;
-    overflow: hidden;
-    color: #cfe0d8;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .card .where:empty {
-    display: none;
-  }
-  .card .badge {
-    font-size: 12px;
-    box-shadow: none;
-  }
-  .card .about,
-  .card .held small,
-  .card dl small,
-  .card [data-name="Height"],
-  .card [data-name="Slope"],
-  .card [data-name="Falls"],
-  .card [data-name="Tee"],
-  .card [data-name="Wind from"] {
-    display: none;
-  }
-  .card .said {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .card .met {
-    margin: 0;
-    font-size: 16px;
-  }
-  .card .versus {
-    display: block;
-    flex: 1 0 auto;
-    text-align: right;
-  }
-  .card dl {
-    display: contents;
-  }
-  .card dt {
-    font-size: 12px;
-    line-height: 1.15;
-  }
-  .card dd {
-    font-size: 18px;
-    line-height: 1.05;
-  }
-  .card dl + dl dd {
-    color: var(--disc);
-  }
+/* the strip at the lower edge of the picture */
+.card {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: auto;
 }
-@media (min-width: 1241px) and (min-height: 501px) and (max-height: 760px) {
-  /* a low window: the results stand below the picture anyway */
-  .card dl + dl {
-    display: none;
-  }
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0 0 8px;
 }
-@media (min-width: 1001px) {
-  /* the settings scroll on their own, so the flight stays in sight while they change it */
-  .controls {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    max-height: 100vh;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-  }
-  .change {
-    position: sticky;
-    top: -16px;
-    z-index: 2;
-  }
+.picks button {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--run);
+  color: var(--on-run);
+  font: 700 18px / 1 var(--display);
+  pointer-events: auto;
 }
-@media (max-width: 1000px) {
-  .sim {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "stage" "controls" "results";
-    grid-template-rows: none;
-  }
-  html {
-    scroll-padding-top: calc(max(280px, 46svh) + 110px);
-  }
-  .stage {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-  }
-  .controls {
-    border-right: 0;
-    padding-inline: 16px;
-  }
-  .maps {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* one button for the speed, so the time line keeps its room */
-  .playback .segmented {
-    display: none;
-  }
-  .playback .rate {
-    display: block;
-  }
+.picks button:hover {
+  background: var(--run);
+}
+.picks button[aria-pressed="true"] {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgb(13 49 41 / 0.7);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px 10px;
+  width: auto;
+  padding: 5px 12px 7px;
+  border-radius: 0;
+  background: rgb(13 49 41 / 0.72);
+}
+.aiming {
+  right: 136px;
+  bottom: 132px;
+}
+.cameras {
+  top: 8px;
+  right: 8px;
+}
+.cameras button {
+  min-height: 38px;
+  padding: 0 10px;
+}
+.aim {
+  position: relative;
+  align-self: flex-end;
+  margin: auto 8px 8px 0;
+}
+.card header {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  font: 600 16px / 1.25 var(--display);
+}
+.card h2 {
+  flex: 0 1 auto;
+  font: inherit;
+}
+/* after the name of the throw, which gives way when there is no room */
+.card .held {
+  flex: none;
+  color: #cfe0d8;
+}
+.card .where {
+  display: block;
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: #cfe0d8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .where:empty {
+  display: none;
+}
+.card .badge {
+  font-size: 12px;
+  box-shadow: none;
+}
+.card .about,
+.card .held small,
+.card dl small,
+.card [data-name="Height"],
+.card [data-name="Slope"],
+.card [data-name="Falls"],
+.card [data-name="Tee"],
+.card [data-name="Wind from"] {
+  display: none;
+}
+.card .said {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.card .met {
+  margin: 0;
+  font-size: 16px;
+}
+.card .versus {
+  display: block;
+  flex: 1 0 auto;
+  text-align: right;
+}
+.card dl {
+  display: contents;
+}
+.card dt {
+  font-size: 12px;
+  line-height: 1.15;
+}
+.card dd {
+  font-size: 18px;
+  line-height: 1.05;
+}
+.card dl + dl dd {
+  color: var(--disc);
 }
 @media (max-width: 640px) {
   .top {
@@ -1233,28 +1162,6 @@ input[type="range"] {
   }
   .popover {
     right: 0;
-  }
-  .numbers {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .playback {
-    padding: 8px 16px;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) auto auto;
-    gap: 6px 8px;
-  }
-  .playback button {
-    padding: 0 10px;
-  }
-  .playback .play {
-    min-width: 0;
-  }
-  .playback > input[type="range"] {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  /* the sticky view must leave room for the controls; the charts show the same live values */
-  .now {
-    display: none;
   }
   .sign {
     grid-template-columns: minmax(0, 1fr);
@@ -1300,21 +1207,65 @@ input[type="range"] {
   accent-color: var(--sign);
 }
 
-/* what to work on */
-.work-part {
-  padding-top: 8px;
+/* switches in a menu */
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
 }
-.work-part h2 {
+.switch small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.switch input {
+  flex: none;
+  width: 40px;
+  height: 24px;
   margin: 0;
+  border-radius: 12px;
+  background: var(--control);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.15s;
 }
-.work-part h2 button {
-  width: 100%;
-  font: 600 16px / 1.2 var(--body);
+.switch input::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
 }
-.work-part .work,
-.work-part .shots {
-  padding: 12px 0 8px;
+.switch input:checked {
+  background: var(--sign);
 }
+.switch input:checked::before {
+  transform: translateX(16px);
+}
+.menu h3 {
+  margin: 4px 0 0;
+  font-size: 19px;
+}
+.menu-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.menu-pair button {
+  padding: 0 6px;
+}
+
+/* what to work on */
 .work {
   max-width: 620px;
   padding-top: 12px;
@@ -1571,11 +1522,6 @@ input[type="range"] {
 .feedback .hint {
   margin: 0;
 }
-.sim ~ .backup,
-.sim ~ .feedback {
-  max-width: 620px;
-  padding: 20px;
-}
 a.button {
   display: grid;
   place-items: center;
@@ -1596,9 +1542,6 @@ a.button {
 .backup p {
   margin: 0;
   max-width: 70ch;
-}
-.sim ~ .backup {
-  padding-bottom: 0;
 }
 .backup .row {
   display: flex;

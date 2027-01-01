@@ -38,6 +38,22 @@ export interface DrawSize {
   pixel: number;
 }
 
+/** Which lines are drawn for a throw at this moment. */
+export interface Drawn {
+  /** the path of the disc */
+  path: boolean;
+  /** all of it, not only the part already flown */
+  whole: boolean;
+  /** how thick the clear line with a dark edge is, 1 on a large screen. 0 for the thin one */
+  clear: number;
+  /** the same path straight below, on the grass */
+  ground: boolean;
+  /** the flight this throw started as */
+  start: boolean;
+  /** the marker where it lands */
+  mark: boolean;
+}
+
 /** A disc in a hand. */
 export interface Held {
   at: Vector3;
@@ -96,6 +112,7 @@ export class RunVisual {
   landed = false;
   /** x, y, z of the whole path */
   readonly points: readonly number[];
+  private readonly times: readonly number[];
 
   private active = false;
   /** moment of the first touch */
@@ -103,6 +120,8 @@ export class RunVisual {
   /** moment the disc comes to rest */
   private readonly end: number;
   private readonly trail: Trail;
+  /** the path on the grass, made when it is first asked for */
+  private below: Trail | null = null;
   /** the flight this throw started as, a thin dashed line */
   private readonly ghost: LineSegments2 | null;
   private readonly disc: DiscModel;
@@ -117,7 +136,7 @@ export class RunVisual {
     private readonly root: Group,
     private readonly shape: DiscGeometry,
     blobMaterial: MeshBasicMaterial,
-    holes: readonly Vector3[],
+    private readonly holes: readonly Vector3[],
     private readonly land: Terrain,
   ) {
     const { samples, landIndex } = run.flight;
@@ -129,6 +148,7 @@ export class RunVisual {
     this.landsAt = touch.t;
     this.landing.set(touch.x, touch.y, land.height(touch.x, touch.y));
 
+    this.times = path.times;
     this.trail = new Trail(path.times, this.points, color, holes);
 
     // each throw needs its own strength of shadow, the picture is shared
@@ -152,7 +172,6 @@ export class RunVisual {
   /** `place` is the drawing position among the throws: later ones are drawn on top. */
   setProminence(active: boolean, place: number): void {
     this.active = active;
-    this.trail.setWidth(active ? 2.4 : 1.7, active ? 1 : 0.7);
     this.trail.mesh.renderOrder = ORDER.paths + place;
     this.badge.sprite.renderOrder = ORDER.badges + place;
     this.disc.group.traverse((o) => {
@@ -164,7 +183,7 @@ export class RunVisual {
 
   /**
    * `exposure` is the flight time one picture covers, 0 for a still. `whole` shows the full path at any time.
-   * `alone` leaves out the path this throw started as: while the camera flies after the disc it would only be in the way.
+   * `drawn` says which lines there are.
    * `hand` is the disc in the hand of the thrower, before the release. "other" for a throw that is not his: its disc is
    * not there yet.
    * `sharp` is the number of dots of the picture per css pixel. `sizeAt` gives the drawing scale at a point.
@@ -175,14 +194,14 @@ export class RunVisual {
     whole: boolean,
     pixelAtOne: number,
     clear: number,
-    alone: boolean,
+    drawn: Drawn,
     sharp: number,
     sizeAt: (at: Vector3) => DrawSize,
     hand: Held | "other" | null = null,
   ): void {
     const { samples, landIndex } = this.run.flight;
-    this.landed = whole || time >= samples[landIndex]!.t;
-    if (this.ghost) this.ghost.visible = this.active && !alone;
+    this.landed = drawn.mark && (whole || time >= samples[landIndex]!.t);
+    if (this.ghost) this.ghost.visible = this.active && drawn.start;
     this.disc.group.visible = this.blob.visible = hand !== "other";
     const s = { ...sampleAt(this.run.flight, time) };
     if (hand && hand !== "other") {
@@ -232,15 +251,33 @@ export class RunVisual {
       .premultiply(shadowMatrix(ground, lean, this.flat));
     this.blob.material.opacity = 0.78 * Math.min(1, (r / (r + soft)) ** 1.5);
 
-    if (whole) this.trail.update(this.end + 99, pixelAtOne, 1, clear, sharp);
-    else {
-      const finished = Math.min(1, Math.max(0, 1 - (this.end - time) / 0.5));
-      this.trail.update(time, pixelAtOne, finished, clear, sharp);
-    }
+    const all = whole || drawn.whole;
+    const finished = all ? 1 : Math.min(1, Math.max(0, 1 - (this.end - time) / 0.5));
+    const until = all ? this.end + 99 : time;
+    this.trail.mesh.visible = drawn.path;
+    if (drawn.clear) this.trail.setWidth((this.active ? 7.5 : 6) * drawn.clear, this.active ? 1 : 0.85, true);
+    else this.trail.setWidth(this.active ? 2.4 : 1.7, this.active ? 1 : 0.7);
+    this.trail.update(until, pixelAtOne, finished, clear, sharp);
+    if (drawn.ground && !this.below) this.below = this.onGrass();
+    if (!this.below) return;
+    this.below.mesh.visible = drawn.ground;
+    this.below.update(until, pixelAtOne, finished, clear, sharp);
+  }
+
+  private onGrass(): Trail {
+    const { land, points } = this;
+    const flat = points.map((v, i) => (i % 3 === 2 ? land.height(points[i - 2]!, points[i - 1]!) + LIFT : v));
+    const line = new Trail(this.times, flat, "#04140d", this.holes);
+    line.setWidth(2.6, this.active ? 0.8 : 0.55);
+    line.mesh.renderOrder = ORDER.groundShadow + 1;
+    this.root.add(line.mesh);
+    return line;
   }
 
   dispose(): void {
     this.trail.dispose();
+    this.below?.mesh.removeFromParent();
+    this.below?.dispose();
     this.disc.dispose();
     this.blob.geometry.dispose();
     this.blob.material.dispose();

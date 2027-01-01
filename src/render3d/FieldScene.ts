@@ -18,6 +18,7 @@ import {
 import { discOf, plainId } from "../data/discs/own";
 import { basketSpot, type Flight, type GroundInput, isWinter } from "../physics";
 import { mandoLeft, sameLand } from "../state/fields";
+import type { Viewpoint } from "../state/look";
 import type { CameraMode, Run } from "../state/store";
 import { show, type Units } from "../state/units";
 import { overlap, stepAside } from "./aside";
@@ -28,7 +29,7 @@ import { enlarge } from "./film";
 import { Grid } from "./Grid";
 import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
 import { basket, MANDO_M, mando, plant } from "./props";
-import { type Held, RunVisual } from "./RunVisual";
+import { type Drawn, type Held, RunVisual } from "./RunVisual";
 import { basketFlag, mandoFlag, type ScreenSprite } from "./sprites";
 import { HOLES } from "./Trail";
 import { type Figure, loadFigure } from "./thrower/figure";
@@ -57,7 +58,16 @@ export interface FieldState {
   secret?: boolean;
   /** keep the camera still: the flight view stays in the overview */
   still?: boolean;
+  /** which lines there are. Without it: behind the disc, clear, with the flight it started as */
+  look?: Look;
 }
+export interface Look {
+  lines: "off" | "trail" | "whole";
+  clear: boolean;
+  ground: boolean;
+  start: boolean;
+}
+const LOOK: Look = { lines: "trail", clear: true, ground: false, start: true };
 
 export interface FieldOptions {
   /** less texture and geometry for phones */
@@ -247,6 +257,22 @@ export class FieldScene {
   goTo(x: number, y: number): boolean {
     return this.rig.goTo(x, y);
   }
+  /** Steps back, looking the same way, until every shown throw is in the picture. */
+  showAll(): void {
+    this.rig.showAll();
+    this.clearView();
+  }
+  /** The next move of the camera glides. */
+  glide(): void {
+    this.rig.hold();
+  }
+  get viewpoint(): Viewpoint {
+    return this.rig.viewpoint;
+  }
+  set viewpoint(v: Viewpoint) {
+    this.rig.viewpoint = v;
+    this.clearView();
+  }
   private cleared = 0;
   /** Trees between the camera and the disc step aside: while it moves a few times a second, and at the end. */
   clearView(now = true): void {
@@ -285,17 +311,31 @@ export class FieldScene {
         : 3.2;
     const chasing = !this.rig.resting && ["flight", "close", "follow"].includes(state.mode);
     const k = this.renderer.getPixelRatio();
+    const look = state.look ?? LOOK;
+    // on a phone everything is smaller, lines too
+    const thick = Math.min(1, Math.max(0.74, Math.min(this.height, this.width) / 740));
     let hole = 0;
     for (const v of this.visuals.values()) {
       const big = v.run === state.active ? 1 : 0.85;
-      const hidden = chasing || (state.secret === true && state.time < v.landsAt);
+      const secret = state.secret === true && state.time < v.landsAt;
+      const shown = v.run.entry.visible;
+      const path = shown && look.lines !== "off";
+      const drawn: Drawn = {
+        path,
+        whole: look.lines === "whole" && !secret,
+        clear: look.clear ? thick : 0,
+        ground: shown && look.ground,
+        // in a camera that flies along it is only there for who asked to see whole lines
+        start: path && look.start && !secret && (!chasing || look.lines === "whole"),
+        mark: shown,
+      };
       v.update(
         state.time,
         state.exposure ?? 0,
         state.whole ?? false,
         perPixel,
         clear,
-        hidden,
+        drawn,
         k,
         (at) => {
           // Life size, because big things look slow. Position and tilt stay true.
@@ -440,7 +480,8 @@ export class FieldScene {
   private end = 0;
   private fit({ runs, active }: Pick<FieldState, "runs" | "active">): void {
     const flights = this.drawn({ runs, active });
-    this.rig.fit(this.secret ? anyFlight(active.entry.throw.aimDeg) : flights.map(outline));
+    const paths = this.secret ? anyFlight(active.entry.throw.aimDeg) : flights.map(outline);
+    this.rig.fit(paths);
     this.arrangeTrees({ runs, active });
   }
 
@@ -457,7 +498,11 @@ export class FieldScene {
     const fromTee = flights.flatMap((f) =>
       f.samples.filter((_, i) => i % 25 === 0).map((p): Sight => [eye, new Vector3(p.x, p.y, p.z)]),
     );
-    this.trees.arrange(flights, [...fromTee, ...this.rig.sights(active.flight)]);
+    this.trees.arrange(
+      flights,
+      [...fromTee, ...this.rig.sights(active.flight, flights)],
+      this.rig.overviewSights(flights),
+    );
   }
 
   /** Sizes labels and badges for the screen and stacks badges that share a spot. */
@@ -529,7 +574,13 @@ export class FieldScene {
       const used = [...taken];
       return grid.labels.map(({ item, spots }) => {
         const box = this.inSight(spots[spot]!) ? place(item, spots[spot]!) : null;
-        if (!box || box.x < 0 || box.x + box.w > this.width || used.some((t) => overlap(t, box, 3)))
+        if (
+          !box ||
+          box.x < 0 ||
+          box.y < 0 ||
+          box.x + box.w > this.width ||
+          used.some((t) => overlap(t, box, 3))
+        )
           return false;
         if (paths.some(([x, y]) => x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h))
           return false;

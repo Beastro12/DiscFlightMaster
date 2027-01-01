@@ -1,6 +1,7 @@
-import { effect } from "@preact/signals";
+import { effect, untracked } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Run } from "../state/store";
+import { asked, bare, clearLines, groundLines, lines, myPlace, startLine } from "../state/look";
+import type { OwnMode, Run } from "../state/store";
 import {
   activeRun,
   adjusting,
@@ -22,7 +23,7 @@ import {
 } from "../state/store";
 import { show, showSide, type Units } from "../state/units";
 import { CameraPick } from "../ui/CameraPick";
-import { phone } from "../ui/layout";
+import { layout, phone } from "../ui/layout";
 import type { Covered } from "./CameraRig";
 import { FieldScene } from "./FieldScene";
 import { listen } from "./gestures";
@@ -52,7 +53,6 @@ export function Field3D() {
         ref={canvas}
         role="img"
         aria-label={describe(activeRun.value, visibleRuns.value.length, units.value)}
-        title={phone.value ? undefined : "Drag to turn the camera, right button to move it"}
         tabIndex={0}
         hidden={status !== "ok"}
       />
@@ -87,24 +87,33 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   let since = { pictures: 0, ms: 0, before: 0 };
   let paced = false;
   /**
-   * What lies over the picture: a card at the left of a wide window, a strip at the lower edge of a small one, and on a
-   * phone the settings, at the right or below.
+   * What lies over the picture: the settings at the right, or on a phone held upright below, and there a strip of numbers
+   * at the lower edge. In a wide window the numbers stand under the picture.
    */
   const covered = (): Covered => {
     const b = canvas.getBoundingClientRect();
-    const buttons = [...document.querySelectorAll(".aim, .cameras > *, .bar > *, .gear")].map((button) => {
+    const buttons = [
+      ...document.querySelectorAll(".aim, .cameras > *, .bar > *, .gear, .chips, .tools, .welcome"),
+    ].map((button) => {
       const r = button.getBoundingClientRect();
       return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
     });
     // it slides in, so its size counts and not where it is at this moment
     const sheet = document.querySelector<HTMLElement>(".drawer");
-    const right = sheet && phone.peek() === "sideways" ? sheet.offsetWidth : 0;
-    const numbers = document.querySelector<HTMLElement>(".card .numbers");
-    if (!numbers) return { left: 0, right, below: 0, buttons };
-    const a = numbers.getBoundingClientRect();
-    return !phone.peek() && a.width < b.width / 2
-      ? { left: a.right - b.left, right, below: 0, buttons }
-      : { left: 0, right, below: b.bottom - a.top, buttons };
+    const right = sheet && phone.peek() !== "upright" ? sheet.offsetWidth : 0;
+    if (!phone.peek()) {
+      const aside = right && right + 16;
+      // in a narrow picture the camera buttons reach its middle, where the thrower stands: then it moves up a little
+      const tray = bare.peek()
+        ? 0
+        : (document.querySelector<HTMLElement>(".cameras .tray")?.offsetWidth ?? 0);
+      const free = b.width - aside;
+      // unless the window is so low that the landings would go under the throws at the upper edge
+      const below = tray && b.height > 480 && free - 16 - tray < free / 2 + 110 ? 56 : 0;
+      return { left: 0, right: aside, below, low: (bare.peek() ? 24 : 124) - below, buttons };
+    }
+    const numbers = document.querySelector<HTMLElement>(".card .numbers")?.getBoundingClientRect();
+    return { left: 0, right, below: numbers ? b.bottom - numbers.top : 0, buttons };
   };
   let alive = true;
   /** the disc flew, or a finger moved the camera: pictures have to keep up */
@@ -234,6 +243,12 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
         whole: preview.peek() && (adjusting.peek() || waits()),
         secret: !preview.peek(),
         still: calm.matches,
+        look: {
+          lines: lines.peek(),
+          clear: clearLines.peek(),
+          ground: groundLines.peek(),
+          start: startLine.peek(),
+        },
       },
       dt,
       !calm.matches,
@@ -254,12 +269,13 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   size.observe(canvas);
   // the settings open and close over the picture: its size stays, its middle moves
   const aside = effect(() => {
-    void [panel.value, phone.value];
+    void [panel.value, layout.value, bare.value];
     requestAnimationFrame(() => {
       if (!alive || lost || !canvas.clientWidth) return;
-      // another layout has other numbers. Watching the same one twice does nothing
-      const numbers = document.querySelector<HTMLElement>(".card .numbers");
-      if (numbers) size.observe(numbers);
+      // What lies on the picture can grow: the numbers on a phone, the open panel in a wide window. Watching the same one
+      // twice does nothing
+      const over = document.querySelector<HTMLElement>(phone.peek() ? ".card .numbers" : ".drawer");
+      if (over) size.observe(over);
       scene.resize(canvas.clientWidth, canvas.clientHeight, drawnAt, covered());
       request();
     });
@@ -268,6 +284,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   const stop = effect(() => {
     void [visibleRuns.value, activeRun.value, units.value, camera.value];
     void [time.value, runUp.value, playing.value, adjusting.value, preview.value, hasThrower.value];
+    void [lines.value, clearLines.value, groundLines.value, startLine.value];
     request();
   });
 
@@ -288,28 +305,53 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     move();
     request();
   };
-  const letGo = listen(
-    canvas,
-    {
-      take() {
-        const from = camera.peek();
-        if (isOwn(from)) return;
-        const to = playing.peek() && from !== "tee" ? "follow" : "stay";
-        scene.setMode(to, activeRun.peek(), time.peek());
-        camera.value = to;
-      },
-      turn: (dx, dy) => moved(() => scene.turn(dx, dy)),
-      move: (dx, dy) => moved(() => scene.move(dx, dy)),
-      zoom: (by) => moved(() => scene.zoom(by)),
-      spot(x, y) {
-        // looking at a spot means staying there
-        if (scene.goTo(x, y)) camera.value = "stay";
-        request();
-      },
-      done: () => moved(() => scene.clearView()),
+  const letGo = listen(canvas, {
+    take() {
+      const from = camera.peek();
+      if (isOwn(from)) return;
+      const to = playing.peek() && from !== "tee" ? "follow" : "stay";
+      scene.setMode(to, activeRun.peek(), time.peek());
+      camera.value = to;
     },
-    () => isOwn(camera.peek()),
-  );
+    turn: (dx, dy) => moved(() => scene.turn(dx, dy)),
+    move: (dx, dy) => moved(() => scene.move(dx, dy)),
+    zoom: (by) => moved(() => scene.zoom(by)),
+    spot(x, y) {
+      // looking at a spot means staying there
+      if (scene.goTo(x, y)) camera.value = "stay";
+      request();
+    },
+    done: () => moved(() => scene.clearView()),
+  });
+  // what the buttons and the keys ask for
+  const answer = effect(() => {
+    const wish = asked.value;
+    if (!wish) return;
+    asked.value = null;
+    untracked(() => {
+      const [run, at, from] = [activeRun.value, time.value, camera.value];
+      const own = (mode: OwnMode) => {
+        scene.setMode(mode, run, at);
+        camera.value = mode;
+      };
+      if (wish === "fit") {
+        own("stay");
+        scene.showAll();
+      } else if (wish === "keep") {
+        myPlace.value = scene.viewpoint;
+        own("stay");
+      } else if (wish === "mine") {
+        own("stay");
+        if (myPlace.value) scene.viewpoint = myPlace.value;
+      } else {
+        if (!isOwn(from)) own(playing.value && from !== "tee" ? "follow" : "stay");
+        scene.glide();
+        scene.zoom(wish === "nearer" ? 0.75 : 1 / 0.75);
+        scene.clearView();
+      }
+    });
+    request();
+  });
 
   const onLost = (e: Event) => {
     e.preventDefault(); // without this the browser never gives the context back
@@ -337,6 +379,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     clearTimeout(resting);
     clearTimeout(sharpen);
     letGo();
+    answer();
     aside();
     canvas.removeEventListener("webglcontextlost", onLost);
     canvas.removeEventListener("webglcontextrestored", onRestored);

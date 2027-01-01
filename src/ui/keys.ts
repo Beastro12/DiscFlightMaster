@@ -1,5 +1,18 @@
 import { effect, signal } from "@preact/signals";
-import { camera, entries, pick, playing, seek, time, togglePlay, view } from "../state/store";
+import { asked, bare, LINES, lines } from "../state/look";
+import {
+  camera,
+  entries,
+  isOwn,
+  panel,
+  pick,
+  playing,
+  READY_MODES,
+  seek,
+  time,
+  togglePlay,
+  view,
+} from "../state/store";
 
 const KEY = "discflightmaster.shortcuts";
 const stored = () => {
@@ -19,13 +32,32 @@ effect(() => {
   }
 });
 
-/** Keyboard: space plays, arrows scrub, C changes camera, 1-5 pick a throw. Never while a control has focus that needs the key. */
+/** What the letters do. */
+const LETTERS: Record<string, () => void> = {
+  c() {
+    const from = camera.value;
+    const next = isOwn(from) ? 0 : (READY_MODES.indexOf(from) + 1) % READY_MODES.length;
+    camera.value = READY_MODES[next]!;
+  },
+  f: () => (asked.value = "fit"),
+  l: () => (lines.value = LINES[(LINES.indexOf(lines.value) + 1) % LINES.length]!),
+  h: () => (bare.value = !bare.value),
+  "+": () => (asked.value = "nearer"),
+  "=": () => (asked.value = "nearer"),
+  "-": () => (asked.value = "farther"),
+};
+
+/**
+ * Keyboard: space plays, arrows scrub, letters for the camera and the lines, 1-5 pick a throw, Escape closes what is open.
+ * Never while a control has focus that needs the key.
+ */
 export function installKeys(): void {
   addEventListener("keydown", (e) => {
     if (view.value !== "simulator" || e.ctrlKey || e.metaKey || e.altKey) return;
     const el = e.target instanceof HTMLElement ? e.target : null;
-    if (el?.closest("input, select, textarea, [contenteditable], [tabindex]")) return;
-    const onButton = el?.closest("button, a, summary, canvas") != null;
+    if (el?.closest("input:not([type=checkbox], [type=range]), select, textarea, [contenteditable]")) return;
+    // these use the space bar and the arrows themselves, the letters are free
+    const onButton = el?.closest("button, a, summary, input, [tabindex]:not(canvas)") != null;
     const move = (dt: number) => {
       playing.value = false;
       seek(time.value + dt);
@@ -33,10 +65,10 @@ export function installKeys(): void {
     if (e.key === " " && !onButton) togglePlay();
     else if (e.key === "ArrowLeft" && !onButton) move(e.shiftKey ? -1 : -0.1);
     else if (e.key === "ArrowRight" && !onButton) move(e.shiftKey ? 1 : 0.1);
-    else if (shortcuts.value && (e.key === "c" || e.key === "C")) {
-      const order = ["flight", "tee", "close", "stay", "look", "follow"] as const;
-      camera.value = order[(order.indexOf(camera.value) + 1) % order.length]!;
-    } else if (shortcuts.value && /^[1-5]$/.test(e.key)) {
+    else if (e.key === "Escape" && bare.value) bare.value = false;
+    else if (e.key === "Escape" && panel.value) panel.value = false;
+    else if (shortcuts.value && Object.hasOwn(LETTERS, e.key.toLowerCase())) LETTERS[e.key.toLowerCase()]!();
+    else if (shortcuts.value && /^[1-5]$/.test(e.key)) {
       const hit = entries.value.find((x) => x.slot === Number(e.key) - 1);
       if (hit) pick(hit.id);
     } else return;

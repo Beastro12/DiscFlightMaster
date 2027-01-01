@@ -215,8 +215,6 @@ export function flyOption(i: number): void {
   else pick(runs.value[at]!.entry.id);
 }
 
-/** On a wide screen: true while this part is open. */
-export const choosing = signal(false);
 /** The shot in front becomes a throw of one's own, and that one is shown. */
 export function keepOption(o: Option): void {
   const { entry } = activeRun.value;
@@ -224,7 +222,6 @@ export function keepOption(o: Option): void {
     const { speedMs, spinRpm } = player.value[o.type];
     const name = cleanName(`${nameOf(o)}, ${shortName(discOf(o.discId))}`);
     if (!addFlight({ ...entry, name }, { speedMs, spinRpm })) return;
-    choosing.value = false;
     tab.value = "throw";
   });
 }

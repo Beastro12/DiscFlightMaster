@@ -24,10 +24,10 @@ interface Finger {
 }
 
 /**
- * One finger turns, two move and pinch. Left mouse button turns, right button or shift moves, the wheel zooms while the
- * camera is the visitor's own (`wheel`): before that it scrolls the page. Returns the clean-up.
+ * One finger turns, two move and pinch. Left mouse button turns, right button or shift moves, the wheel zooms. The page
+ * does not scroll, so no wheel is taken from it. Returns the clean-up.
  */
-export function listen(el: HTMLElement, hands: Hands, wheel: () => boolean): () => void {
+export function listen(el: HTMLElement, hands: Hands): () => void {
   const down = new Map<number, Finger>();
   const stop = new AbortController();
   const on = <K extends keyof HTMLElementEventMap>(
@@ -115,10 +115,12 @@ export function listen(el: HTMLElement, hands: Hands, wheel: () => boolean): () 
   on(
     "wheel",
     (e) => {
-      if (!wheel()) return;
       e.preventDefault();
-      // a wheel counts in lines or in pixels
-      hands.zoom(Math.exp((e.deltaMode === 1 ? 24 : 1) * e.deltaY * 0.0013));
+      if (!e.deltaY) return;
+      hands.take();
+      // a wheel counts in lines or in pixels, and two fingers that pinch on a touchpad in small steps with Ctrl
+      const unit = e.deltaMode === 1 ? 24 : e.ctrlKey ? 7 : 1;
+      hands.zoom(Math.exp(Math.max(-240, Math.min(240, unit * e.deltaY)) * 0.0013));
       clearTimeout(rest);
       rest = window.setTimeout(hands.done, 250);
     },

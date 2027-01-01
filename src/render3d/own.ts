@@ -58,6 +58,13 @@ export class OwnCamera {
     this.at.copy(eye).addScaledVector(way, far);
   }
 
+  /** Stands there and looks at that. */
+  place(eye: Vector3, at: Vector3): void {
+    this.eye.copy(eye);
+    this.at.copy(at);
+    this.stayAbove();
+  }
+
   /** The disc has moved, or another throw is watched. */
   watch(mode: OwnMode, disc: Vector3): void {
     if (mode === "follow") {

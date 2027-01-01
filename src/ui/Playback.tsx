@@ -117,7 +117,7 @@ export function Playback() {
           <dt>Spin</dt>
           <dd>{show("spin", units.value, (Math.abs(now.spin) * 60) / (2 * Math.PI))}</dd>
         </div>
-        <div>
+        <div data-name="Now">
           <dt>Now</dt>
           <dd>{phase}</dd>
         </div>

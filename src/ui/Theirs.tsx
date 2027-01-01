@@ -3,11 +3,11 @@ import { backToMine, keepShared, mine, panel, told } from "../state/store";
 import { phone } from "./layout";
 
 /**
- * A link is open: one line that says so on a phone, where the list of throws is out of sight. It decides nothing, can be
+ * A link is open: one line that says so, because the list of throws is out of sight. It decides nothing, can be
  * closed, and never lies over a control: upright under the buttons, sideways with the words in the lower corner.
  */
 export function TheirsLine({ held }: { held: "upright" | "sideways" }) {
-  if (!mine.value || told.value || phone.value !== held || panel.value) return null;
+  if (!mine.value || told.value || (phone.value ?? "upright") !== held || panel.value) return null;
   return (
     <div class="notices theirs">
       <p>Throws from a link</p>

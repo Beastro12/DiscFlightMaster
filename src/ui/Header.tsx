@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { panel, playing, shareHash, units, view } from "../state/store";
 import { DiscFace } from "./DiscFace";
+import { phone } from "./layout";
 import { Segmented } from "./Segmented";
 
 export function go(to: "simulator" | "validation"): void {
   playing.value = false;
-  panel.value = false;
+  // in a wide window the settings come back as they were left
+  if (phone.value) panel.value = false;
   view.value = to;
   try {
     history.replaceState(null, "", to === "validation" ? "#validation" : location.pathname + location.search);
@@ -29,8 +31,8 @@ export function Units() {
   );
 }
 
+/** Above the page "How accurate is it?". The simulator itself has no header: the field is the page. */
 export function Header() {
-  const validation = view.value === "validation";
   return (
     <header class="top">
       <h1>
@@ -38,16 +40,15 @@ export function Header() {
         DiscFlightMaster
       </h1>
       <nav aria-label="Pages">
-        <button type="button" aria-current={validation ? undefined : "page"} onClick={() => go("simulator")}>
+        <button type="button" onClick={() => go("simulator")}>
           Simulator
         </button>
-        <button type="button" aria-current={validation ? "page" : undefined} onClick={() => go("validation")}>
+        <button type="button" aria-current="page" onClick={() => go("validation")}>
           How accurate is it?
         </button>
       </nav>
       <div class="top-tools">
         <Units />
-        {!validation && <Share />}
       </div>
     </header>
   );

@@ -370,9 +370,9 @@ test("fingers move the camera: one turns, two move, a double tap goes there", as
 test("upright the own camera and five throws are all in reach", async ({ page }) => {
   await open(page, 440, 740);
   for (let i = 0; i < 4; i++) await button(page, "New throw").click();
-  await page.locator(".cameras > .glass").click();
+  await page.locator(".cameras .pops > .glass").click();
   await page.locator(".menu").getByRole("button", { name: "Look", exact: true }).click();
-  await page.locator(".cameras > .glass").click();
+  await page.locator(".cameras .pops > .glass").click();
   for (const part of [
     ...(await page.locator(".picks button").all()),
     ...(await page.locator(".cameras > .segmented button").all()),
@@ -381,10 +381,38 @@ test("upright the own camera and five throws are all in reach", async ({ page })
   await expect(page.locator(".picks button").last()).toHaveAttribute("aria-pressed", "true");
 });
 
+for (const [width, height] of [
+  [956, 369],
+  [667, 331],
+  [440, 760],
+] as const)
+  test(`the camera menu at ${width} x ${height}: all of it can be reached, and it stays on the screen`, async ({
+    page,
+  }) => {
+    await open(page, width, height);
+    await page.locator(".cameras .pops > .glass").click();
+    const menu = page.locator(".menu");
+    const box = (await menu.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    expect(await menu.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    for (const name of [/^Clear lines/, /^On the ground/, /^Before the changes/, /^Path before/]) {
+      const one = page.getByRole("switch", { name });
+      const was = await one.isChecked();
+      await one.click();
+      expect(await one.isChecked()).toBe(!was);
+      await one.click();
+    }
+    for (const name of ["Above", "Side", "Fit every throw in"]) await button(page, name).click();
+    // the button says which camera it is: the own one after Fit
+    await expect(page.locator(".cameras .pops > .glass")).toHaveText("View");
+  });
+
 test("path off hides the result on a phone too", async ({ page }) => {
   await open(page, 956, 369);
   await button(page, "Flight").click();
-  await button(page, "Path").click();
+  await page.getByRole("switch", { name: /^Path before the throw/ }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator(".menu")).toHaveCount(0);
   await pad(page).press("ArrowRight");

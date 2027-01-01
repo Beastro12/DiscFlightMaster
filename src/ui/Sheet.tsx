@@ -11,6 +11,7 @@ import {
   Change,
   ForIt,
   Ground,
+  KeysSwitch,
   MakePick,
   Measured,
   Parts,
@@ -30,7 +31,7 @@ import { Segmented } from "./Segmented";
 import { LinedUp, Shots } from "./Shots";
 import { WorkOn } from "./WorkOn";
 
-const NAMES: readonly (readonly [Tab, string])[] = [
+export const NAMES: readonly (readonly [Tab, string])[] = [
   ["throw", "Throw"],
   ["disc", "Disc"],
   ["place", "Place"],
@@ -39,7 +40,18 @@ const NAMES: readonly (readonly [Tab, string])[] = [
   ["work", "Work on"],
 ];
 
-/** The settings of a phone: they slide over the picture, in parts, so nobody scrolls through everything. */
+export const Dots = () => (
+  <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+    <circle cx="4" cy="10" r="2" />
+    <circle cx="10" cy="10" r="2" />
+    <circle cx="16" cy="10" r="2" />
+  </svg>
+);
+
+/**
+ * The settings slide over the picture, in parts, so nobody scrolls through everything. On a phone the names of the parts
+ * are at its top. In a wide window they are always on the field, see Desk.tsx.
+ */
 export function Sheet() {
   const body = useRef<HTMLDivElement>(null);
   const t = tab.value;
@@ -49,7 +61,9 @@ export function Sheet() {
   }, [t]);
   const close = () => {
     panel.value = false;
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(".gear")?.focus());
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(phone.value ? ".gear" : ".tools button[data-last]")?.focus(),
+    );
   };
   return (
     <section
@@ -59,36 +73,39 @@ export function Sheet() {
         if (e.key === "Escape") close();
       }}
     >
-      <nav aria-label="Parts of the settings">
-        {NAMES.map(([key, name]) => (
+      {phone.value && (
+        <nav aria-label="Parts of the settings">
+          {NAMES.map(([key, name]) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={t === key ? "true" : undefined}
+              onClick={() => openTab(key)}
+            >
+              {name}
+            </button>
+          ))}
           <button
-            key={key}
             type="button"
-            aria-current={t === key ? "true" : undefined}
-            onClick={() => openTab(key)}
+            class="more"
+            aria-label="More"
+            aria-current={t === "more" ? "true" : undefined}
+            onClick={() => openTab("more")}
           >
-            {name}
+            <Dots />
           </button>
-        ))}
-        <button
-          type="button"
-          class="more"
-          aria-label="More"
-          aria-current={t === "more" ? "true" : undefined}
-          onClick={() => openTab("more")}
-        >
-          <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
-            <circle cx="4" cy="10" r="2" />
-            <circle cx="10" cy="10" r="2" />
-            <circle cx="16" cy="10" r="2" />
-          </svg>
-        </button>
-        <button type="button" class="close" aria-label="Close the settings" onClick={close}>
-          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-            <path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-          </svg>
-        </button>
-      </nav>
+          <button type="button" class="close" aria-label="Close the settings" onClick={close}>
+            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+              <path
+                d="m4 4 12 12M16 4 4 16"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </nav>
+      )}
       <div class="drawer-body" ref={body}>
         <form class="panel" onSubmit={(e) => e.preventDefault()}>
           <Part of={t} />
@@ -186,6 +203,7 @@ function More() {
       </button>
       <Backup />
       <Feedback />
+      {!phone.value && <KeysSwitch />}
       {phone.value === "upright" && <p class="hint">Held sideways the phone shows more of the flight.</p>}
       <Foot />
     </div>

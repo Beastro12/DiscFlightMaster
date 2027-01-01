@@ -1,0 +1,571 @@
+/*
+ * A wide window: the field fills it. The throws lie at the top left, the parts of the settings at the top right, the
+ * cameras at the bottom right, and a bar with the numbers and the throw buttons stands under it. Nothing scrolls but
+ * the panel that is open.
+ */
+.wide {
+  --panel: 384px;
+  --gap: 16px;
+}
+/* five throws side by side need more */
+.wide:has(.tables) {
+  --panel: clamp(384px, 38vw, 500px);
+}
+.wide .stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.wide .window {
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* a tray: buttons that belong together, on one piece of dark glass */
+.wide .tray {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgb(13 49 41 / 0.82);
+  color: #fff;
+  font: 600 17px / 1 var(--display);
+}
+.wide .tray .glass,
+.wide .tray .segmented button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.wide .tray .segmented button {
+  margin: 0;
+}
+.wide .tray .glass:hover:not(:disabled, [aria-expanded="true"], .lit),
+.wide .tray .segmented button:hover:not([aria-pressed="true"]) {
+  background: rgb(255 255 255 / 0.16);
+}
+.wide .tray > .glass[aria-expanded="true"],
+.wide .tray .glass.lit,
+.wide .tray .segmented button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.wide .window :focus-visible {
+  outline-color: #fff;
+  box-shadow: 0 0 0 5px var(--focus);
+}
+.wide .drawer :focus-visible,
+.wide .menu :focus-visible {
+  outline-color: var(--focus);
+  box-shadow: none;
+}
+.wide .pops {
+  position: relative;
+}
+.wide .pops > .glass {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* top right: the parts of the settings */
+.wide .tools {
+  position: absolute;
+  z-index: 4;
+  top: var(--gap);
+  right: var(--gap);
+}
+.wide .tools .more {
+  display: grid;
+  place-items: center;
+}
+
+/* top left: a chip for each throw */
+.wide .chips {
+  position: absolute;
+  z-index: 5;
+  top: var(--gap);
+  left: var(--gap);
+  flex-wrap: wrap;
+  max-width: calc(100% - 2 * var(--gap) - 500px);
+}
+.throw-chip {
+  display: flex;
+  border-radius: 18px;
+}
+.throw-chip.on {
+  background: rgb(255 255 255 / 0.2);
+}
+.throw-chip button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  white-space: nowrap;
+}
+.throw-chip button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.16);
+}
+.throw-chip .pick-throw {
+  padding: 0 4px;
+}
+.throw-chip .badge {
+  width: 27px;
+  height: 27px;
+  border: 1.5px solid rgb(255 255 255 / 0.9);
+  font-size: 16px;
+}
+.throw-chip .eye {
+  padding: 0 8px 0 4px;
+  color: #cfe0d8;
+}
+.throw-chip.off .pick-throw {
+  opacity: 0.55;
+}
+
+/* bottom right: the cameras */
+.wide .cameras {
+  top: auto;
+  right: var(--gap);
+  bottom: var(--gap);
+}
+.wide .cameras > .tray {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.wide .tray .gap {
+  width: 1px;
+  height: 22px;
+  margin: 0 5px;
+  background: rgb(255 255 255 / 0.28);
+}
+.wide .tray .step {
+  width: 36px;
+  padding: 0;
+  font-size: 24px;
+}
+
+/* the card of a button */
+.wide .menu {
+  z-index: 8;
+  width: 330px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font: 400 15px / 1.35 var(--body);
+}
+.wide .chips .menu {
+  right: auto;
+  left: 0;
+}
+.wide .cameras .menu {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+.wide .menu button {
+  min-height: 38px;
+  border: 1px solid var(--control);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 15px / 1.1 var(--body);
+  letter-spacing: 0;
+}
+.wide .menu button:disabled {
+  color: var(--muted);
+  border-color: var(--line);
+}
+.wide .tray .menu .segmented button {
+  border: 1px solid var(--control);
+  font: 600 15px / 1.1 var(--body);
+  letter-spacing: 0;
+  border-radius: 0;
+  margin-left: -1px;
+  color: var(--ink);
+}
+.wide .menu .segmented button {
+  flex: 1 1 auto;
+  padding: 0 8px;
+}
+.wide .tray .menu .segmented button:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+.wide .tray .menu .segmented button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.wide .tray .menu .segmented button:hover {
+  background: var(--wash);
+}
+.wide .tray .menu .segmented button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.ways {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 3px 12px;
+  margin: 2px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.ways dt {
+  color: var(--muted);
+}
+.ways dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* the panel, at the right between the words and the cameras' edge */
+.wide .drawer {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--gap) + 54px);
+  right: var(--gap);
+  bottom: var(--gap);
+  width: var(--panel);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 36px rgb(13 49 41 / 0.4);
+  animation: fade-in 0.14s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.wide .drawer .panel {
+  padding: 14px 16px 18px;
+}
+.wide .drawer .number {
+  grid-template-columns: 92px minmax(0, 1fr) 96px;
+}
+.wide .drawer .sign,
+.wide .drawer .maps,
+.wide .drawer .foot {
+  margin-inline: -16px;
+}
+.wide .drawer .sign {
+  padding-inline: 16px;
+}
+.wide.open .cameras {
+  right: calc(var(--gap) * 2 + var(--panel));
+  max-width: calc(100% - var(--panel) - 3 * var(--gap));
+}
+
+/* bottom left: aim */
+.wide .aim {
+  position: absolute;
+  z-index: 3;
+  right: auto;
+  bottom: var(--gap);
+  left: var(--gap);
+  width: 96px;
+  height: 96px;
+  margin: 0;
+}
+.wide .aiming,
+.wide .strip .said {
+  position: absolute;
+  right: auto;
+  left: var(--gap);
+}
+.wide .aiming {
+  z-index: 3;
+  bottom: calc(var(--gap) + 106px);
+}
+.wide:has(.aiming) .said {
+  visibility: hidden;
+}
+.wide .welcome {
+  top: calc(var(--gap) + 54px);
+  left: var(--gap);
+}
+
+/* the bar: the numbers of the throw */
+.wide .strip {
+  position: relative;
+  z-index: 2;
+  inset: auto;
+  display: grid;
+  grid-template-columns: clamp(150px, 17vw, 270px) minmax(0, 1fr) auto;
+  gap: 0 20px;
+  padding: 7px 20px 2px;
+  background: var(--sign-deep);
+  pointer-events: auto;
+}
+.wide .strip .said {
+  bottom: calc(100% + var(--gap) + 104px);
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  max-width: min(420px, 60vw);
+  pointer-events: none;
+}
+.wide.bare .strip .said {
+  bottom: calc(100% + var(--gap));
+}
+.wide .said p {
+  display: block;
+  margin: 0;
+  padding: 4px 11px 5px;
+  border-radius: 6px;
+  background: rgb(13 49 41 / 0.82);
+  font: 600 17px / 1.25 var(--display);
+  text-align: left;
+}
+.whose-throw {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 0 10px;
+  min-height: 0;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+}
+.whose-throw:hover:not(:disabled),
+.strip .release:hover,
+.strip .outcome:hover {
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.08);
+}
+.whose-throw > * {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wide .strip .badge {
+  grid-area: 1 / 1 / 4 / 2;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid #fff;
+  font-size: 18px;
+}
+.whose-throw .thrown,
+.whose-throw .about,
+.whose-throw small {
+  color: #cfe0d8;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 15px;
+}
+.wide .strip .about {
+  display: block;
+}
+.whose-throw small {
+  margin: 0;
+  color: var(--disc);
+}
+.whose-throw .held {
+  font: 700 21px / 1.05 var(--display);
+}
+.strip .release,
+.strip .outcome {
+  position: relative;
+}
+.strip .outcome {
+  padding-left: 20px;
+  border-left: 1px solid rgb(255 255 255 / 0.25);
+}
+.wide .strip dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 0 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wide .strip dl > div {
+  position: relative;
+  display: block;
+  flex: none;
+  padding-bottom: 14px;
+}
+.wide .strip dt {
+  font-size: 13px;
+  line-height: 15px;
+}
+.wide .strip dd {
+  font-size: 21px;
+  line-height: 1.05;
+}
+.wide .strip .outcome dd {
+  color: var(--disc);
+}
+.wide .strip dt small {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  line-height: 14px;
+}
+.strip .opener {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none !important;
+}
+/* and the throw itself */
+.wide .playback {
+  display: flex;
+  gap: 10px;
+  padding: 3px 20px 9px;
+}
+.wide .playback button {
+  min-height: 40px;
+}
+.wide .playback > input[type="range"] {
+  flex: 1;
+  min-width: 120px;
+}
+.wide .now {
+  flex-wrap: nowrap;
+  gap: 14px;
+}
+.wide .now div {
+  display: grid;
+  min-width: 52px;
+  gap: 0;
+}
+.wide .now [data-name="Now"] {
+  min-width: 92px;
+}
+.wide .now dt {
+  font-size: 12px;
+  line-height: 14px;
+}
+.wide .now dd {
+  font: 600 18px / 1.05 var(--display);
+  white-space: nowrap;
+}
+
+.wide .all-throws {
+  min-width: 100px;
+}
+
+/* a word in between: below the trays at the upper edge */
+.messages:has(+ .sim.wide) {
+  top: 72px;
+}
+
+/* only the field and the bar */
+.wide.bare .cameras {
+  display: none;
+}
+.wide .unbare {
+  position: absolute;
+  z-index: 4;
+  top: var(--gap);
+  right: var(--gap);
+  min-height: 36px;
+  opacity: 0.45;
+}
+.wide .unbare:hover,
+.wide .unbare:focus-visible {
+  opacity: 1;
+}
+
+/* not wide enough for one line: the numbers of the release above, the result below */
+@media (max-width: 1240px) {
+  .wide .strip {
+    grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
+  }
+  .strip .whose-throw {
+    grid-row: 1 / 3;
+  }
+  .strip .outcome {
+    grid-column: 2;
+    padding: 0;
+    border: 0;
+  }
+  .strip .outcome dl {
+    justify-content: flex-start;
+    gap: 0 34px;
+  }
+}
+@media (max-width: 1080px) {
+  /* the words need the whole line, the throws go below them */
+  .wide .chips,
+  .wide .welcome {
+    top: calc(var(--gap) + 54px);
+  }
+  .wide .chips {
+    max-width: calc(100% - 2 * var(--gap));
+  }
+  .wide.open .chips {
+    max-width: calc(100% - var(--panel) - 3 * var(--gap));
+  }
+  .wide .welcome {
+    top: calc(var(--gap) + 108px);
+  }
+  .wide .playback {
+    flex-wrap: wrap;
+  }
+  .wide .playback > input[type="range"] {
+    min-width: 260px;
+  }
+  .wide .now {
+    order: 9;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 28px;
+  }
+}
+/* beside the open panel the cameras need the whole width, so the aim goes above them */
+@media (max-width: 1060px) {
+  .wide.open .aim {
+    bottom: calc(var(--gap) + 54px);
+  }
+  .wide.open .aiming {
+    bottom: calc(var(--gap) + 160px);
+  }
+  .wide.open .strip .said {
+    bottom: calc(100% + var(--gap) + 158px);
+  }
+}
+@media (max-width: 924px) {
+  .wide .strip {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 0 12px;
+  }
+  .wide .strip dl {
+    gap: 0 8px;
+  }
+  .wide .strip dd {
+    font-size: 18px;
+  }
+  .wide.open .aim {
+    bottom: calc(var(--gap) + 92px);
+  }
+  .wide.open .aiming {
+    bottom: calc(var(--gap) + 198px);
+  }
+  .wide.open .strip .said {
+    bottom: calc(100% + var(--gap) + 196px);
+  }
+}

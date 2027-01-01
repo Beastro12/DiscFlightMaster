@@ -1,132 +1,148 @@
-import { useEffect, useRef, useState } from "preact/hooks";
-import {
-  type CameraMode,
-  camera,
-  isOwn,
-  type OwnMode,
-  preview,
-  setPreview,
-  thrower,
-  throwerReady,
-} from "../state/store";
+import { asked, myPlace } from "../state/look";
+import { type CameraMode, camera, isOwn, type OwnMode } from "../state/store";
+import { LineSettings, ThrowerSwitch } from "./Lines";
 import { phone } from "./layout";
+import { Down, Popover } from "./Popover";
 import { Segmented } from "./Segmented";
 
 const READY: readonly (readonly [Exclude<CameraMode, OwnMode>, string])[] = [
   ["flight", "Flight"],
   ["tee", "Tee"],
   ["close", "Close"],
+  ["side", "Side"],
+  ["above", "Above"],
 ];
 const OWN: readonly (readonly [OwnMode, string])[] = [
   ["stay", "Stay"],
   ["look", "Look"],
   ["follow", "Follow"],
 ];
-/** What each does, for the menu of a phone. */
 const SAYS: Record<CameraMode, string> = {
   flight: "Flies after the disc, above it",
   tee: "The whole flight from behind the tee",
   close: "Right behind the disc",
+  side: "From the side: height and glide. Trees in front are left out",
+  above: "From above: turn and fade",
   stay: "Yours: locked in place",
   look: "Yours: locked in place, turns after the disc",
   follow: "Yours: flies along with the disc",
 };
 const nameOf = (m: CameraMode) => [...READY, ...OWN].find(([k]) => k === m)![1];
 const set = (m: CameraMode) => (camera.value = m);
+const wish = (what: typeof asked.value) => () => (asked.value = what);
 
-function PathSwitch() {
-  return (
-    <button
-      type="button"
-      class="lamp"
-      aria-pressed={preview.value}
-      title="Off: no path before the throw, and no result until the disc has landed"
-      onClick={() => setPreview(!preview.value)}
-    >
-      Path
-    </button>
-  );
-}
-
-function ThrowerSwitch() {
-  return (
-    <button
-      type="button"
-      class="lamp"
-      aria-pressed={thrower.value}
-      title="Off: the disc flies by itself, without a run-up"
-      onClick={() => (thrower.value = !thrower.value)}
-    >
-      Thrower
-    </button>
-  );
-}
-
-/** Ready-made cameras, the visitor's own one, and the path before the throw. */
+/** Ready-made cameras, the visitor's own one, and the way back to a picture with every throw in it. */
 export function CameraPick() {
-  return phone.value ? <Menu /> : <Row />;
+  return phone.value ? <Menu /> : <Dock />;
 }
 
-function Row() {
+/** Keeps one place the visitor liked, and goes back to it. */
+function MyPlace() {
+  return (
+    <div class="menu-pair">
+      <button type="button" onClick={wish("keep")}>
+        Keep this view
+      </button>
+      <button type="button" disabled={!myPlace.value} onClick={wish("mine")}>
+        Go to my view
+      </button>
+    </div>
+  );
+}
+
+function Dock() {
+  const mode = camera.value;
   return (
     <div class="cameras">
-      <Segmented label="Camera" value={camera.value} options={READY} onChange={set} />
-      <Segmented label="Your own camera" value={camera.value} options={OWN} onChange={set} />
-      <PathSwitch />
-      {throwerReady.value && <ThrowerSwitch />}
+      <div class="tray">
+        <div class="segmented" role="group" aria-label="Camera">
+          {READY.map(([m, name]) => (
+            <button key={m} type="button" aria-pressed={m === mode} title={SAYS[m]} onClick={() => set(m)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <Popover
+          label={
+            <>
+              {isOwn(mode) ? nameOf(mode) : "Yours"}
+              <Down />
+            </>
+          }
+          says="Your own camera"
+          lit={isOwn(mode)}
+        >
+          {() => (
+            <>
+              <Segmented label="Your own camera" value={mode} options={OWN} onChange={set} />
+              <p>{isOwn(mode) ? SAYS[mode] : "Take hold of the picture and the camera is yours."}</p>
+              <MyPlace />
+              <dl class="ways">
+                <dt>Drag</dt>
+                <dd>Turn</dd>
+                <dt>Right button, or Shift</dt>
+                <dd>Move</dd>
+                <dt>Wheel, or two fingers</dt>
+                <dd>Nearer, farther</dd>
+                <dt>Double click</dt>
+                <dd>Go to that spot</dd>
+              </dl>
+            </>
+          )}
+        </Popover>
+        <span class="gap" />
+        <button type="button" class="glass step" aria-label="Farther away" onClick={wish("farther")}>
+          −
+        </button>
+        <button type="button" class="glass step" aria-label="Nearer" onClick={wish("nearer")}>
+          +
+        </button>
+        <button
+          type="button"
+          class="glass"
+          title="Brings every throw you see into the picture"
+          onClick={wish("fit")}
+        >
+          Fit
+        </button>
+      </div>
     </div>
   );
 }
 
 /** On a phone one button with the name of the camera. The own one has its three settings beside it, one tap away. */
 function Menu() {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: Event) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    addEventListener("pointerdown", away, true);
-    addEventListener("keydown", onKey);
-    return () => {
-      removeEventListener("pointerdown", away, true);
-      removeEventListener("keydown", onKey);
-    };
-  }, [open]);
   const mode = camera.value;
   return (
-    <div class="cameras" ref={box}>
+    <div class="cameras">
       {isOwn(mode) && <Segmented label="Your own camera" value={mode} options={OWN} onChange={set} />}
-      <button type="button" class="glass" ref={button} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {isOwn(mode) ? "View" : nameOf(mode)}
-        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-          <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" />
-        </svg>
-      </button>
-      {open && (
-        <div class="menu">
-          <Segmented label="Camera" value={mode} options={READY} onChange={set} />
-          <Segmented label="Your own camera" value={mode} options={OWN} onChange={set} />
-          <p>{SAYS[mode]}</p>
-          <div class="menu-row">
-            <PathSwitch />
-            <p>{preview.value ? "Shown before the throw" : "Hidden until the disc has landed"}</p>
-          </div>
-          {throwerReady.value && (
-            <div class="menu-row">
+      <Popover
+        label={
+          <>
+            {isOwn(mode) ? "View" : nameOf(mode)}
+            <Down />
+          </>
+        }
+      >
+        {() => (
+          <>
+            <div class="menu-part">
+              <Segmented label="Camera" value={mode} options={READY} onChange={set} />
+              <Segmented label="Your own camera" value={mode} options={OWN} onChange={set} />
+              <p>{SAYS[mode]}</p>
+              <button type="button" onClick={wish("fit")}>
+                Fit every throw in
+              </button>
+              <MyPlace />
               <ThrowerSwitch />
-              <p>{thrower.value ? "Runs up and throws. Not in auto mode" : "The disc flies by itself"}</p>
             </div>
-          )}
-        </div>
-      )}
+            <div class="menu-part">
+              <h3>Lines</h3>
+              <LineSettings />
+            </div>
+          </>
+        )}
+      </Popover>
     </div>
   );
 }
