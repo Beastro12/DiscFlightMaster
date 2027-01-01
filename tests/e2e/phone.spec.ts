@@ -188,6 +188,8 @@ for (const [width, height] of [
     // it lies over no button either, and can be closed without deciding anything
     const box = (await line.boundingBox())!;
     for (const b of await page.locator("main button:visible").all()) {
+      // its own buttons belong to it
+      if (await b.evaluate((e) => !!e.closest(".theirs"))) continue;
       const r = (await b.boundingBox())!;
       const apart =
         r.y >= box.y + box.height ||
@@ -312,7 +314,8 @@ test("the thumb pad leaves the picture while the disc flies", async ({ page }) =
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await holdTime(page);
   await page.reload();
-  // it flies as soon as the field is there
+  // nothing flies by itself for who was here before
+  await page.locator(".play").click();
   const pause = page.locator(".play", { hasText: "Pause" });
   await passUntil(page, () => pause.isVisible());
   await expect(page.locator(".aim")).toBeHidden();

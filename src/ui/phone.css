@@ -611,6 +611,8 @@ body:has(.sim.phone) {
 }
 .phone .said .theirs {
   justify-self: start;
+  /* the words around it let taps through to the field */
+  pointer-events: auto;
 }
 .messages:has(+ .sim.upright) {
   top: calc(64px + var(--cut-top));
