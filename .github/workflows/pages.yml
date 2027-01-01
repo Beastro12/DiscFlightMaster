@@ -11,24 +11,10 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  test-and-build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: pip install numpy==2.3.5 && python scripts/crosscheck_model.py --check
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
+  checks:
+    uses: ./.github/workflows/ci.yml
   deploy:
-    needs: test-and-build
+    needs: checks
     runs-on: ubuntu-latest
     environment:
       name: github-pages

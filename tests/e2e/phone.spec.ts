@@ -280,3 +280,12 @@ test("a phone held sideways has the basket, hill and trees in reach", async ({ p
   await expect(page.locator(".said .met")).toHaveText(/basket/);
   await expect(page.locator(".said .met")).toBeInViewport({ ratio: 1 });
 });
+
+test.describe("with the dots of a real phone", () => {
+  test.use({ deviceScaleFactor: 2.625 });
+  test("a still picture is sharp", async ({ page }) => {
+    await open(page, 956, 369);
+    const canvas = page.locator(".field3d canvas");
+    await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width)).toBe(956 * 2.5);
+  });
+});

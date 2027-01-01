@@ -1,9 +1,10 @@
 name: CI
-# The live branch is checked by the publishing run (pages.yml), with the same steps.
+# Every branch runs this. The live branch runs it from pages.yml, before it publishes.
 on:
   push:
     branches-ignore: [main]
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -18,5 +19,23 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: pip install numpy==2.3.5 && python scripts/crosscheck_model.py --check
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  browser:
+    # Without a graphics card every 3D picture is slow. Three machines share the tests, so that a slow one has time.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.part }}/3

@@ -12,7 +12,8 @@ export default defineConfig({
   // every test has its own browser context, so tests of one file can run side by side
   fullyParallel: true,
   workers: slow ? 2 : 4,
-  reporter: "line",
+  // the list says how long each test took, so a test that comes near its limit is seen before it fails
+  reporter: slow ? "list" : "line",
   use: {
     baseURL: "http://localhost:4173/",
     trace: "off",
@@ -26,6 +27,8 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", testMatch: "app.spec.ts", use: { viewport: { width: 1440, height: 900 } } },
-    { name: "phone", testMatch: "phone.spec.ts", use: { ...devices["Pixel 7"] } },
+    // One dot per point. With the six of a real phone the processor draws six times as much, and no test looks at it
+    // but the one that asks for a phone's own sharpness.
+    { name: "phone", testMatch: "phone.spec.ts", use: { ...devices["Pixel 7"], deviceScaleFactor: 1 } },
   ],
 });
