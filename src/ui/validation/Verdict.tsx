@@ -69,6 +69,14 @@ export function Verdict() {
           </dd>
         </div>
         <div>
+          <dt>How often a shot stops near the basket</dt>
+          <dd>
+            <strong>Good for comparing, too high to count on</strong>
+            It comes from how much the throws of one experienced player vary. Misjudging the wind or the
+            distance is not in it, and we found no counts of real throws to check it with.
+          </dd>
+        </div>
+        <div>
           <dt>Not measured by anyone</dt>
           <dd>
             <strong>The metres on the ground</strong>
