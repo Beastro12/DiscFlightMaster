@@ -29,12 +29,12 @@ export function toOwnCsv(throws: readonly FieldThrow[]): string {
       uphillPct: value(t.uphillPct, t.unread.uphillPct),
       distanceM: t.distanceM === null ? guardCell(t.unread.distanceM ?? "") : number(t.distanceM),
       sideM: t.sideM === null ? guardCell(t.unread.sideM ?? "") : number(t.sideM),
+      airS: t.airS === null ? "" : number(t.airS),
     };
     for (const key of RELEASE_KEYS) {
       const v = t.release[key];
       const unread = t.unread[key];
-      // an empty wobble would be read as 0
-      if (v === null && !unread && key !== "wobbleDeg") continue;
+      if (v === null && !unread) continue;
       cells[key] = value(v, unread, key === "speedMs" ? 3.6 : 1);
     }
     return Object.keys(OWN_HEADERS).map((k) => cells[k as keyof typeof OWN_HEADERS]);

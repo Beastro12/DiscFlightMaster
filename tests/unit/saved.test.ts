@@ -10,6 +10,10 @@ const storage = (m: () => Map<string, string>) => ({
     m().set(k, v);
   },
   removeItem: (k: string) => void m().delete(k),
+  key: (i: number) => [...m().keys()][i] ?? null,
+  get length() {
+    return m().size;
+  },
 });
 interface Tab {
   session: Map<string, string>;
@@ -154,6 +158,38 @@ describe("a friend's link", () => {
     expect(b.store.mine.value?.flights[0]?.name).toBe("Mine");
     expect(disk.has("discflightmaster.v1.mine")).toBe(false);
     expect(names(await tab())).toEqual(["Mine"]);
+  });
+});
+
+describe("everything in one file", () => {
+  it("comes back in another browser, in place of what is there", async () => {
+    const a = await tab();
+    a.store.rename(a.store.activeId.value, "Mine");
+    a.field.addThrows([measured, measured]);
+    a.numbers.setNumbers("backhand", { speedMs: 30 });
+    a.bag.toggleBag("comet");
+    const backup = await import("../../src/state/backup");
+    const file = backup.toFile("2027-01-01");
+    expect(backup.inWords((key) => disk.get(key))).toBe("1 throw, 2 measured throws, 0 own discs");
+    const was = new Map(disk);
+    disk = new Map([["discflightmaster.owndiscs.v1", '["destroyer.100.939.1086"]']]);
+    const read = backup.fromFile(file)!;
+    expect(read.saved).toBe("2027-01-01");
+    full = true;
+    expect(backup.putBack(read)).toBe(false);
+    full = false;
+    expect(backup.putBack(read)).toBe(true);
+    expect(disk).toEqual(was);
+    const b = await tab();
+    expect(names(b)).toEqual(["Mine"]);
+    expect(b.field.fieldThrows.value).toHaveLength(2);
+  });
+  it("takes no other file", async () => {
+    const { fromFile } = await import("../../src/state/backup");
+    for (const text of ["", "{}", "[]", "null", '{"app":"DiscFlightMaster"}', '{"app":"x","data":{"a":"b"}}'])
+      expect(fromFile(text)).toBeNull();
+    const other = '{"app":"DiscFlightMaster","data":{"someone.else":"1","discflightmaster.path":"off"}}';
+    expect(fromFile(other)).toEqual({ saved: "", data: { "discflightmaster.path": "off" } });
   });
 });
 

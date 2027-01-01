@@ -20,6 +20,7 @@ import {
 } from "../../src/data/validation/fieldThrows";
 import { toOwnCsv } from "../../src/data/validation/ownFile";
 import { type Disc, LEVEL } from "../../src/physics";
+import { STARTER_THROW } from "../../src/state/fields";
 import { CALM, fly, REF } from "./helpers";
 
 // All throws here are made up. The "measured" landings come from the engine with known settings.
@@ -46,7 +47,10 @@ describe("rows of a file", () => {
     expect(a!.release.speedMs).toBeCloseTo(26.8224, 6);
     expect(a).toMatchObject({ label: "One", throwType: "backhand", hand: "right", distanceM: null });
     expect(b!.release.speedMs).toBeCloseTo(26.3889, 3);
-    expect(b).toMatchObject({ throwType: "forehand", release: { wobbleDeg: 0, hyzerDeg: -3 } });
+    expect(b).toMatchObject({ throwType: "forehand", release: { wobbleDeg: null, hyzerDeg: -3 } });
+    // not known is not perfect: it counts, flown with the wobble of an ordinary good throw
+    expect(problemsOf(b!, "metric")).toEqual([]);
+    expect(toLaunch(b!)?.throw.wobbleDeg).toBe(STARTER_THROW.wobbleDeg);
     expect(toLaunch(a!)?.throw.hyzerDeg).toBe(5);
   });
 
@@ -86,13 +90,13 @@ describe("prediction and errors", () => {
   });
 
   it("measures the miss at the landing point, or the distance alone without a side offset", () => {
-    const p = { carryM: 50, downrangeM: 40, sideM: 30 };
+    const p = { carryM: 50, downrangeM: 40, sideM: 30, airS: 4 };
     expect(missOf(p, { distanceM: 50, sideM: -30 })).toBeCloseTo(60, 9);
     expect(missOf(p, { distanceM: 47, sideM: null })).toBeCloseTo(3, 9);
   });
 
   it("averages with and without sign", () => {
-    const l = (carryM: number, sideM: number) => ({ carryM, sideM, downrangeM: 0 });
+    const l = (carryM: number, sideM: number) => ({ carryM, sideM, downrangeM: 0, airS: 4 });
     const s = summarise([
       { predicted: l(100, 5), measured: { distanceM: 90, sideM: 1 } },
       { predicted: l(80, 0), measured: { distanceM: 100, sideM: null } },
@@ -293,6 +297,7 @@ describe("saving to a file", () => {
       uphillPct: -7,
       distanceM: 91.44,
       sideM: -6.5,
+      airS: 6.4,
     },
     { ...plain, id: 2, label: "=SUM(A1)", distanceM: 80 },
     { ...plain, id: 3, label: "-'quoted", sideM: 3 },

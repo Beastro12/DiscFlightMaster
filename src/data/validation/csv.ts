@@ -50,6 +50,7 @@ export const OWN_HEADERS = {
   uphillPct: "Slope ahead (%)",
   distanceM: "Measured distance (m)",
   sideM: "Measured side left (m)",
+  airS: "Measured time in the air (s)",
 } as const;
 
 // A spreadsheet runs a cell that starts like this as a formula. The apostrophe stops it and is taken off on reading.

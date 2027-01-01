@@ -15,7 +15,8 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Wind, elevation and temperature
 - "What should I work on?": farther, straighter or more even. One answer, or two when they are close, and a tap flies it next to your throw
 - "Which shot should I throw?" Put a basket on the field and get up to five shots that reach it, side by side: backhand or forehand, hyzer, straight, turnover or flex, each with the disc from your bag that does it best, and how often a throw like yours stops near the basket. Turn the wind and all of them are worked out again
-- Your own backhand and forehand numbers, saved, and how much they vary from throw to throw
+- Your own backhand and forehand numbers, saved, and how much they vary from throw to throw. Until you enter them, the shots are for the throw on the field
+- One place and one wind for all throws: turn the wind once and every throw meets it. A place for one throw alone is one tap away
 - Put one hill or valley across the field
 - Put real trees on the field, with a lane through them. The trees stop the disc, and the app tells where it hit one
 - A mando: a post the disc has to pass on the side you choose. It tells by how much a throw passes or misses it, and the shots for a basket go round it
@@ -29,7 +30,8 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Top view, side view, and speed, spin and height over time
 - Up to five throws side by side, saved in your browser, shared as a link
 - Metric or imperial
-- Your own throws: type them in or import them, compare them with distances you measured, and save them to a file. Ten measured throws of one disc make it "My Destroyer", or whichever disc it is
+- Your own throws: type them into a table with one row for each, or import them, and compare them with the distances and times you measured. Ten measured throws of one disc make it "My Destroyer", or whichever disc it is
+- Everything you entered goes into one file, and back, also on another phone
 
 No account, no server, no tracking.
 

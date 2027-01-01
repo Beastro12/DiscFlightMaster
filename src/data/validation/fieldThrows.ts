@@ -6,6 +6,7 @@ import {
   DEFAULT_THROW,
   type Field,
   GROUND_FIELDS,
+  STARTER_THROW,
   THROW_FIELDS,
 } from "../../state/fields";
 import { quantity, type Units } from "../../state/units";
@@ -29,6 +30,8 @@ export const MAX_THROWS = 200;
 export const MIN_FOR_FIT = 10;
 /** longest distance that is accepted as measured, m */
 export const MAX_DISTANCE = 400;
+/** longest time in the air that is accepted, s. The longest drives take about 12 */
+export const MAX_AIR_S = 30;
 
 export const RELEASE_KEYS = [
   "speedMs",
@@ -66,7 +69,7 @@ export interface FieldThrow {
   label: string;
   /** a key of DISCS; null when missing or not one of ours */
   discId: string | null;
-  /** null when missing or unreadable */
+  /** null when missing or unreadable. A missing wobble is not known, and does not stop a throw from counting */
   release: Record<ReleaseKey, number | null>;
   throwType: ThrowType | null;
   hand: Hand | null;
@@ -83,6 +86,8 @@ export interface FieldThrow {
   distanceM: number | null;
   /** measured by the user, left of the aiming line is positive */
   sideM: number | null;
+  /** measured by the user, release to first ground contact, for example on a film. null when not measured */
+  airS: number | null;
 }
 
 export const releaseField = (key: ReleaseKey): Field => THROW_FIELDS.find((f) => f.key === key)!;
@@ -164,14 +169,12 @@ export function readRow(table: CsvTable, index: number, map: Mapping, id: number
     uphillPct: 0,
     distanceM: null,
     sideM: null,
+    airS: null,
   };
   if (t.discId === null) t.unread.disc = cleanText(cell(c.disc), 24);
   for (const key of RELEASE_KEYS) {
     const text = cell(c[key]);
-    if (text === "") {
-      if (key === "wobbleDeg") t.release.wobbleDeg = 0;
-      continue;
-    }
+    if (text === "") continue;
     const kind = KINDS[key];
     const header = table.headers[c[key]!]!;
     const base =
@@ -189,6 +192,8 @@ export function readRow(table: CsvTable, index: number, map: Mapping, id: number
   readOwnColumns(t, table, cell);
   return t;
 }
+
+const airOf = (v: number | null): number | null => (v !== null && v > 0 && v <= MAX_AIR_S ? v : null);
 
 /** What only a file saved here can carry. An empty cell leaves the default. */
 function readOwnColumns(t: FieldThrow, table: CsvTable, cell: (column: number | null) => string): void {
@@ -226,6 +231,8 @@ function readOwnColumns(t: FieldThrow, table: CsvTable, cell: (column: number | 
   read("sideM", 1, (v) => {
     t.sideM = v;
   });
+  const at = table.headers.indexOf(OWN_HEADERS.airS);
+  t.airS = airOf(at < 0 ? null : (parseNumber(cell(at), table.delimiter === ";")?.value ?? null));
 }
 
 // --- checks ---
@@ -251,7 +258,7 @@ export function problemsOf(t: FieldThrow, units: Units): string[] {
     const v = t.release[key];
     if (v !== null) range(f, v);
     else if (t.unread[key]) out.push(`${f.label} says “${t.unread[key]}”, which cannot be read.`);
-    else out.push(`${f.label} is missing.`);
+    else if (key !== "wobbleDeg") out.push(`${f.label} is missing.`);
   }
   const words = (name: string, text: string | undefined, choices: string) =>
     out.push(text ? `${name} says “${text}”. It should say ${choices}.` : `${name} is missing.`);
@@ -289,6 +296,8 @@ export function toLaunch(t: FieldThrow): Launch | null {
     throw: {
       ...DEFAULT_THROW,
       ...(t.release as Record<ReleaseKey, number>),
+      // not known: that of an ordinary good throw, not the perfect one
+      wobbleDeg: t.release.wobbleDeg ?? STARTER_THROW.wobbleDeg,
       throwType: t.throwType!,
       hand: t.hand!,
     },
@@ -305,6 +314,8 @@ export interface Landing {
   downrangeM: number;
   /** left positive */
   sideM: number;
+  /** seconds from release to first ground contact */
+  airS: number;
 }
 /** Coarser than the simulator's 1 ms. The landing point moves by less than a centimetre (tested). */
 const DT = 2e-3;
@@ -312,7 +323,12 @@ const DT = 2e-3;
 export function predict(launch: Launch, disc: Disc): Landing {
   const { ground } = launch;
   const f = simulate(launch.throw, disc, launch.air, { ground, dt: DT, sampleEvery: 1000, skip: false });
-  return { carryM: f.summary.carryM, downrangeM: f.samples[f.landIndex]!.x, sideM: f.summary.landingY };
+  return {
+    carryM: f.summary.carryM,
+    downrangeM: f.samples[f.landIndex]!.x,
+    sideM: f.summary.landingY,
+    airS: f.summary.airTimeS,
+  };
 }
 
 export interface Measured {
@@ -549,6 +565,7 @@ export function restore(text: string | null): FieldThrow[] {
         uphillPct: r.uphillPct === undefined ? 0 : finite(r.uphillPct),
         distanceM: distance !== null && distance >= 1 && distance <= MAX_DISTANCE ? distance : null,
         sideM: finite(r.sideM),
+        airS: airOf(finite(r.airS)),
       };
       for (const key of UNREAD_KEYS)
         if (typeof unread[key] === "string") t.unread[key] = cleanText(unread[key], 24);

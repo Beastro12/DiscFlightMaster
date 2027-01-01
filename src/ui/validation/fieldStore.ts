@@ -19,6 +19,9 @@ const { value: list, change } = kept<FieldThrow[]>(KEY, restore, (all) =>
   all.length ? JSON.stringify(all) : null,
 );
 export const fieldThrows = computed(() => list.value);
+/** What is open on the page of own throws. Elsewhere a button can lead straight to the table. */
+export type FieldPanel = "table" | "import" | "clear" | null;
+export const fieldPanel = signal<FieldPanel>(null);
 /** true when the browser refused to save */
 export const saveFailed = signal(false);
 

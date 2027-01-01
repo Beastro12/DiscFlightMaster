@@ -23,7 +23,7 @@ export const blankThrow = (label: string): FieldThrow => ({
     launchDeg: null,
     noseDeg: null,
     hyzerDeg: null,
-    wobbleDeg: 0,
+    wobbleDeg: null,
   },
   throwType: "backhand",
   hand: "right",
@@ -34,6 +34,7 @@ export const blankThrow = (label: string): FieldThrow => ({
   uphillPct: 0,
   distanceM: null,
   sideM: null,
+  airS: null,
 });
 
 interface Props {
@@ -54,6 +55,7 @@ export function ThrowForm({ title, start, save, onSave, onCancel }: Props) {
   const open: string[] = RELEASE_KEYS.filter((k) => {
     const f = releaseField(k);
     const v = t.release[k];
+    if (k === "wobbleDeg" && v === null) return !!t.unread.wobbleDeg;
     return v === null || v < f.min - 1e-9 || v > f.max + 1e-9;
   }).map((k) => releaseField(k).label.toLowerCase());
   if (t.throwType === null) open.push("throw type");
@@ -150,9 +152,8 @@ export function ThrowForm({ title, start, save, onSave, onCancel }: Props) {
               min={f.min}
               max={f.max}
               digits={f.kind === "spin" ? 0 : 1}
-              empty={key === "wobbleDeg" ? 0 : null}
               unread={start.unread[key]}
-              hint={f.hint}
+              hint={key === "wobbleDeg" ? `${f.hint}. Empty: not known` : f.hint}
               onChange={(v) => setValue(key, v)}
             />
           );

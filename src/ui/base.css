@@ -413,15 +413,19 @@ legend {
 
 /* what the changes did, and the way back */
 .change {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
 }
+.change button {
+  flex: 1 1 auto;
+  padding-inline: 10px;
+}
 .change p {
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
   margin: 0;
   font: 600 20px / 1.25 var(--display);
 }
@@ -1419,6 +1423,24 @@ input[type="range"] {
   font-size: 13px;
   line-height: 1.2;
 }
+.whose {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+}
+.whose small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.whose button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+}
 .spot input,
 .spot select,
 .wanted select {
@@ -1545,6 +1567,7 @@ input[type="range"] {
 .feedback .hint {
   margin: 0;
 }
+.sim ~ .backup,
 .sim ~ .feedback {
   max-width: 620px;
   padding: 20px;
@@ -1560,4 +1583,24 @@ a.button {
   color: var(--ink);
   font-weight: 600;
   text-decoration: none;
+}
+
+.backup {
+  display: grid;
+  gap: 8px;
+}
+.backup p {
+  margin: 0;
+  max-width: 70ch;
+}
+.sim ~ .backup {
+  padding-bottom: 0;
+}
+.backup .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.to-table {
+  width: 100%;
 }

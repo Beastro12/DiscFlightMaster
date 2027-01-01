@@ -307,7 +307,8 @@ test("another place changes the flight, the ground and the numbers, and is share
   expect(await tables(other)).toEqual(table);
   await other.context().close();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  // the throw was not touched, so the place is what goes back
+  await page.getByRole("button", { name: "Reset place", exact: true }).click();
   await expect(place).toHaveValue("Open field, calm");
   await expect.poll(() => carry(page).innerText()).toBe(before);
 });
@@ -419,7 +420,10 @@ test("a change shows the starting flight, the difference and a way back", async 
   await expect(number(page, "Nose")).toHaveValue("0");
   await page.reload();
   await reset.click();
+  // the throw first, and the place only when it is asked for
   await expect(number(page, "Speed")).toHaveValue("96.6");
+  await expect(number(page, "Wind speed")).toHaveValue("10");
+  await page.getByRole("button", { name: "Reset place" }).click();
   await expect(number(page, "Wind speed")).toHaveValue("0");
   await expect(ghosts(page)).toHaveCount(0);
   await expect(carry(page)).toContainText("121 m");
@@ -689,6 +693,85 @@ test("which shot: side by side, searched again when the wind turns, and kept wit
   await expect(page.getByRole("textbox", { name: "Name of this throw" })).toHaveValue(/^Forehand/);
   await expect(page.getByRole("button", { name: `Edit throw 1: ${own}` })).toBeVisible();
   await expect(throwsShown(page)).toHaveCount(2);
+});
+
+test("the wind turns for all throws at once, or for one", async ({ page }) => {
+  await page.getByRole("button", { name: "New throw", exact: true }).click();
+  await set(page, "Hyzer", "20");
+  const both = async () => [await cell(page, 0, "Carry"), await cell(page, 1, "Carry")];
+  const calm = await both();
+  await set(page, "Wind speed", "30");
+  const windy = await both();
+  expect(windy[0]).not.toBe(calm[0]);
+  expect(windy[1]).not.toBe(calm[1]);
+  await page.getByRole("checkbox", { name: "Same place and wind for all 2 throws" }).uncheck();
+  await set(page, "Wind speed", "0");
+  expect(await both()).toEqual([windy[0], calm[1]]);
+  // the standard throw keeps the place, and can be taken back
+  await page.getByRole("button", { name: "Standard throw" }).click();
+  await expect(number(page, "Hyzer")).not.toHaveValue("20");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(number(page, "Hyzer")).toHaveValue("20");
+});
+
+test("throws from the field: typed in a table that is not lost, and the data as a file", async ({ page }) => {
+  await page.getByRole("button", { name: "Type in throws I measured" }).click();
+  const box = (name: string, i: number) =>
+    page.getByRole("textbox", { name: new RegExp(`^${name} of throw ${i}`) });
+  const rows = [
+    ["97", "1100", "9", "-1", "5", "", "104", "12"],
+    ["96", "1150", "8", "0", "3", "2", "99", "4"],
+  ];
+  // one key after the other, as with the next key of a phone
+  await box("Speed", 1).click();
+  for (const [i, row] of rows.entries()) {
+    for (const text of row) {
+      if (text) await page.keyboard.type(text);
+      await page.keyboard.press("Enter");
+    }
+    await page.keyboard.press("Enter");
+    if (i === 0) await expect(box("Speed", 2)).toBeFocused();
+  }
+  await page.reload();
+  await page.getByRole("button", { name: "Go on typing in throws" }).click();
+  await expect(box("Distance", 2)).toHaveValue("99");
+  await box("Spin", 2).fill("fast");
+  await page.getByRole("button", { name: "Add 2 throws" }).click();
+  await expect(page.getByRole("alert")).toContainText("One throw has a number that cannot be right");
+  await box("Spin", 2).fill("1150");
+  await page.getByRole("button", { name: "Add 2 throws" }).click();
+  await expect(page.getByText("2 throws added.")).toBeVisible();
+  await expect(page.locator(".throws > li")).toHaveCount(2);
+  await expect(page.getByText(/wobble not known/)).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Simulator", exact: true }).click();
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save to a file" }).click();
+  const path = await (await waiting).path();
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.locator('input[type="file"]').setInputFiles(path);
+  await expect(
+    page.getByText(/2 measured throws.*It replaces what is here.*0 measured throws/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("discflightmaster.field.v1") ?? "[]").length),
+    )
+    .toBe(2);
+});
+
+test("the shots are for the throw on the field until own numbers are entered", async ({ page }) => {
+  await page.getByRole("button", { name: "Which shot should I throw?" }).click();
+  await page.getByRole("button", { name: /^Basket at 80/ }).click();
+  const whose = page.locator(".whose");
+  await expect(whose).toContainText(/With the throw on the field\s*Backhand 97/);
+  await set(page, "Speed", "70");
+  await expect(whose).toContainText(/With the throw on the field\s*Backhand 70/);
+  await page.getByRole("button", { name: "Save as my backhand" }).click();
+  await set(page, "Speed", "90");
+  await expect(whose).toContainText(/With your numbers\s*Backhand 70/);
 });
 
 test("my numbers: saved per throw type, thrown with one tap", async ({ page }) => {

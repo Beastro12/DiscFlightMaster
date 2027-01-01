@@ -23,6 +23,7 @@ import {
   tryStep,
   view,
 } from "../state/store";
+import { Backup } from "./Backup";
 import { Controls } from "./Controls";
 import { Feedback } from "./Feedback";
 import { Flights } from "./Flights";
@@ -123,6 +124,7 @@ export function App() {
       </main>
       {!held && (
         <>
+          <Backup />
           <Feedback />
           <Foot />
         </>

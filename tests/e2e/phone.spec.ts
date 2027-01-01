@@ -171,6 +171,12 @@ for (const [width, height] of [
     await expect(line).toBeVisible();
     await button(page, "Settings").click();
     const tabs = page.locator(".drawer nav button:not([aria-label])");
+    // the names stand apart, and none runs over its own tab
+    for (const t of await tabs.all())
+      expect(
+        await t.evaluate((b) => b.scrollWidth - b.clientWidth),
+        (await t.textContent())!,
+      ).toBeLessThanOrEqual(0);
     for (let i = 0; i < (await tabs.count()); i++) {
       // a click fails when something lies over the button
       await tabs.nth(i).click({ timeout: 3000 });

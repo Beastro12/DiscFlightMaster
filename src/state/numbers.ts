@@ -19,6 +19,8 @@ export type Mine = Pick<ThrowInput, OwnKey> & {
   spread: Spread;
   /** false: this player does not throw that way, so no shot is searched for it */
   used: boolean;
+  /** false: nobody has entered these, they are the ones of `typical`. See `player` for what is used then */
+  own: boolean;
 };
 export type Numbers = Record<ThrowType, Mine>;
 
@@ -28,16 +30,20 @@ export type Numbers = Record<ThrowType, Mine>;
  * experienced player.
  */
 const FOREHAND_SPEED = 0.91;
+/** What a speed of one type is worth in the other, to a tenth of a km/h. */
+export const speedAs = (type: ThrowType, otherMs: number): number =>
+  Math.round((type === "forehand" ? otherMs * FOREHAND_SPEED : otherMs / FOREHAND_SPEED) * 36) / 36;
 export function typical(type: ThrowType): Mine {
   const { speedMs, noseDeg, wobbleDeg, heightM } = STARTER_THROW;
   return {
-    speedMs: type === "backhand" ? speedMs : Math.round(speedMs * FOREHAND_SPEED * 36) / 36,
+    speedMs: type === "backhand" ? speedMs : speedAs(type, speedMs),
     spinRpm: TYPICAL_SPIN[type],
     noseDeg,
     wobbleDeg,
     heightM,
     spread: { ...TYPICAL_SPREAD },
     used: true,
+    own: false,
   };
 }
 
@@ -60,6 +66,9 @@ function readMine(raw: unknown, type: ThrowType): Mine {
     if (isNumber(v)) out.spread[key] = Math.min(mostSpread(fieldOf(key)), Math.max(0, v));
   }
   out.used = given.used !== false;
+  // saved before this was written down: own when they are not the first ones
+  const first = typical(type);
+  out.own = typeof given.own === "boolean" ? given.own : OWN_KEYS.some((key) => out[key] !== first[key]);
   return out;
 }
 export function readNumbers(text: string | null): Numbers {
@@ -84,9 +93,15 @@ export function setSpread(type: ThrowType, patch: Partial<Spread>): void {
 /** the part of a throw that is the player's */
 export const ownPart = (from: Pick<ThrowInput, OwnKey>): Pick<ThrowInput, OwnKey> =>
   Object.fromEntries(OWN_KEYS.map((k) => [k, from[k]])) as Pick<ThrowInput, OwnKey>;
-/** true when this throw has the numbers that are kept for its type */
-export const isMine = (t: ThrowInput): boolean =>
+/** true when this throw has the numbers that are kept for its type, or the first ones when none are */
+export const hasKept = (t: ThrowInput): boolean =>
   OWN_KEYS.every((k) => t[k] === numbers.value[t.throwType][k]);
+/** the same, and somebody has entered them */
+export const isMine = (t: ThrowInput): boolean => numbers.value[t.throwType].own && hasKept(t);
+
+/** false: the spread is the one of `typical` */
+export const ownSpread = (type: ThrowType): boolean =>
+  SPREAD_KEYS.some((key) => numbers.value[type].spread[key] !== TYPICAL_SPREAD[key]);
 
 const middle = (sorted: readonly number[]): number =>
   (sorted[Math.floor((sorted.length - 1) / 2)]! + sorted[Math.ceil((sorted.length - 1) / 2)]!) / 2;
@@ -100,7 +115,7 @@ export function fromThrows(
   list: readonly Partial<Record<(typeof WORK_KEYS)[number], number | null>>[],
   type: ThrowType,
 ): Mine | null {
-  const out = { ...numbers.value[type], spread: { ...numbers.value[type].spread } };
+  const out = { ...numbers.value[type], spread: { ...numbers.value[type].spread }, own: true };
   for (const key of WORK_KEYS) {
     const v = list
       .map((t) => t[key])

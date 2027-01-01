@@ -3,6 +3,7 @@ import { DISCS } from "../../src/data/discs";
 import { simulate } from "../../src/physics";
 import { difference } from "../../src/state/difference";
 import { DEFAULT_AIR, STARTER_THROW } from "../../src/state/fields";
+import { setThrowType } from "../../src/state/player";
 import * as store from "../../src/state/store";
 
 const calm = { matches: false };
@@ -22,12 +23,25 @@ describe("starting values", () => {
     const far = store.activeRun.value.flight.summary.carryM;
     expect(store.activeRun.value.start).toBeNull();
     store.setThrow({ speedMs: 30, noseDeg: 3, wobbleDeg: 6 });
-    store.setThrowType("forehand");
+    setThrowType("forehand");
+    store.setThrow({ hand: "left" });
     store.setAir({ windMs: 5, windFromDeg: 90, temperatureC: 0 });
     store.setGround({ uphillPct: 8, cover: "ice" });
     expect(store.activeRun.value.start?.summary.carryM).toBe(far);
+    const all = store.entries.value;
+    expect(store.resets.value).toBe("throw");
     store.resetActive();
-    expect(store.activeRun.value.entry.throw).toEqual(before.throw);
+    // the hand and the place stay: nobody changes those by the throw
+    expect(store.activeRun.value.entry.throw).toEqual({ ...before.throw, hand: "left" });
+    expect(store.activeRun.value.entry.ground.cover).toBe("ice");
+    expect(store.canUndo.value).toBe(true);
+    store.undo();
+    expect(store.entries.value).toBe(all);
+    store.resetActive();
+    expect(store.resets.value).toBe("place");
+    store.resetActive();
+    store.setThrow({ hand: "right" });
+    expect(store.canUndo.value).toBe(false);
     expect(store.activeRun.value.entry.air).toEqual(before.air);
     expect(store.activeRun.value.entry.ground).toEqual(before.ground);
     expect(store.activeRun.value.start).toBeNull();
@@ -84,6 +98,50 @@ describe("starting values", () => {
     store.setThrow({ hyzerDeg: 5 });
     store.resetActive();
     expect(store.shareHash.value).toBe(clean);
+  });
+});
+
+describe("the place of all throws", () => {
+  const winds = () => store.entries.value.map((e) => e.air.windMs);
+  it("changes for all at once, or for one when that is asked for", () => {
+    store.addFlight();
+    store.addFlight();
+    store.setAir({ windMs: 4 });
+    store.setGround({ uphillPct: 5 });
+    expect(winds()).toEqual([4, 4, 4]);
+    expect(store.entries.value.map((e) => e.ground.uphillPct)).toEqual([5, 5, 5]);
+    store.setTogether(false);
+    store.setAir({ windMs: 7 });
+    expect(winds()).toEqual([4, 4, 7]);
+    store.setTogether(true);
+    expect(winds()).toEqual([7, 7, 7]);
+    store.setThrow({ hyzerDeg: 9 });
+    store.setStandardThrow();
+    expect(winds()).toEqual([7, 7, 7]);
+    store.setAir({ windMs: 2 });
+    expect(winds()).toEqual([2, 2, 2]);
+  });
+  it("stays as it was in a link whose throws fly in different winds", () => {
+    const f = (wind: number) => `f=A~destroyer~BR~26~1100~9~0~0~0~1~${wind}~0~0~15`;
+    store.openHash(`#v=1&u=m&${f(0)}&${f(5)}`);
+    expect(store.together.value).toBe(false);
+    store.setAir({ windMs: 3 });
+    expect(winds()).toEqual([3, 5]);
+  });
+  it("is kept by a throw that comes from elsewhere", () => {
+    store.addFlight({ ...store.entries.value[0]!, air: { ...DEFAULT_AIR, windMs: 6 } });
+    expect([winds(), store.together.value]).toEqual([[0, 6], false]);
+  });
+  it("one step back brings a removed throw back, until something else changes", () => {
+    store.addFlight();
+    store.rename(store.activeId.value, "Gone");
+    store.removeFlight(store.activeId.value);
+    store.undo();
+    expect(store.entries.value.map((e) => e.name)).toContain("Gone");
+    store.removeFlight(store.activeId.value);
+    store.setThrow({ hyzerDeg: 3 });
+    store.undo();
+    expect(store.entries.value).toHaveLength(1);
   });
 });
 

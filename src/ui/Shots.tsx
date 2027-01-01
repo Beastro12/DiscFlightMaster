@@ -16,6 +16,7 @@ import {
   numbers,
   type OwnKey,
   ownPart,
+  ownSpread,
   type SPREAD_KEYS,
   setNumbers,
   setSpread,
@@ -37,6 +38,7 @@ import {
   wantType,
   wasOf,
 } from "../state/options";
+import { enterMine, player } from "../state/player";
 import { CIRCLE, KINDS } from "../state/shots";
 import { endLineup, entries, lineup, ownRun, replay, STYLES, setAir, setGround, units } from "../state/store";
 import { quantity, show } from "../state/units";
@@ -74,6 +76,7 @@ export function Shots() {
   return (
     <div class="shots">
       <Spot />
+      <Whose />
       <Wanted />
       <List />
       <Mine />
@@ -153,6 +156,35 @@ function Named({
       <span aria-hidden="true">{label}</span>
       {children(label)}
     </div>
+  );
+}
+
+/** Whose arm these shots are for. Always there, because the whole list hangs on it. */
+function Whose() {
+  const all = player.value;
+  const used = TYPES.filter((type) => all[type].used);
+  const own = used.some((type) => numbers.value[type].own);
+  return (
+    <p class="whose">
+      <span>
+        <small>{own ? "With your numbers" : "With the throw on the field"}</small>
+        {used.map((type) => `${WHAT[type]} ${show("speed", units.value, all[type].speedMs)}`).join(", ") ||
+          "None"}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          mineOpen.value = true;
+          requestAnimationFrame(() => {
+            const box = document.querySelector<HTMLElement>(".shots .mine");
+            box?.scrollIntoView({ block: "start" });
+            box?.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+          });
+        }}
+      >
+        Change
+      </button>
+    </p>
   );
 }
 
@@ -292,6 +324,7 @@ function Row({ of: o, i }: { of: Option; i: number }) {
 
 // --- my numbers ---
 
+const mineOpen = signal(false);
 const editing = signal<ThrowType>("backhand");
 const LABELS: Record<(typeof SPREAD_KEYS)[number], string> = {
   speedMs: "Speed",
@@ -309,18 +342,19 @@ const hasMiddle = (key: string): key is OwnKey =>
 /** What the player throws, backhand and forehand: the middle, and how much it varies. */
 export function Mine() {
   const type = editing.value;
-  const mine = numbers.value[type];
-  const first = JSON.stringify(mine) === JSON.stringify(typical(type));
+  const mine = player.value[type];
+  const entered = numbers.value[type].own;
+  const spreads = ownSpread(type);
   const { throw: t } = ownRun.value.entry;
   const own = fieldThrows.value.filter((f) => (f.throwType ?? "backhand") === type).map((f) => f.release);
   const fromFile = own.length >= ENOUGH ? fromThrows(own, type) : null;
   return (
-    <details class="mine">
+    <details class="mine" open={mineOpen.value} onToggle={(e) => (mineOpen.value = e.currentTarget.open)}>
       <summary>
         My numbers
         <small>
-          {TYPES.filter((k) => numbers.value[k].used)
-            .map((k) => `${WHAT[k]} ${show("speed", units.value, numbers.value[k].speedMs)}`)
+          {TYPES.filter((k) => player.value[k].used)
+            .map((k) => `${WHAT[k]} ${show("speed", units.value, player.value[k].speedMs)}`)
             .join(", ") || "None"}
         </small>
       </summary>
@@ -353,19 +387,20 @@ export function Mine() {
                   field={field}
                   value={hasMiddle(key) ? mine[key] : null}
                   spread={mine.spread[key]}
-                  onValue={(v) => setNumbers(type, { [key]: v })}
+                  onValue={(v) => enterMine(type, { [key]: v })}
                   onSpread={(v) => setSpread(type, { [key]: v })}
                 />
               );
             })}
           </div>
           <p class="hint">
-            {first ? "These are the numbers of one experienced player until you enter your own. " : ""}
+            {entered ? "" : "These follow the throw on the field until you enter your own. "}
+            {spreads ? "" : "The ± is that of one experienced player until you enter yours. "}
             Two of three throws are within the ±. The shot sets launch, hyzer and aim, so only their ± counts.
           </p>
           <div class="my-buttons">
             {t.throwType === type && !isMine(t) && (
-              <button type="button" onClick={() => setNumbers(type, ownPart(t))}>
+              <button type="button" onClick={() => enterMine(type, ownPart(t))}>
                 Take them from my throw on the field
               </button>
             )}
@@ -374,9 +409,9 @@ export function Mine() {
                 Take them from my {own.length} measured throws
               </button>
             )}
-            {!first && (
+            {(entered || spreads) && (
               <button type="button" onClick={() => setNumbers(type, typical(type))}>
-                Back to the first numbers
+                Forget my numbers
               </button>
             )}
           </div>

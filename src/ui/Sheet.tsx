@@ -4,6 +4,7 @@ import { Charts } from "../render2d/Charts";
 import { SideView } from "../render2d/SideView";
 import { TopView } from "../render2d/TopView";
 import { lineup, openTab, panel, type Tab, tab, units } from "../state/store";
+import { Backup } from "./Backup";
 import {
   AboutDisc,
   Air,
@@ -11,6 +12,7 @@ import {
   ForIt,
   Ground,
   MakePick,
+  Measured,
   Parts,
   PlacePick,
   Release,
@@ -110,6 +112,7 @@ function Part({ of }: { of: Tab }) {
       <>
         <DiscPick />
         <MakePick />
+        <Measured />
         <Change />
         <AboutDisc open />
       </>
@@ -181,6 +184,7 @@ function More() {
       <button type="button" onClick={() => go("validation")}>
         How accurate is it?
       </button>
+      <Backup />
       <Feedback />
       {phone.value === "upright" && <p class="hint">Held sideways the phone shows more of the flight.</p>}
       <Foot />

@@ -1,9 +1,19 @@
 import { computed, effect, signal } from "@preact/signals";
 import { discOf } from "../data/discs/own";
-import type { GroundInput } from "../physics";
-import { type Advice, advise, type Goal, type Question, TYPICAL_STEP } from "./advice";
+import type { GroundInput, ThrowInput } from "../physics";
+import {
+  type Advice,
+  advise,
+  type Goal,
+  type PerKey,
+  QUARTILE,
+  type Question,
+  TYPICAL_STEP,
+  WORK_KEYS,
+} from "./advice";
 import AdviseWorker from "./advise.worker?worker&inline";
 import { plain } from "./fields";
+import { numbers } from "./numbers";
 import { adjusting, ownRun } from "./store";
 
 /** What the visitor wants from the next throws. */
@@ -14,9 +24,16 @@ export const progress = signal({ done: 0, of: 1 });
 /** Hill, trees and basket are left out: one throw that meets a tree says nothing about what to train. */
 const open = (g: GroundInput): GroundInput => plain({ ...g, hillM: 0, basketM: 0, gapM: 0, mandoM: 0 });
 
+/** How much this player's own throws vary, as a step. For "More even", which is about nothing else. */
+const ownStep = ({ throwType }: ThrowInput): PerKey => {
+  const { spread } = numbers.value[throwType];
+  return Object.fromEntries(WORK_KEYS.map((key) => [key, spread[key] * QUARTILE])) as PerKey;
+};
+
 const asked = computed(() => {
   const { throw: t, air, ground, discId } = ownRun.value.entry;
-  const question: Question = { goal: goal.value, throw: t, air, ground: open(ground), step: TYPICAL_STEP };
+  const step = goal.value === "even" ? ownStep(t) : TYPICAL_STEP;
+  const question: Question = { goal: goal.value, throw: t, air, ground: open(ground), step };
   return { question, disc: discOf(discId), key: JSON.stringify([question, discId]) };
 });
 

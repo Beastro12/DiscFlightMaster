@@ -500,7 +500,6 @@ body:has(.sim.phone) {
 }
 .drawer .change {
   position: static;
-  grid-template-columns: 1fr 1fr;
   padding: 4px 0;
   border: 0;
 }
@@ -626,6 +625,15 @@ body:has(.sim.phone) {
   }
   .sideways .numbers {
     gap: 0 8px;
+  }
+  .sideways .drawer nav button {
+    padding: 0 1px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .sideways .drawer nav .more,
+  .sideways .drawer nav .close {
+    flex-basis: 30px;
   }
   .sideways:not(.open) .outcome {
     padding-left: 8px;

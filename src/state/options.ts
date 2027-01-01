@@ -6,7 +6,8 @@ import { bag } from "./bag";
 import { cleanName } from "./codec";
 import { type Job, work } from "./crew";
 import { STARTER_THROW } from "./fields";
-import { numbers, ownPart } from "./numbers";
+import { ownPart } from "./numbers";
+import { player } from "./player";
 import { better, CIRCLE, type Kind, type Shot, type Situation } from "./shots";
 import ShotsWorker from "./shots.worker?worker&inline";
 import {
@@ -41,18 +42,18 @@ export const idOf = ({ type, kind, discId }: Pick<Option, "type" | "kind" | "dis
   `${type} ${kind} ${discId}`;
 
 /** Neither backhand nor forehand is ticked in "My numbers": then there is nothing to try. */
-export const throwsNothing = computed(() => !TYPES.some((type) => numbers.value[type].used));
+export const throwsNothing = computed(() => !TYPES.some((type) => player.value[type].used));
 /** What is asked: the place, the hand, the own numbers and the discs. */
 const asked = computed(() => {
   const { air, ground, discId, throw: t } = ownRun.value.entry;
   // the disc in the hand counts as well, and with its own weight and wear
   const ids = [...new Set([discId, ...bag.value.map((d) => d.id).filter((id) => id !== plainId(discId))])];
   const pairs = ids.flatMap((id) =>
-    TYPES.filter((type) => numbers.value[type].used).map((type) => ({ type, discId: id })),
+    TYPES.filter((type) => player.value[type].used).map((type) => ({ type, discId: id })),
   );
   // the order does not change the answer, only which disc is tried first
   const set = pairs.map((p) => `${p.discId} ${p.type}`).sort();
-  const key = JSON.stringify([air, ground, t.hand, numbers.value, set]);
+  const key = JSON.stringify([air, ground, t.hand, player.value, set]);
   return { key, pairs, air, ground, hand: t.hand };
 });
 type Asked = typeof asked.value;
@@ -60,7 +61,7 @@ function situation(
   { air, ground, hand }: Asked,
   { type, discId }: { type: ThrowType; discId: string },
 ): Situation {
-  const own = numbers.value[type];
+  const own = player.value[type];
   const full: ThrowInput = { ...STARTER_THROW, ...ownPart(own), throwType: type, hand, aimDeg: 0 };
   return { disc: discOf(discId), throw: full, air, ground, spread: own.spread };
 }
@@ -216,7 +217,9 @@ export const choosing = signal(false);
 export function keepOption(o: Option): void {
   const { entry } = activeRun.value;
   batch(() => {
-    if (!addFlight({ ...entry, name: cleanName(`${nameOf(o)}, ${shortName(discOf(o.discId))}`) })) return;
+    const { speedMs, spinRpm } = player.value[o.type];
+    const name = cleanName(`${nameOf(o)}, ${shortName(discOf(o.discId))}`);
+    if (!addFlight({ ...entry, name }, { speedMs, spinRpm })) return;
     choosing.value = false;
     tab.value = "throw";
   });

@@ -13,14 +13,16 @@ import { toOwnCsv } from "../../data/validation/ownFile";
 import { cleanName, MAX_FLIGHTS } from "../../state/codec";
 import { addFlight, rewind, units } from "../../state/store";
 import { show, showSide, type Units } from "../../state/units";
+import { download } from "../download";
 import { go } from "../Header";
 import { NumInput, Pick } from "./bits";
 import {
-  addThrows,
   type Checked,
   changeThrow,
   checked,
   counted,
+  type FieldPanel,
+  fieldPanel,
   fieldThrows,
   removeAll,
   removeThrow,
@@ -28,12 +30,13 @@ import {
 } from "./fieldStore";
 import { ImportCsv } from "./ImportCsv";
 import { Scatter } from "./Scatter";
-import { blankThrow, ThrowForm } from "./ThrowForm";
-
-type Panel = "import" | "add" | "clear" | null;
+import { ThrowForm } from "./ThrowForm";
+import { isTyping, ThrowTable } from "./ThrowTable";
+import { WIND_FROM } from "./wind";
 
 export function OwnThrows() {
-  const [panel, setPanel] = useState<Panel>(null);
+  const panel = fieldPanel.value;
+  const setPanel = (p: FieldPanel) => (fieldPanel.value = p);
   const [message, setMessage] = useState<string | null>(null);
   const n = fieldThrows.value.length;
   // when a panel closes, keyboard users continue at the buttons that opened it
@@ -44,7 +47,7 @@ export function OwnThrows() {
     wasOpen.current = panel !== null;
   }, [panel]);
   const full = n >= MAX_THROWS;
-  const openPanel = (p: Panel) => {
+  const openPanel = (p: FieldPanel) => {
     setMessage(null);
     setPanel(p);
   };
@@ -83,20 +86,20 @@ export function OwnThrows() {
         <div class="row" ref={actions}>
           <button
             type="button"
-            class={n === 0 ? "primary" : ""}
+            class={n === 0 || isTyping() ? "primary" : ""}
             disabled={full}
-            onClick={() => openPanel("import")}
+            onClick={() => openPanel("table")}
           >
-            Import a CSV file
+            {isTyping() ? "Go on typing in throws" : "Type in throws"}
           </button>
-          <button type="button" disabled={full} onClick={() => openPanel("add")}>
-            Add a throw by hand
+          <button type="button" disabled={full} onClick={() => openPanel("import")}>
+            Import a CSV file
           </button>
           {n > 0 && (
             <button
               type="button"
               onClick={() => {
-                download("my-throws.csv", toOwnCsv(fieldThrows.value));
+                saveCsv();
                 setMessage("Your throws are saved in my-throws.csv, in your downloads.");
               }}
             >
@@ -112,18 +115,7 @@ export function OwnThrows() {
       )}
       {full && panel === null && <p>The list is full. It holds {MAX_THROWS} throws.</p>}
       {panel === "import" && <ImportCsv onDone={done} />}
-      {panel === "add" && (
-        <ThrowForm
-          title="Add a throw"
-          start={blankThrow(`Throw ${n + 1}`)}
-          save="Add throw"
-          onCancel={() => setPanel(null)}
-          onSave={(t) => {
-            addThrows([t]);
-            done("Throw added. Now type in where it really landed.");
-          }}
-        />
-      )}
+      {panel === "table" && <ThrowTable onDone={done} onCancel={() => setPanel(null)} />}
       {panel === "clear" && (
         <ConfirmClear
           count={n}
@@ -154,15 +146,8 @@ export function OwnThrows() {
   );
 }
 
-function download(name: string, text: string): void {
-  // the byte order mark makes Excel read ° and names with accents right
-  const url = URL.createObjectURL(new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+/** The byte order mark makes Excel read ° and names with accents right. */
+const saveCsv = () => download("my-throws.csv", `\ufeff${toOwnCsv(fieldThrows.value)}`, "text/csv");
 
 /** More than one disc in the list: then every place that shows a throw says which. */
 const severalDiscs = () => new Set(fieldThrows.value.map((t) => t.discId)).size > 1;
@@ -271,17 +256,6 @@ function Errors() {
   );
 }
 
-const WIND_FROM = [
-  ["0", "Headwind"],
-  ["45", "Head, from right"],
-  ["90", "From right"],
-  ["135", "Tail, from right"],
-  ["180", "Tailwind"],
-  ["225", "Tail, from left"],
-  ["270", "From left"],
-  ["315", "Head, from left"],
-] as const;
-
 function Row({ c: { t, predicted } }: { c: Checked }) {
   const [editing, setEditing] = useState(false);
   const [full, setFull] = useState(false);
@@ -335,8 +309,8 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
           {severalDiscs() && `${discName(t.discId)}: `}
           {v("speed", r.speedMs, kmh)}, {v("spin", r.spinRpm)}, launch {v("angle", r.launchDeg, 1)}, nose{" "}
           {v("angle", r.noseDeg, 1)}, hyzer {v("angle", r.hyzerDeg, 1)}
-          {r.wobbleDeg ? `, wobble ${v("angle", r.wobbleDeg, 1)}` : ""}, {t.hand ?? "?"}-hand{" "}
-          {t.throwType ?? "?"}
+          {r.wobbleDeg === null ? ", wobble not known" : `, wobble ${v("angle", r.wobbleDeg, 1)}`},{" "}
+          {t.hand ?? "?"}-hand {t.throwType ?? "?"}
           {t.temperatureC !== 15 &&
             `, ${t.temperatureC === null ? "?" : show("temperature", u, t.temperatureC)}`}
           {t.uphillPct !== 0 && `, slope ${t.uphillPct === null ? "?" : show("slope", u, t.uphillPct)}`}
@@ -393,7 +367,8 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
             predicted && (
               <>
                 <p>
-                  Model: <b>{show("distance", u, predicted.carryM, 1)}</b>, {showSide(u, predicted.sideM)}
+                  Model: <b>{show("distance", u, predicted.carryM, 1)}</b>, {showSide(u, predicted.sideM)},{" "}
+                  {show("time", u, predicted.airS, 1)}
                 </p>
                 {t.distanceM === null ? (
                   <p class="hint">Not counted until you type a measured distance.</p>
@@ -402,6 +377,8 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
                     Model error: <b>{farShort(u, predicted.carryM - t.distanceM)}</b>
                     {t.sideM !== null && `, ${leftRight(u, predicted.sideM - t.sideM).toLowerCase()}`}
                     {t.sideM === null && ". No side offset given"}
+                    {t.airS !== null &&
+                      `. In the air ${show("time", u, t.airS, 1)}, ${show("time", u, Math.abs(predicted.airS - t.airS), 1)} ${predicted.airS < t.airS ? "longer" : "shorter"} than the model`}
                   </p>
                 )}
               </>

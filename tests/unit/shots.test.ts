@@ -3,8 +3,9 @@ import { DISCS } from "../../src/data/discs";
 import { simulate } from "../../src/physics";
 import { DEFAULT_AIR, DEFAULT_GROUND, STARTER_THROW } from "../../src/state/fields";
 import { ENOUGH, fromThrows, isMine, readNumbers, setNumbers, typical } from "../../src/state/numbers";
-import { choose, nameOf, type Option } from "../../src/state/options";
+import { choose, nameOf, type Option, TYPES } from "../../src/state/options";
 import { mandoBy } from "../../src/state/place";
+import { enterMine, player, saveMine, setThrowType, throwMine } from "../../src/state/player";
 import { CIRCLE, finished, lookAgain, type Situation, shotsAt, TYPICAL_SPREAD } from "../../src/state/shots";
 import * as store from "../../src/state/store";
 
@@ -107,17 +108,46 @@ describe("my numbers", () => {
     expect(fromThrows(list.slice(0, ENOUGH - 1), "backhand")).toBeNull();
   });
   it("are thrown with one tap, and follow the throw type while they are untouched", () => {
-    setNumbers("backhand", { speedMs: 25 });
-    store.throwMine("backhand");
+    enterMine("backhand", { speedMs: 25 });
+    throwMine("backhand");
     expect(isMine(store.ownRun.value.entry.throw)).toBe(true);
-    store.setThrowType("forehand");
-    expect(store.ownRun.value.entry.throw.speedMs).toBe(typical("forehand").speedMs);
+    setThrowType("forehand");
+    // no own forehand yet: what this backhand is worth there, not the forehand of somebody else
+    expect(store.ownRun.value.entry.throw.speedMs).toBeCloseTo(25 * 0.91, 1);
+    setThrowType("backhand");
+    expect(store.ownRun.value.entry.throw.speedMs).toBe(25);
+    setThrowType("forehand");
     store.setThrow({ speedMs: 20 });
-    store.setThrowType("backhand");
+    setThrowType("backhand");
     expect(store.ownRun.value.entry.throw.speedMs).toBe(20);
-    store.saveMine();
+    saveMine();
     expect(isMine(store.ownRun.value.entry.throw)).toBe(true);
     setNumbers("backhand", typical("backhand"));
+  });
+});
+
+describe("whose numbers the shots are for", () => {
+  const speed = () => TYPES.map((type) => player.value[type].speedMs * 3.6);
+  it("the throw on the field until own ones are entered, and then those", () => {
+    store.openHash("#v=1&u=m&f=Friend~destroyer~BR~26~1100~9~0~0~0~1~0~0~0~15");
+    store.setThrow({ speedMs: 70 / 3.6 });
+    expect(speed()[0]).toBeCloseTo(70, 1);
+    expect(speed()[1]).toBeCloseTo(63.7, 1);
+    store.setThrow({ throwType: "forehand", speedMs: 60 / 3.6 });
+    expect(speed()[1]).toBeCloseTo(60, 1);
+    enterMine("backhand", { speedMs: 90 / 3.6 });
+    store.setThrow({ throwType: "backhand", speedMs: 50 / 3.6 });
+    expect(speed()[0]).toBeCloseTo(90, 1);
+    expect(speed()[1]).toBeCloseTo(81.9, 1);
+    setNumbers("backhand", typical("backhand"));
+    expect(speed()[0]).toBeCloseTo(50, 1);
+  });
+  it("are not weaker because a shot for a basket was thrown softer", () => {
+    store.openHash("#v=1&u=m&f=A~destroyer~BR~26~1100~9~0~0~0~1~0~0~0~15");
+    store.setGround({ basketM: 50 });
+    store.throwForIt();
+    expect(store.ownRun.value.entry.throw.speedMs).toBeLessThan(25);
+    expect(speed()[0]).toBeCloseTo(26 * 3.6, 1);
   });
 });
 

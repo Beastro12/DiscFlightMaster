@@ -101,4 +101,5 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | Every change threw the disc at once, and that was written down as the setting of everybody. The owner wants to set things up first | What starts by itself is off until somebody asks for it. A default is never saved as a choice |
 | The accuracy page said three measured throws fit a weaker wind. Checked with a wind that the code never used | Before a check counts, see that the thing varied really changes the result |
 | Two tabs wiped each other's throws, found by a reviewer, not by a test | Ask of everything that is saved: what if it is open twice? |
-| A line of words moved to another corner and became white on white. Every browser test passed | After moving something, look at a picture of it |
+| Gaps in what was measured were filled with the best value: an empty wobble counted as 0, which no throw has | Not known is its own value. It is shown as such and flown with an ordinary one |
+| A line of words moved to another corner and became white on white. Every browser test passed | After moving something, look at a picture of it, and tap it. There the same line had lost its taps as well |

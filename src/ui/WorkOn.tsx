@@ -15,6 +15,7 @@ import {
   WORTH,
 } from "../state/advice";
 import { aimWords, anglesOf, GOALS, gainOf, stepOf, titleOf } from "../state/advicetext";
+import { ownSpread } from "../state/numbers";
 import { isOpen, ownRun, trial, tryStep, units } from "../state/store";
 import { show } from "../state/units";
 import { advice, goal, keepAdvising, progress } from "../state/work";
@@ -93,7 +94,7 @@ function Answer({ of: a }: { of: Advice }) {
       </section>
       <p class="hint">
         {even
-          ? "Steadier means half as much spread. How much throws spread is taken from 81 drives of one experienced player."
+          ? `Steadier means half as much spread. How much throws spread ${ownSpread(entry.throw.throwType) ? "is what you entered under My numbers" : "is taken from 81 drives of one experienced player. Enter yours under My numbers, in Shots"}.`
           : "A step is small: about what one in four of your throws already does. Taken from 81 drives of one experienced player."}
       </p>
     </>

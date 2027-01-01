@@ -12,10 +12,9 @@ import {
   type Place,
   plain,
   STARTER_THROW,
-  TYPICAL_SPIN,
   WITH_WOBBLE,
 } from "./fields";
-import { isMine, numbers, ownPart, setNumbers } from "./numbers";
+import { numbers, ownPart, typical } from "./numbers";
 import { fromBasket, mandoBy } from "./place";
 import { flyVersions, type Range } from "./range";
 import { readText, thisTab, whenOthersWrite, writeText } from "./saved";
@@ -330,6 +329,7 @@ function replaceAll(list: SharedFlight[]): void {
     onlyOwn();
     entries.value = toEntries(list.length ? list : starter());
     activeId.value = entries.value[0]!.id;
+    placed();
     rewind();
   });
 }
@@ -339,13 +339,29 @@ const onlyOwn = () => {
   trial.value = null;
   lineup.value = null;
 };
-/** `elsewhere`: only the place changes. The shots side by side then fly there too. */
+const sameAs = (a: Pick<Setup, "air" | "ground">, b: Pick<Setup, "air" | "ground">) =>
+  JSON.stringify([a.air, plain(a.ground)]) === JSON.stringify([b.air, plain(b.ground)]);
+/** All throws fly in the same place and wind: one change counts for all. Off: each has its own. */
+export const together = signal(true);
+const placed = () => {
+  together.value = entries.value.every((e) => sameAs(e, entries.value[0]!));
+};
+/** On: every throw flies where the selected one does. */
+export function setTogether(on: boolean): void {
+  together.value = on;
+  // the places of the others are gone then
+  if (on) undoable(() => change(activeId.value, (e) => e, true));
+}
+
+/** `elsewhere`: only the place changes. The other throws and the shots side by side then fly there too. */
 function change(id: number, patch: (e: Entry) => Entry, elsewhere = false): void {
   batch(() => {
     trial.value = null;
     if (!elsewhere) lineup.value = null;
     backToTee();
-    entries.value = entries.value.map((e) => (e.id === id ? patch(e) : e));
+    const list = entries.value.map((e) => (e.id === id ? patch(e) : e));
+    const { air, ground } = list.find((e) => e.id === id)!;
+    entries.value = elsewhere && together.value ? list.map((e) => ({ ...e, air, ground })) : list;
     if (time.value > duration.value) time.value = duration.value;
   });
 }
@@ -381,16 +397,22 @@ export const missed = computed<{ away: number; mando: boolean } | null>(() => {
   return to.away > CIRCLE || mando ? { away: to.away, mando } : null;
 });
 /** Throws that were made softer for a basket, with what they had before: the next search may use that again. */
-const eased = new Map<number, { now: number; full: Pick<ThrowInput, "speedMs" | "spinRpm"> }>();
+type Full = Pick<ThrowInput, "speedMs" | "spinRpm">;
+const eased = new Map<number, { now: number; full: Full }>();
+/** The throw with the speed and spin it had before it was made softer for a basket. */
+export function atFullPower({ id, throw: t }: Entry): ThrowInput {
+  const before = eased.get(id);
+  return before?.now === t.speedMs ? { ...t, ...before.full } : t;
+}
 /**
  * Launch and hyzer that fly farthest in this place, as a player would throw it. With a basket: the shot that comes to
  * rest near it most often, also with less than full power.
  */
 export function throwForIt(): void {
-  const { id, throw: now, air, ground, discId } = ownRun.value.entry;
+  const { entry } = ownRun.value;
+  const { id, air, ground, discId } = entry;
   const disc = discOf(discId);
-  const before = eased.get(id);
-  const t = before?.now === now.speedMs ? { ...now, ...before.full } : now;
+  const t = atFullPower(entry);
   if (ground.basketM > 0) {
     const q = { disc, throw: t, air, ground, spread: numbers.value[t.throwType].spread };
     // when no line gets round the mando: to the basket, and the words on the field say by how much it is missed
@@ -405,25 +427,6 @@ export function throwForIt(): void {
   thrown.value = situation(ownRun.value.entry);
 }
 
-/** One tap: this player's own backhand or forehand, with the launch, hyzer and aim that are set. */
-export function throwMine(throwType: ThrowInput["throwType"]): void {
-  setThrow({ throwType, ...ownPart(numbers.value[throwType]) });
-}
-/** The numbers of the selected throw become the ones that are kept for its type. */
-export function saveMine(): void {
-  const { throw: t } = ownRun.value.entry;
-  setNumbers(t.throwType, ownPart(t));
-}
-/**
- * Changes the throw type. Own numbers change to the own ones of the other type. Otherwise only the spin follows, unless
- * the player has set it to something of their own.
- */
-export function setThrowType(throwType: ThrowInput["throwType"]): void {
-  const { throw: t } = ownRun.value.entry;
-  const untouched = t.spinRpm === TYPICAL_SPIN[t.throwType];
-  if (isMine(t)) throwMine(throwType);
-  else setThrow({ throwType, ...(untouched ? { spinRpm: TYPICAL_SPIN[throwType] } : {}) });
-}
 /** Another weight or wear of the same disc. */
 export function setMake(patch: Partial<Make>): void {
   const discId = withMake(ownRun.value.entry.discId, patch);
@@ -450,8 +453,11 @@ export function setVisible(id: number, visible: boolean): void {
   change(id, (e) => ({ ...e, visible }));
 }
 
-/** Adds a copy of the active throw, or the given one, and selects it. Returns false when all 5 places are taken. */
-export function addFlight(from?: SharedFlight): boolean {
+/**
+ * Adds a copy of the active throw, or the given one, and selects it. `full`: what it has at full power. Returns false
+ * when all 5 places are taken.
+ */
+export function addFlight(from?: SharedFlight, full?: Full): boolean {
   if (entries.value.length >= MAX_FLIGHTS) return false;
   const base = from ?? activeRun.value.entry;
   const entry: Entry = {
@@ -467,6 +473,9 @@ export function addFlight(from?: SharedFlight): boolean {
     backToTee();
     entries.value = [...entries.value, entry];
     activeId.value = entry.id;
+    if (full) eased.set(entry.id, { now: entry.throw.speedMs, full });
+    // a throw from elsewhere keeps its own wind
+    if (from && together.value) placed();
   });
   return true;
 }
@@ -494,13 +503,15 @@ export function removeFlight(id: number): void {
   if (entries.value.length <= 1) return;
   const i = entries.value.findIndex((e) => e.id === id);
   if (i < 0) return;
-  batch(() => {
-    onlyOwn();
-    backToTee();
-    entries.value = entries.value.filter((e) => e.id !== id);
-    if (activeId.value === id) activeId.value = entries.value[Math.max(0, i - 1)]!.id;
-    if (time.value > duration.value) time.value = duration.value;
-  });
+  undoable(() =>
+    batch(() => {
+      onlyOwn();
+      backToTee();
+      entries.value = entries.value.filter((e) => e.id !== id);
+      if (activeId.value === id) activeId.value = entries.value[Math.max(0, i - 1)]!.id;
+      if (time.value > duration.value) time.value = duration.value;
+    }),
+  );
 }
 
 /** Flies a step in place of the selected throw, with that throw as the thin line. The same step again ends it. */
@@ -539,16 +550,63 @@ export function endLineup(): void {
   });
 }
 
-/** Back to the disc and the values this throw started with. */
-export function resetActive(): void {
-  change(activeId.value, (e) => ({ ...e, ...copyOf(e.start) }));
+// --- back ---
+
+/** One step back for what wipes more than one value. Gone as soon as something else has changed. */
+const before = signal<{ list: Entry[]; id: number; after: Entry[] } | null>(null);
+export const canUndo = computed(() => before.value !== null && before.value.after === entries.value);
+function undoable(act: () => void): void {
+  const [list, id] = [entries.peek(), activeId.peek()];
+  act();
+  before.value = { list, id, after: entries.peek() };
 }
-/** The same values as on a first visit, with the disc that is in the hand. Counts as a change, so a reset still brings the old values back. */
+export function undo(): void {
+  const was = before.peek();
+  if (!was || !canUndo.peek()) return;
+  batch(() => {
+    onlyOwn();
+    backToTee();
+    entries.value = was.list;
+    activeId.value = was.id;
+    before.value = null;
+    placed();
+    if (time.value > duration.value) time.value = duration.value;
+  });
+}
+
+/** What a reset brings back: first the throw and the disc, and only when those are as they were, the place. */
+export const resets = computed<"throw" | "place" | null>(() => {
+  const { throw: t, discId, start, air, ground } = ownRun.value.entry;
+  const { hand: _, ...now } = t;
+  const { hand: __, ...then } = start.throw;
+  if (discId !== start.discId || JSON.stringify(now) !== JSON.stringify(then)) return "throw";
+  return sameAs({ air, ground }, start) ? null : "place";
+});
+/** Back to the disc and the values this throw started with. The hand and the place stay. */
+export function resetActive(): void {
+  const what = resets.value;
+  if (!what) return;
+  undoable(() =>
+    change(
+      activeId.value,
+      (e) => {
+        const { throw: t, air, ground, discId } = copyOf(e.start);
+        return what === "place"
+          ? { ...e, air, ground }
+          : { ...e, discId, throw: { ...t, hand: e.throw.hand } };
+      },
+      what === "place",
+    ),
+  );
+}
+/** The release of a first visit, in this place, with this disc and hand. Counts as a change, so a reset still works. */
 export function setStandardThrow(): void {
-  change(activeId.value, (e) => ({
-    ...e,
-    ...copyOf({ throw: STARTER_THROW, air: DEFAULT_AIR, ground: DEFAULT_GROUND, discId: e.discId }),
-  }));
+  undoable(() =>
+    change(activeId.value, (e) => {
+      const { throwType, hand } = e.throw;
+      return { ...e, throw: { ...STARTER_THROW, ...ownPart(typical(throwType)), throwType, hand } };
+    }),
+  );
 }
 
 /** Call while a slider moves. Playing on would hide what the slider does. */

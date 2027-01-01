@@ -12,6 +12,8 @@ import {
   units,
 } from "../state/store";
 import { show } from "../state/units";
+import { Undo } from "./Controls";
+import { phone } from "./layout";
 import { TheirsChoice } from "./Theirs";
 
 /** Keeps the keyboard in the list: without this the focus would fall back to the page. */
@@ -109,6 +111,7 @@ export function Flights() {
           );
         })}
       </ul>
+      {phone.value && <Undo />}
       <button type="button" onClick={newThrow} disabled={full}>
         {full ? "Five throws is the limit" : "Copy to a new throw"}
       </button>

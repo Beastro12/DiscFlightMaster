@@ -28,8 +28,11 @@ import {
   uphillReading,
   wobbleReading,
 } from "../state/fields";
-import { isMine } from "../state/numbers";
+import { isMine, numbers } from "../state/numbers";
+import { saveMine, setThrowType, throwMine } from "../state/player";
 import {
+  canUndo,
+  entries,
   isOpen,
   isThrownForIt,
   missed,
@@ -37,29 +40,32 @@ import {
   rangeOfRun,
   replay,
   resetActive,
-  saveMine,
+  resets,
   setAir,
   setGround,
   setMake,
   setPlace,
   setStandardThrow,
   setThrow,
-  setThrowType,
+  setTogether,
   setWobble,
   throwForIt,
-  throwMine,
   throwNow,
+  together,
+  undo,
   units,
   wholeRelease,
 } from "../state/store";
 import { show, spanInWords } from "../state/units";
 import { DiscFace } from "./DiscFace";
 import { DiscPick } from "./DiscPick";
+import { go } from "./Header";
 import { shortcuts } from "./keys";
 import { phone } from "./layout";
 import { NumberField } from "./NumberField";
 import { PlaceIcon } from "./PlaceIcon";
 import { Segmented } from "./Segmented";
+import { fieldPanel } from "./validation/fieldStore";
 
 export function windReading(speed: number, from: number): string {
   if (speed === 0) return "No wind";
@@ -91,17 +97,17 @@ export function Change() {
       {!phone.value && <p aria-live="polite">{says()}</p>}
       <button
         type="button"
-        disabled={!start}
+        disabled={!resets.value}
         onClick={() => {
           resetActive();
           replay();
         }}
       >
-        Reset
+        {resets.value === "place" ? "Reset place" : "Reset"}
       </button>
       <button
         type="button"
-        title="A typical drive of an experienced player"
+        title="A typical drive of an experienced player, in the same place"
         onClick={() => {
           setStandardThrow();
           replay();
@@ -109,7 +115,40 @@ export function Change() {
       >
         Standard throw
       </button>
+      <Undo />
     </div>
+  );
+}
+
+/** From the disc to the table for throws that were measured. */
+export function Measured() {
+  return (
+    <button
+      type="button"
+      class="to-table"
+      onClick={() => {
+        fieldPanel.value = "table";
+        go("validation");
+      }}
+    >
+      Type in throws I measured
+    </button>
+  );
+}
+
+/** Takes back what wiped more than one value, until something else changes. */
+export function Undo() {
+  if (!canUndo.value) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        undo();
+        replay();
+      }}
+    >
+      Undo
+    </button>
   );
 }
 
@@ -141,30 +180,45 @@ export function PlacePick() {
   const { air, ground } = ownRun.value.entry;
   const place = placeOf(air, ground);
   return (
-    <label class="pick-disc">
-      <PlaceIcon ground={ground} />
-      <span>Place</span>
-      <select
-        value={place?.name ?? ""}
-        onChange={(e) => {
-          const chosen = PLACES.find((p) => p.name === e.currentTarget.value);
-          if (!chosen) return;
-          setPlace(chosen);
-          replay();
-        }}
-      >
-        {!place && (
-          <option value="" disabled>
-            Own settings
-          </option>
-        )}
-        {PLACES.map((p) => (
-          <option key={p.name} value={p.name}>
-            {p.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <label class="pick-disc">
+        <PlaceIcon ground={ground} />
+        <span>Place</span>
+        <select
+          value={place?.name ?? ""}
+          onChange={(e) => {
+            const chosen = PLACES.find((p) => p.name === e.currentTarget.value);
+            if (!chosen) return;
+            setPlace(chosen);
+            replay();
+          }}
+        >
+          {!place && (
+            <option value="" disabled>
+              Own settings
+            </option>
+          )}
+          {PLACES.map((p) => (
+            <option key={p.name} value={p.name}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {entries.value.length > 1 && (
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={together.value}
+            onChange={(e) => {
+              setTogether(e.currentTarget.checked);
+              replay();
+            }}
+          />
+          <span>Same place and wind for all {entries.value.length} throws</span>
+        </label>
+      )}
+    </>
   );
 }
 
@@ -248,16 +302,18 @@ function MyNumbers() {
   const mine = isMine(t);
   return (
     <div class="change my-pair">
-      <button
-        type="button"
-        disabled={mine}
-        onClick={() => {
-          throwMine(t.throwType);
-          throwNow();
-        }}
-      >
-        Throw my {t.throwType}
-      </button>
+      {numbers.value[t.throwType].own && (
+        <button
+          type="button"
+          disabled={mine}
+          onClick={() => {
+            throwMine(t.throwType);
+            throwNow();
+          }}
+        >
+          Throw my {t.throwType}
+        </button>
+      )}
       <button type="button" disabled={mine} onClick={saveMine}>
         {mine ? `Saved as my ${t.throwType}` : `Save as my ${t.throwType}`}
       </button>
@@ -478,6 +534,7 @@ export function Controls() {
         <PlacePick />
       </div>
       <MakePick />
+      <Measured />
       <ForIt />
       <Styles />
       <Release />
