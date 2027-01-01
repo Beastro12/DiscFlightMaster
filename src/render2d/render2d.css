@@ -80,6 +80,16 @@
 .stands .trunk {
   fill: #5b4a35;
 }
+.mando circle {
+  fill: #8a5a12;
+}
+.mando path {
+  fill: none;
+  stroke: #8a5a12;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .basket {
   fill: none;
   stroke: var(--ink);

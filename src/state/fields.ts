@@ -270,6 +270,28 @@ export const GROUND_FIELDS = [
     step: 1,
     digits: 0,
   },
+  {
+    key: "mandoM",
+    label: "Mando at",
+    hint: "From the tee, along the target line",
+    kind: "distance",
+    min: 0,
+    max: 200,
+    slide: [10, 120],
+    step: 1,
+    digits: 0,
+  },
+  {
+    key: "mandoSideM",
+    label: "Mando aside",
+    hint: "Right of the target line is positive",
+    kind: "distance",
+    min: -40,
+    max: 40,
+    slide: [-25, 25],
+    step: 1,
+    digits: 0,
+  },
 ] as const satisfies readonly Field[];
 
 /** The one in the hand. Discs are sold from about 150 g up to what the PDGA allows, 175 to 180 g. */
@@ -370,6 +392,8 @@ export const PLACES: readonly Place[] = [
   place("Uphill basket", { uphillPct: 10, basketM: 85 }),
   place("Tunnel shot", { gapM: 6, basketM: 80 }),
   place("Wooded hole", { gapM: 12, basketM: 105 }),
+  place("Left round the mando", { basketM: 85, mandoM: 50, mandoSideM: -12 }),
+  place("Right round the mando", { basketM: 85, mandoM: 50, mandoSideM: 12 }),
   place("Along a hillside", { sidePct: 12, cover: "long" }),
   place("High mountains", { uphillPct: -8, cover: "hard" }, { elevationM: 2500, temperatureC: 12 }),
   place("Hot, dry summer", { cover: "hard" }, { temperatureC: 35 }),
@@ -384,6 +408,7 @@ export const plain = (g: GroundInput): GroundInput => ({
   ...g,
   ...(g.hillM === 0 ? { hillAtM: LEVEL.hillAtM, hillLongM: LEVEL.hillLongM } : {}),
   ...(g.basketM === 0 ? { basketSideM: 0 } : {}),
+  ...(g.mandoM === 0 ? { mandoSideM: 0 } : {}),
 });
 /** True when nothing but the cover differs: the same field holds both throws. */
 export const sameLand = (a: GroundInput, b: GroundInput): boolean =>
@@ -410,6 +435,12 @@ export const PARTS = [
     says: "A lane through a wood. The trees stop the disc",
     keys: ["gapM"],
     first: { gapM: 10 },
+  },
+  {
+    name: "Mando",
+    says: "A post that the disc has to go round, on the side of the arrow",
+    keys: ["mandoM", "mandoSideM"],
+    first: { mandoM: 45, mandoSideM: -10 },
   },
 ] as const satisfies readonly {
   name: string;
@@ -451,6 +482,17 @@ export function gapReading(m: number): string | undefined {
         ? "Wide for a wooded hole"
         : "Open";
 }
+/** Which way round: on the outer side, so that the line has to bend. */
+export const mandoLeft = ({ mandoSideM }: Pick<GroundInput, "mandoSideM">): boolean => mandoSideM < 0;
+/** A post behind the basket is not in the way of any shot at it. */
+export const mandoCounts = ({ mandoM, basketM }: Pick<GroundInput, "mandoM" | "basketM">): boolean =>
+  mandoM > 0 && (basketM === 0 || mandoM < basketM);
+export const mandoReading = (g: GroundInput): string | undefined =>
+  g.mandoM === 0
+    ? undefined
+    : mandoCounts(g)
+      ? `The disc has to pass it on the ${mandoLeft(g) ? "left" : "right"}`
+      : "Behind the basket, so it does not count";
 export function sideReading(pct: number): string | undefined {
   return pct === 0
     ? undefined

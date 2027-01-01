@@ -4,7 +4,7 @@ import type { FlightSummary } from "../physics";
 import type { Settings } from "../state/codec";
 import { difference } from "../state/difference";
 import { coverName, DEFAULT_AIR, fieldOf, PLACES, placeOf, THROW_FIELDS } from "../state/fields";
-import { basketWords, treeWords } from "../state/place";
+import { basketWords, mandoWords, treeWords } from "../state/place";
 import {
   activeRun,
   isOpen,
@@ -36,7 +36,7 @@ function slopes({ ground: { uphillPct, sidePct, teeM } }: Settings, u: Units): N
 }
 /** What stands on it: "hill 6 m at 50 m", "basket 95 m", "6 m gap in the trees". */
 function stands({ ground }: Settings, u: Units): string[] {
-  const { hillM, hillAtM, basketM, basketSideM, gapM } = ground;
+  const { hillM, hillAtM, basketM, basketSideM, gapM, mandoM, mandoSideM } = ground;
   const far = (m: number) => show("distance", u, m);
   const parts: string[] = [];
   if (hillM !== 0)
@@ -44,6 +44,8 @@ function stands({ ground }: Settings, u: Units): string[] {
   if (basketM > 0)
     parts.push(`basket ${far(basketM)}${basketSideM === 0 ? "" : ` and ${showSide(u, -basketSideM)}`}`);
   if (gapM > 0) parts.push(`${far(gapM)} gap in the trees`);
+  if (mandoM > 0)
+    parts.push(`mando ${far(mandoM)}${mandoSideM === 0 ? "" : ` and ${showSide(u, -mandoSideM)}`}`);
   return parts;
 }
 /** how a slope reads in a line: "tee 15 m up" */
@@ -165,7 +167,11 @@ function Said({ run }: { run: Run }) {
   if (!isOpen(run)) return null;
   const { entry, flight, start } = run;
   const u = units.value;
-  const place = [treeWords(flight, u), basketWords(entry.ground, flight, u)].filter((w) => w !== null);
+  const place = [
+    treeWords(flight, u),
+    mandoWords(entry.ground, flight, u),
+    basketWords(entry.ground, flight, u),
+  ].filter((w) => w !== null);
   return (
     <div class="said">
       {place.length > 0 && <p class="met">{place.join(". ")}</p>}

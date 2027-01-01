@@ -7,7 +7,7 @@ import { parseNumber } from "../data/validation/csv";
 import type { ThrowType } from "../physics";
 import { bag } from "../state/bag";
 import { MAX_FLIGHTS } from "../state/codec";
-import { clampTo, type Field, fieldOf } from "../state/fields";
+import { clampTo, type Field, fieldOf, mandoCounts } from "../state/fields";
 import {
   ENOUGH,
   fromThrows,
@@ -206,7 +206,7 @@ function List() {
       {sure ? (
         <p class="hint" role="status">
           {list.length === 0
-            ? "No shot like that gets there. Try another line, or put more discs in your bag."
+            ? `No shot like that gets ${mandoCounts(ownRun.value.entry.ground) ? "round the mando" : "there"}. Try another line, or put more discs in your bag.`
             : nobody
               ? `Out of reach. The nearest shot stops ${show("distance", u, list[0]!.away)} from the basket.`
               : `How often a throw like yours stops within ${near} of the basket. Estimated: compare the shots`}
@@ -273,7 +273,11 @@ function Row({ of: o, i }: { of: Option; i: number }) {
       </button>
       {front && (
         <div class="about-shot">
-          <p class="hint">Half of them stop within {show("distance", u, o.middle)}</p>
+          <p class="hint">
+            {Number.isFinite(o.middle)
+              ? `Half of them stop within ${show("distance", u, o.middle)}`
+              : "More than half miss the mando"}
+          </p>
           <button type="button" disabled={full} onClick={() => keepOption(o)}>
             {full ? "Five is the limit" : "Keep as my throw"}
           </button>

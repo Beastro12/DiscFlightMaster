@@ -113,6 +113,12 @@ export interface GroundInput {
   basketSideM: number;
   /** width of the open lane between real trees. 0: the trees only stand where nothing flies */
   gapM: number;
+  /**
+   * the mandatory: metres along the target line, 0 is none, and metres to the right of it. The disc has to go round it
+   * on the outer side: one that stands left of the line is passed on its left
+   */
+  mandoM: number;
+  mandoSideM: number;
 }
 
 /** A place where the disc met a tree. */

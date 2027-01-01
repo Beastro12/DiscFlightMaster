@@ -5,6 +5,8 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  Shape,
+  ShapeGeometry,
   TorusGeometry,
   Vector3,
 } from "three";
@@ -76,7 +78,48 @@ export function basket(): Group {
     );
     g.add(link);
   }
-  // its shadow is the same basket pressed flat, drawn once per spot however many parts lie over each other
+  return withShadow(g);
+}
+
+/** metres from the ground to the top of the post */
+export const MANDO_M = 2.4;
+/** The mandatory: a wooden post with an arrow to the side on which the disc has to pass. */
+export function mando(left: boolean): Group {
+  const g = new Group();
+  const post = new Mesh(
+    new CylinderGeometry(0.06, 0.06, MANDO_M, 10).rotateX(Math.PI / 2),
+    new MeshStandardMaterial({ color: "#8a6a45", roughness: 0.9 }),
+  );
+  post.position.z = MANDO_M / 2;
+  // a real sign is smaller. This one can still be read from the tee
+  const arrow = new Shape();
+  arrow.moveTo(0.75, 0);
+  for (const [x, y] of [
+    [0.3, 0.38],
+    [0.3, 0.16],
+    [-0.6, 0.16],
+    [-0.6, -0.16],
+    [0.3, -0.16],
+    [0.3, -0.38],
+  ] as const)
+    arrow.lineTo(x, y);
+  arrow.closePath();
+  const sign = new Mesh(
+    new ShapeGeometry(arrow),
+    new MeshStandardMaterial({ color: "#e0b22c", roughness: 0.5, side: 2 }),
+  );
+  // upright, across the line from the tee
+  const side = left ? 1 : -1;
+  sign.setRotationFromMatrix(
+    new Matrix4().makeBasis(new Vector3(0, side, 0), new Vector3(0, 0, 1), new Vector3(side, 0, 0)),
+  );
+  sign.position.set(-0.07, 0, MANDO_M - 0.45);
+  g.add(post, sign);
+  return withShadow(g);
+}
+
+/** The shadow is the same thing pressed flat, drawn once per spot however many parts lie over each other. */
+function withShadow(g: Group): Group {
   const shadow = new Group();
   const dark = new MeshBasicMaterial({ color: "#0c1407", transparent: true, opacity: 0.55, depthFunc: 2 });
   for (const part of [...g.children] as Mesh[]) {
@@ -94,7 +137,7 @@ export function basket(): Group {
   return g;
 }
 
-/** Puts the basket on the ground where it stands. */
+/** Puts something on the ground where it stands. */
 export function plant(target: Group, land: Terrain): void {
   const { x, y } = target.position;
   target.position.z = land.height(x, y);

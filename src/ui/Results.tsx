@@ -34,6 +34,8 @@ const SHORT: Record<string, string> = {
   basketM: "Basket",
   basketSideM: "Basket aside",
   gapM: "Tree gap",
+  mandoM: "Mando",
+  mandoSideM: "Mando aside",
 };
 /** one word for the ground */
 const GROUND: Record<string, string> = {

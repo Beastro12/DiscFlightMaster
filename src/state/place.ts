@@ -1,4 +1,5 @@
 import { basketSpot, type Flight, type GroundInput, type TreeHit, terrain } from "../physics";
+import { mandoCounts, mandoLeft } from "./fields";
 import { quantity, type Units } from "./units";
 
 /** What a throw did in its place: how far from the basket it came to rest, and which tree it met. Plain numbers and words. */
@@ -44,6 +45,32 @@ export function hitsBasket(ground: GroundInput, { samples, landIndex }: Flight):
       return true;
   }
   return false;
+}
+
+/**
+ * The mandatory: metres by which the disc passes the post on the side it has to, negative on the wrong side. null when
+ * there is none, or none that counts. What never gets that far has missed it by far.
+ */
+export function mandoBy(
+  ground: Pick<GroundInput, "mandoM" | "mandoSideM" | "basketM">,
+  { samples }: Pick<Flight, "samples">,
+): number | null {
+  const { mandoM, mandoSideM } = ground;
+  if (!mandoCounts(ground)) return null;
+  const i = samples.findIndex((s) => s.x >= mandoM);
+  if (i < 1) return Number.NEGATIVE_INFINITY;
+  const [a, b] = [samples[i - 1]!, samples[i]!];
+  const y = a.y + ((mandoM - a.x) / (b.x - a.x)) * (b.y - a.y);
+  return mandoLeft(ground) ? y + mandoSideM : -y - mandoSideM;
+}
+/** "Passes the mando by 3 m" */
+export function mandoWords(ground: GroundInput, flight: Flight, units: Units): string | null {
+  const by = mandoBy(ground, flight);
+  if (by === null) return null;
+  if (!Number.isFinite(by)) return "Stops before the mando";
+  const q = quantity("distance", units);
+  const far = `${Math.max(1, Math.round(q.toShown(Math.abs(by))))}\u00a0${q.unit}`;
+  return `${by > 0 ? "Passes" : "Misses"} the mando by ${far}`;
 }
 
 /** The tree that changed this throw most before it came down: a trunk, or else the first leaves. */

@@ -379,7 +379,9 @@ export function throwForIt(): void {
   const t = before?.now === now.speedMs ? { ...now, ...before.full } : now;
   if (ground.basketM > 0) {
     const q = { disc, throw: t, air, ground, spread: numbers.value[t.throwType].spread };
-    const found = steady(q, shotsAt(q)[0]!.throw);
+    // when no line gets round the mando: to the basket, and the words on the field say by how much it is missed
+    const there = shotsAt(q)[0] ?? shotsAt({ ...q, ground: { ...ground, mandoM: 0 } })[0]!;
+    const found = steady(q, there.throw);
     eased.set(id, { now: found.speedMs, full: { speedMs: t.speedMs, spinRpm: t.spinRpm } });
     setThrow(found);
   } else {

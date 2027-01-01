@@ -18,6 +18,7 @@ import {
 } from "./Controls";
 import { DiscFace } from "./DiscFace";
 import { DiscPick } from "./DiscPick";
+import { Feedback } from "./Feedback";
 import { Flights } from "./Flights";
 import { Foot } from "./Foot";
 import { go, Share, Units } from "./Header";
@@ -180,6 +181,7 @@ function More() {
       <button type="button" onClick={() => go("validation")}>
         How accurate is it?
       </button>
+      <Feedback />
       {phone.value === "upright" && <p class="hint">Held sideways the phone shows more of the flight.</p>}
       <Foot />
     </div>

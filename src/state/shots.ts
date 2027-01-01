@@ -9,6 +9,7 @@ import {
   type ThrowInput,
 } from "../physics";
 import { type PerKey, QUARTILE, TYPICAL_STEP, WORK_KEYS } from "./advice";
+import { mandoBy } from "./place";
 import { blown } from "./range";
 
 /**
@@ -40,7 +41,7 @@ export interface Shot {
   away: number;
   /** share of throws that come to rest within CIRCLE of the basket */
   chance: number;
-  /** half of the throws end closer than this, metres */
+  /** half of the throws end closer than this, metres. Infinite when more than half go past the mando on the wrong side */
   middle: number;
   /** share of throws that hit a trunk */
   trees: number;
@@ -94,7 +95,12 @@ export function kindOf({ samples, landIndex, summary }: Flight, t: ThrowInput): 
 interface Line extends Pick<Shot, "throw" | "power" | "kind" | "away"> {
   /** flies most of the way, see FLOWN */
   flown: boolean;
+  /** on the right side of the mando */
+  round: boolean;
 }
+const worthOf = (l: Pick<Line, "flown" | "round">): number => 2 * Number(l.round) + Number(l.flown);
+
+const passes = (ground: GroundInput, flight: Flight): boolean => (mandoBy(ground, flight) ?? 1) > 0;
 
 /** Aim and power that bring this launch and hyzer to rest at the basket, as near as four tries get. */
 function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number, hyzerDeg: number): Line {
@@ -117,8 +123,16 @@ function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number,
     const { x, y } = flight.samples[flight.samples.length - 1]!;
     const away = Math.hypot(x - bx, y - by);
     const flown = flight.summary.carryM >= FLOWN * flight.summary.totalM;
-    if (!best || (flown === best.flown ? away < best.away : flown))
-      best = { throw: t, power, kind: kindOf(flight, t), away, flown };
+    const now: Line = {
+      throw: t,
+      power,
+      kind: kindOf(flight, t),
+      away,
+      flown,
+      round: passes(ground, flight),
+    };
+    const more = best ? worthOf(now) - worthOf(best) : 1;
+    if (!best || more > 0 || (more === 0 && away < best.away)) best = now;
     if (away < 1.5) break;
     const off = line + Math.atan2(y, x) / DEG;
     aimDeg = Math.min(line + 50, Math.max(line - 50, aimDeg + off));
@@ -171,8 +185,11 @@ function judge(q: Situation, line: Pick<Shot, "throw" | "power">, slips: readonl
   const [bx, by] = basketSpot(q.ground);
   let trees = 0;
   const aways = slips.map((slip) => {
-    const { samples, trees: hits } = slipped(q, line.throw, line.power, slip);
+    const flight = slipped(q, line.throw, line.power, slip);
+    const { samples, trees: hits } = flight;
     if (hits.some((h) => h.part === "trunk")) trees++;
+    // wherever it lies: that throw did not work
+    if (!passes(q.ground, flight)) return Number.POSITIVE_INFINITY;
     const { x, y } = samples[samples.length - 1]!;
     return Math.hypot(x - bx, y - by);
   });
@@ -195,8 +212,12 @@ const worth = (aways: readonly number[]): number =>
 /** launch above the slope and hyzer that are tried, degrees */
 const LAUNCH = [-1, 3, 7, 11, 16] as const;
 const HYZER = [-24, -16, -9, -3, 3, 9, 16, 25, 35] as const;
-/** of each kind of line this many are thrown a few times, and the best of them often */
-const FEW = { lines: 4, throws: 8 } as const;
+/**
+ * Of each kind, every line that comes near is thrown a few times, and the best of them often. Against 400 throws of each
+ * line, over 140 cases, the pick is 0.7 of 100 worse than the best one on average, and 11 at worst. Only four lines, each
+ * eight times, lost 2.2 on average and 22 at worst.
+ */
+const FEW = { throws: 8, best: 2 } as const;
 
 /** The best shot of each kind, best first. Yields between the flights, so that a screen can be drawn. */
 export function* findShots(q: Situation): Generator<undefined, Shot[]> {
@@ -207,24 +228,29 @@ export function* findShots(q: Situation): Generator<undefined, Shot[]> {
       all.push(solve(q, Math.round(slope + up), hyzer));
       yield undefined;
     }
+  // past the mando on the wrong side never does
+  const round = all.filter((l) => l.round);
   // on ice nothing stops soon, there the sliding ones have to do
-  const flown = all.filter((l) => l.flown);
-  const lines = flown.length ? flown : all;
+  const flown = round.filter((l) => l.flown);
+  const lines = flown.length ? flown : round;
   const shots: Shot[] = [];
   for (const kind of KINDS) {
     const nearest = lines.filter((l) => l.kind === kind).sort((a, b) => a.away - b.away);
     if (!nearest.length) continue;
-    // all that come near are as good as each other so far. Spread them over the angles that were tried
-    const near = nearest.filter((l) => l.away < nearest[0]!.away + 4);
-    const some = near.filter((_, i) => i % Math.ceil(near.length / FEW.lines) === 0);
+    // all that come near are as good as each other so far
     const tried = [];
-    for (const l of some) {
+    for (const l of nearest.filter((l) => l.away < nearest[0]!.away + 4)) {
       tried.push({ l, score: worth(judge(q, l, SLIPS.slice(0, FEW.throws)).aways) });
       yield undefined;
     }
-    const { l } = tried.reduce((a, b) => (b.score > a.score ? b : a));
-    shots.push({ ...l, ...summed(judge(q, l, SLIPS)) });
-    yield undefined;
+    const last = [];
+    for (const { l } of tried.sort((a, b) => b.score - a.score).slice(0, FEW.best)) {
+      const judged = judge(q, l, SLIPS);
+      last.push({ l, judged, score: worth(judged.aways) });
+      yield undefined;
+    }
+    const { l, judged } = last.reduce((a, b) => (b.score > a.score ? b : a));
+    shots.push({ ...l, ...summed(judged) });
   }
   return shots.sort(better);
 }
@@ -244,9 +270,9 @@ export function steady({ disc, air, ground, throw: full }: Situation, shot: Thro
         speedMs: Math.min(full.speedMs, shot.speedMs * k),
         spinRpm: Math.round(Math.min(full.spinRpm, shot.spinRpm * k)),
       };
-      const { samples } = simulate(t, disc, air, { ground });
-      const { x, y } = samples[samples.length - 1]!;
-      const away = Math.hypot(x - bx, y - by);
+      const flight = simulate(t, disc, air, { ground });
+      const { x, y } = flight.samples[flight.samples.length - 1]!;
+      const away = passes(ground, flight) ? Math.hypot(x - bx, y - by) : Number.POSITIVE_INFINITY;
       // a little nearer is not worth another throw
       if (away < nearest - 0.5) [best, nearest] = [t, away];
       if (nearest < 1) return best;

@@ -41,6 +41,8 @@ const flight = (name: string) => ({
     basketM: 92,
     basketSideM: -8,
     gapM: 14,
+    mandoM: 40,
+    mandoSideM: 9,
   },
 });
 

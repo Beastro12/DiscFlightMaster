@@ -15,6 +15,7 @@ import {
   hillReading,
   LIE_KEYS,
   MAKE_FIELDS,
+  mandoReading,
   noseReading,
   PARTS,
   PLACES,
@@ -322,6 +323,7 @@ const groundReadings = (ground: GroundInput): Partial<Record<GroundKey, string |
   sidePct: sideReading(ground.sidePct),
   hillM: hillReading(ground),
   gapM: gapReading(ground.gapM),
+  mandoSideM: mandoReading(ground),
 });
 
 /** Basket, hill and trees: a switch for each, and its numbers only while it is on. */

@@ -1,7 +1,7 @@
 import type { GroundInput } from "./types";
 
 /** What gives the ground its height. */
-export type Lie = Omit<GroundInput, "cover" | "basketM" | "basketSideM" | "gapM">;
+export type Lie = Omit<GroundInput, "cover" | "basketM" | "basketSideM" | "gapM" | "mandoM" | "mandoSideM">;
 
 /**
  * The shape of the ground: how high it lies at a place, metres above the ground at the tee. x ahead, y left.
@@ -45,6 +45,8 @@ export const LEVEL: GroundInput = {
   basketM: 0,
   basketSideM: 0,
   gapM: 0,
+  mandoM: 0,
+  mandoSideM: 0,
 };
 
 /**

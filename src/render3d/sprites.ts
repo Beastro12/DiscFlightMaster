@@ -62,8 +62,14 @@ export function distanceLabel(text: string, order: number): ScreenSprite {
   return s;
 }
 
+const BASKET = "M0 0V-17M-5.5 -7h11l-1.5 3.5h-8zM-5 -17h10M-4 -16.5L-1 -7.5M4 -16.5L1 -7.5";
 /** Marker over the basket: its picture and how far it is, in the yellow of its band. Points down at it. */
-export function basketFlag(text: string, order: number): ScreenSprite {
+export const basketFlag = (text: string, order: number): ScreenSprite => flag(text, BASKET, 1.5, order);
+/** Marker over the mando: the side on which the disc has to pass it. */
+export const mandoFlag = (left: boolean, order: number): ScreenSprite =>
+  flag("Mando", left ? "M6 -9H-6M-1 -14L-6 -9L-1 -4" : "M-6 -9H6M1 -14L6 -9L1 -4", 3, order);
+
+function flag(text: string, picture: string, stroke: number, order: number): ScreenSprite {
   const k = 3;
   const [probe, measure] = makeCanvas(8, 8);
   const font = `700 ${17 * k}px ${FONT}`;
@@ -82,10 +88,10 @@ export function basketFlag(text: string, order: number): ScreenSprite {
   ctx.fill();
   ctx.fillStyle = "#16241f";
   ctx.strokeStyle = "#16241f";
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = stroke;
   ctx.lineJoin = "round";
   ctx.translate(14, 21);
-  ctx.stroke(new Path2D("M0 0V-17M-5.5 -7h11l-1.5 3.5h-8zM-5 -17h10M-4 -16.5L-1 -7.5M4 -16.5L1 -7.5"));
+  ctx.stroke(new Path2D(picture));
   ctx.font = `700 17px ${FONT}`;
   ctx.textBaseline = "alphabetic";
   ctx.fillText(text, 11, -3);

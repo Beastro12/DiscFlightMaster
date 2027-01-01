@@ -12,8 +12,10 @@ const card = (page: Page, name: string) =>
     .locator("dd");
 
 /** Opens the page as a phone shows it, with the room kept free that the camera island and the corners take. */
-async function open(page: Page, width: number, height: number, at = START) {
+async function open(page: Page, width: number, height: number, at = START, first = false) {
   await page.setViewportSize({ width, height });
+  // the card of a first visit has its own test
+  if (!first) await page.addInitScript(() => localStorage.setItem("discflightmaster.met", "1"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(at);
   const cut =
@@ -114,6 +116,58 @@ for (const [width, height, least] of [
       0,
     );
   });
+
+for (const [width, height] of [
+  [956, 369],
+  [667, 331],
+  [440, 760],
+] as const)
+  test(`a first visit at ${width} x ${height} is shown where to start, once, after the first throw`, async ({
+    page,
+  }) => {
+    await open(page, width, height, "./", true);
+    const welcome = page.getByRole("region", { name: "Your turn" });
+    await clock(page).press("End");
+    await expect(welcome).toBeVisible();
+    // it hides neither the button to throw nor the result
+    const box = (await welcome.boundingBox())!;
+    for (const free of [page.locator(".playback .play"), card(page, "Carry"), card(page, "Speed")]) {
+      const r = (await free.boundingBox())!;
+      const apart = r.y >= box.y + box.height || r.x >= box.x + box.width || r.x + r.width <= box.x;
+      expect(apart, JSON.stringify([box, r])).toBe(true);
+    }
+    await welcome.getByRole("button", { name: /^Pick one of \d+ discs$/ }).click();
+    await expect(page.locator(".drawer nav button", { hasText: "Disc" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await button(page, "Close the settings").click();
+    await expect(welcome).toHaveCount(0);
+    await page.reload();
+    await clock(page).press("End");
+    await expect(card(page, "Carry")).toBeVisible();
+    await expect(welcome).toHaveCount(0);
+  });
+
+test("a friend who opens a shared throw is shown where to start, and nothing else", async ({ page }) => {
+  await open(page, 956, 369, START, true);
+  await clock(page).press("End");
+  await expect(page.getByRole("region", { name: "Your turn" })).toBeVisible();
+  await expect(page.locator(".notices")).toHaveCount(0);
+});
+
+test("who sees a wrong flight can report it with the throws filled in", async ({ page }) => {
+  await open(page, 956, 369);
+  await button(page, "Settings").click();
+  await button(page, "More").click();
+  const link = page.getByRole("link", { name: /^Does a flight look wrong/ });
+  // look at the address only: nothing is opened at GitHub from a test
+  await link.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault()));
+  await link.click();
+  const to = new URL((await link.getAttribute("href"))!);
+  expect(to.origin + to.pathname).toBe("https://github.com/Beastro12/DiscFlightMaster/issues/new");
+  expect(to.searchParams.get("body")).toContain("#v=1&u=m&f=Reference~destroyer~BRg~26.8224");
+});
 
 test("settings change the throw, numbers open the settings they come from", async ({ page }) => {
   await open(page, 956, 369);
@@ -292,7 +346,7 @@ test("a phone held sideways has the basket, hill and trees in reach", async ({ p
   await open(page, 956, 369);
   await button(page, "Settings").click();
   await page.locator(".drawer nav button", { hasText: "Place" }).click();
-  for (const name of ["Basket", "Hill", "Trees"]) {
+  for (const name of ["Basket", "Hill", "Trees", "Mando"]) {
     await expect(button(page, name)).toHaveAttribute("aria-pressed", "false");
     await expect(button(page, name)).toBeInViewport({ ratio: 1 });
   }
@@ -304,6 +358,21 @@ test("a phone held sideways has the basket, hill and trees in reach", async ({ p
   await button(page, "Close the settings").click();
   await expect(page.locator(".said .met")).toHaveText(/basket/);
   await expect(page.locator(".said .met")).toBeInViewport({ ratio: 1 });
+});
+
+test("a mando says by how much the disc passes or misses it", async ({ page }) => {
+  await open(page, 956, 369);
+  await button(page, "Settings").click();
+  await page.locator(".drawer nav button", { hasText: "Place" }).click();
+  await button(page, "Mando").click();
+  const met = page.locator(".said .met");
+  await expect(met).toHaveText(/^Misses the mando by \d+\sm$/);
+  const aside = page.getByRole("textbox", { name: "Mando aside", exact: true });
+  await aside.fill("30");
+  await aside.press("Enter");
+  await expect(page.locator(".drawer")).toContainText("The disc has to pass it on the right");
+  // this throw is a little to the right of the line there
+  await expect(met).toHaveText(/^Misses the mando by 29\sm$/);
 });
 
 test.describe("with the dots of a real phone", () => {

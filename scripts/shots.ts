@@ -15,6 +15,8 @@
  * 11 a left-hander sees the same place in the mirror: the same shots, as often (within 15 of 100 throws, luck differs)
  * 12 a player who varies half as much ends near it more often, everywhere
  * 13 the wind turns from head to tail: the shot of before, thrown unchanged, is worse than the new answer
+ * 14 round a post that stands 12 m left of the line, and back to the basket: the line bends to the right. So a backhand
+ *    turnover or a forehand hyzer. Round one on the right side the other way round. Not easier than without the post
  * About two minutes. Ends with an error when one of these does not hold.
  */
 import { spawn } from "node:child_process";
@@ -39,6 +41,8 @@ const CASES: Record<string, Case> = {
   "80 m, lane": { ground: { basketM: 80, gapM: 10 } },
   "corner left": { ground: { basketM: 80, basketSideM: -20, gapM: 12 } },
   "corner right": { ground: { basketM: 80, basketSideM: 20, gapM: 12 } },
+  "left round the mando": { ground: { basketM: 80, mandoM: 45, mandoSideM: -12 } },
+  "right round the mando": { ground: { basketM: 80, mandoM: 45, mandoSideM: 12 } },
   "80 m, uphill": { ground: { basketM: 80, uphillPct: 10 } },
   "80 m, downhill": { ground: { basketM: 80, uphillPct: -10 } },
   "left-hander, from the left": { ground: { basketM: 80 }, air: { windMs: 6, windFromDeg: 270 }, left: true },
@@ -135,6 +139,10 @@ function judge(found: Map<string, Option[]>): void {
   const left = (o: Option) => (o.type === "backhand") === (o.kind === "hyzer");
   must(left(best("corner left")), "9: round the corner to the left");
   must(!left(best("corner right")), "9: round the corner to the right");
+  must(!left(best("left round the mando")), "14: left round the mando");
+  must(left(best("right round the mando")), "14: right round the mando");
+  // the natural line of the best shot may go round the post by itself. Then it is as easy, within the luck of 100 throws
+  for (const n of ["left", "right"]) must(best(`${n} round the mando`).chance < best("80 m").chance + 0.04, `14: easier ${n} round the mando`);
   // the same disc for the same kind of shot
   for (const [name, more] of [["80 m, uphill", 1], ["80 m, downhill", -1]] as const) {
     const changes = at(name).flatMap((o) => {

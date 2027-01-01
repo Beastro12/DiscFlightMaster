@@ -268,25 +268,29 @@ Code: `src/state/shots.ts` (one disc), `src/state/options.ts` (the whole bag), `
 - **Question (P):** the same spot and wind, but another shot: a forehand, a hyzer, a turnover, another disc. Which one, and what if the wind turns?
 - **Search:** for each disc in the bag, backhand and forehand: 5 launch and 9 hyzer angles. Aim and power are set so that the disc comes to rest at the basket, at most with the full power of this player. Kept is the best of each kind: hyzer, straight, turnover, flex. The name comes from the path, not from the release.
 - **Chance:** 40 throws that vary as the player's do, with a disc that is not exactly known and a gust. Counted is who stops within 10 m, the putting circle. The shots that are shown are thrown another 100 times with fresh luck, because the best of many is partly the luckiest one.
+- **How good the search is:** the mando gave a fault away. With the post 96 of 100, without it 90, and a post cannot make a shot easier. Checked against 400 throws of every line in 140 cases: the quick search was 2.2 of 100 worse than the best line on average, and 22 at worst. Now every line that comes near is thrown eight times and the best two forty times: 0.7 on average, 11 at worst.
 - **How much throws vary:** 81 drives of one experienced player (P). For the direction no numbers were found. It is taken to vary as much as the launch (INF).
+- **A mando** is a post that the disc has to pass on one side, as on a real course. It does not change a flight. A planned line that goes past it on the wrong side is dropped, and a throw that misses it counts as missed, wherever it lies. So a line can be asked for: round a post on the left is a backhand turnover or a forehand hyzer.
 - **Forehand until the player enters their own:** 0.91 of the backhand speed, measured on 21 competitive players (Kallio and Merelä 2025), and 750 rpm of one experienced player (P).
 - **Not proven:** no source says how often players land within 10 m at each distance. Real throws also miss by misjudging wind and distance. So the numbers are for comparing shots, and the app says so.
 
-**Seventeen situations, the answer written down before the first run, no mismatch** (bag: Destroyer, Firebird, Teebird, Roadrunner, Buzzz, Aviar; 97 km/h backhand, 88 km/h forehand):
+**Nineteen situations, the answer written down before the first run, no mismatch** (bag: Destroyer, Firebird, Teebird, Roadrunner, Buzzz, Aviar; 97 km/h backhand, 88 km/h forehand):
 
 | Situation | Expected | Model |
 |---|---|---|
-| 60 m, calm | A slow disc with less than full power does it | Buzzz backhand hyzer, 81 % power |
-| 105 m, calm | A driver | Firebird, 57 of 100. At 60 m nearly all |
-| 80 m, 6 m/s head wind | Harder, a more stable disc | 49 of 100 after 90 in calm air, Firebird |
+| 60 m, calm | A slow disc with less than full power does it too | Within 15 of 100 of the best, a Firebird with 77 % power |
+| 105 m, calm | A driver | Destroyer, 61 of 100. At 60 m nearly all |
+| 80 m, 6 m/s head wind | Harder, a more stable disc | 49 of 100 after 97 in calm air, Firebird |
 | 80 m, 6 m/s from the side | Harder, from both sides | 80 and 66 of 100 |
-| Lane of 10 m between trees | Harder, some hit a trunk | 56 of 100, straight shots with a putter in front, 17 hit a trunk |
+| Lane of 10 m between trees | Harder, some hit a trunk | 58 of 100, straight shots with a putter in front, 11 hit a trunk |
 | Basket 20 m to the left behind trees | Backhand hyzer or forehand turnover | Backhand hyzer |
 | Basket 20 m to the right behind trees | Forehand hyzer or backhand turnover | Forehand hyzer |
+| Left round a mando, 12 m aside | Forehand hyzer or backhand turnover, less often than without | Forehand hyzer, 81 of 100 after 97 |
+| Right round a mando, 12 m aside | Backhand hyzer or forehand turnover, not more often than without | Backhand hyzer, 96 of 100. The best line without the post goes round it by itself |
 | Uphill, downhill by 10 % | The same shot needs more, less power | Yes |
 | Left-hander, mirrored wind | The same shots as often | Within 15 of 100 |
 | Half the variation | More often near the basket | Yes |
-| Wind turns from head to tail, same throw | Worse than a new choice | 3 of 100, the new choice 93 |
+| Wind turns from head to tail, same throw | Worse than a new choice | 36 of 100, the new choice 97 |
 
 ## Hill, valley and trees (1 Jan 2027)
 `node scripts/run.mjs scripts/places.ts`, all INF, Destroyer, standard throw of 97 km/h unless another is named. The script ends with an error when an expectation does not hold.

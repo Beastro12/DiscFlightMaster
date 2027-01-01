@@ -937,11 +937,11 @@ input[type="range"] {
 }
 .parts {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, auto);
   gap: 6px;
 }
 .parts button {
-  padding: 0 6px;
+  padding: 0 4px;
 }
 .parts .lamp[aria-pressed="true"]::before {
   border-color: var(--sign);
@@ -1513,4 +1513,29 @@ input[type="range"] {
 .my-buttons {
   display: grid;
   gap: 6px;
+}
+
+/* a way to say what is wrong */
+.feedback {
+  display: grid;
+  gap: 6px;
+}
+.feedback .hint {
+  margin: 0;
+}
+.sim ~ .feedback {
+  max-width: 620px;
+  padding: 20px;
+}
+a.button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
 }

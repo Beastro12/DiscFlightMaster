@@ -11,7 +11,7 @@ import { DISCS } from "../src/data/discs";
 import { type Flight, type GroundInput, LEVEL, simulate, type ThrowInput, trunkAt, type Tree, woodOf } from "../src/physics";
 import { Wood } from "../src/physics/trees";
 import { DEFAULT_AIR, PLACES, STARTER_THROW } from "../src/state/fields";
-import { basketWords, fromBasket, treeMet, treeWords } from "../src/state/place";
+import { basketWords, fromBasket, mandoBy, mandoWords, treeMet, treeWords } from "../src/state/place";
 import { shotsAt, steady, TYPICAL_SPREAD } from "../src/state/shots";
 
 const disc = DISCS.destroyer!;
@@ -123,19 +123,28 @@ for (const gapM of [4, 8, 15, 30]) {
 }
 
 console.log("\nTHROWN FOR THE PLACE, at most the standard speed. Expected: at rest within 5 m, in woods within 12");
-for (const p of PLACES.filter((q) => q.ground.basketM > 0))
+// A mando asks for one kind of line, and not every disc flies it: there one of the three has to, and the others may not
+for (const p of PLACES.filter((q) => q.ground.basketM > 0)) {
+  const there: number[] = [];
   for (const id of ["destroyer", "teebird", "buzzz"]) {
     const q = { disc: DISCS[id]!, throw: STARTER_THROW, air: p.air, ground: p.ground, spread: TYPICAL_SPREAD };
     const shot = shotsAt(q)[0]!;
     const t = steady(q, shot.throw);
     const f = simulate(t, DISCS[id]!, p.air, { ground: p.ground });
-    const words = [treeWords(f, "metric"), basketWords(p.ground, f, "metric")].filter(Boolean).join(". ");
+    const words = [treeWords(f, "metric"), mandoWords(p.ground, f, "metric"), basketWords(p.ground, f, "metric")].filter(Boolean).join(". ");
     console.log(
       `  ${p.name.padEnd(14)} ${id.padEnd(10)} ${shot.kind.padEnd(8)} ${n(100 * shot.power, 0, 3)} %  launch ${n(t.launchDeg, 1, 5)}  hyzer ${n(t.hyzerDeg, 1, 5)}  aim ${n(t.aimDeg, 1, 5)}  ${n(10 * shot.chance, 1, 4)} of 10  ${words}`,
     );
     const away = fromBasket(p.ground, f.samples.at(-1)!)!.away;
-    must(away < (p.ground.gapM ? 12 : 5) || shot.power === 1, `${p.name}, ${id}: at rest ${away.toFixed(0)} m away`);
+    if (p.ground.mandoM) there.push(mandoBy(p.ground, f)! > 0 ? away : Number.POSITIVE_INFINITY);
+    else
+      must(
+        away < (p.ground.gapM ? 12 : 5) || shot.power === 1,
+        `${p.name}, ${id}: at rest ${away.toFixed(0)} m away`,
+      );
   }
+  must(!there.length || Math.min(...there) < 5, `${p.name}: none of the three discs gets round it`);
+}
 
 console.log(`\n${fails.length} not as expected`);
 for (const f of new Set(fails)) console.log(`  ${f}`);

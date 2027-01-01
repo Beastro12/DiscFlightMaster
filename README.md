@@ -18,6 +18,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Your own backhand and forehand numbers, saved, and how much they vary from throw to throw
 - Put one hill or valley across the field
 - Put real trees on the field, with a lane through them. The trees stop the disc, and the app tells where it hit one
+- A mando: a post the disc has to pass on the side you choose. It tells by how much a throw passes or misses it, and the shots for a basket go round it
 - "Throw it for this place": launch and hyzer that fly farthest with this slope and wind. With a basket, aim, launch and hyzer that land at it
 - A bad wobble brings the rest of a bad release along, as in real throws, or comes alone
 - 3D fairway with photographed trees, grass and sky. Ready views: Flight, Tee and Close. Your own: Stay, Look and Follow. Slow motion and scrubbing

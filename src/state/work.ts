@@ -12,7 +12,7 @@ export const goal = signal<Goal>("farther");
 export const progress = signal({ done: 0, of: 1 });
 
 /** Hill, trees and basket are left out: one throw that meets a tree says nothing about what to train. */
-const open = (g: GroundInput): GroundInput => plain({ ...g, hillM: 0, basketM: 0, gapM: 0 });
+const open = (g: GroundInput): GroundInput => plain({ ...g, hillM: 0, basketM: 0, gapM: 0, mandoM: 0 });
 
 const asked = computed(() => {
   const { throw: t, air, ground, discId } = ownRun.value.entry;

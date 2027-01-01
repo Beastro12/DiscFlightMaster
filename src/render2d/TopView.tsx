@@ -1,5 +1,6 @@
 import { useMemo } from "preact/hooks";
 import { basketSpot, hillLong, trunkAt, woodOf } from "../physics";
+import { mandoLeft } from "../state/fields";
 import { activeRun, framed, type Run, shownRuns, units } from "../state/store";
 import { quantity, show, showSide, type Units } from "../state/units";
 import {
@@ -96,6 +97,10 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
             trunk: trunkAt(t, 0) * scale.sx,
           }))
           .filter((t) => inside(t.at)),
+        mando:
+          ground.mandoM > 0
+            ? { at: toPx(scale, ground.mandoM, -ground.mandoSideM), left: mandoLeft(ground) }
+            : null,
         hill:
           ground.hillM === 0
             ? null
@@ -181,14 +186,25 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
   );
 }
 
+/** The post, and an arrow to the side on which the disc has to pass. Left is up on this map. */
+function Mando({ at: [x, y], left }: { at: Pt; left: boolean }) {
+  return (
+    <g class="mando" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(1 ${left ? 1 : -1})`}>
+      <circle r={2.5} />
+      <path d="M0 -4V-16M-5 -11L0 -16L5 -11" />
+    </g>
+  );
+}
+
 /** What stands on the ground, under the flights: trees with crown and trunk, a hill or a valley, the basket. */
 function Stands(props: {
   box: Box;
   trees: readonly { at: Pt; crown: number; trunk: number }[];
   hill: { from: number; to: number; up: boolean } | null;
+  mando: { at: Pt; left: boolean } | null;
   basket: Pt | null;
 }) {
-  const { box, trees, hill, basket } = props;
+  const { box, trees, hill, mando, basket } = props;
   const [from, to] = hill ? [Math.max(box.left, hill.from), Math.min(box.right, hill.to)] : [0, 0];
   return (
     // crowns reach over the edge of the map
@@ -221,6 +237,7 @@ function Stands(props: {
           r={Math.max(1.2, trunk).toFixed(1)}
         />
       ))}
+      {mando && <Mando {...mando} />}
       {basket && <Basket at={basket} above />}
     </svg>
   );

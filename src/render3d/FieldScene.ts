@@ -17,7 +17,7 @@ import {
 } from "three";
 import { discOf, plainId } from "../data/discs/own";
 import { basketSpot, type Flight, type GroundInput, isWinter } from "../physics";
-import { sameLand } from "../state/fields";
+import { mandoLeft, sameLand } from "../state/fields";
 import type { CameraMode, Run } from "../state/store";
 import { show, type Units } from "../state/units";
 import { type Box, CameraRig, type Covered, type Place } from "./CameraRig";
@@ -26,9 +26,9 @@ import { addEnvironment, HAZE, Land, ORDER, reflections, skyTexture } from "./en
 import { enlarge } from "./film";
 import { Grid } from "./Grid";
 import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
-import { basket, plant } from "./props";
+import { basket, MANDO_M, mando, plant } from "./props";
 import { RunVisual } from "./RunVisual";
-import { basketFlag, type ScreenSprite } from "./sprites";
+import { basketFlag, mandoFlag, type ScreenSprite } from "./sprites";
 import { HOLES } from "./Trail";
 import { SHADE_AREA, type Sight, Trees } from "./trees";
 
@@ -78,6 +78,10 @@ export class FieldScene {
   private readonly target = basket();
   /** says where the basket is and how far, when there is one to throw at */
   private flag: ScreenSprite | null = null;
+  /** the post the disc has to go round, when there is one, and the marker over it */
+  private readonly posts = { left: mando(true), right: mando(false) };
+  private post = this.posts.left;
+  private postFlag: ScreenSprite | null = null;
   /** one shape per kind of disc, made when it is first thrown */
   private readonly shapes = new Map<string, DiscGeometry>();
   private readonly blobMaterial: MeshBasicMaterial;
@@ -128,7 +132,8 @@ export class FieldScene {
       this.restore();
       options.onChange?.();
     });
-    this.root.add(this.target);
+    this.posts.right.visible = false;
+    this.root.add(this.target, this.posts.left, this.posts.right);
     this.grid = new Grid(this.root, this.paint);
     this.blobMaterial = new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
     this.rig = new CameraRig();
@@ -260,6 +265,7 @@ export class FieldScene {
     for (const v of this.visuals.values()) v.dispose();
     this.grid.dispose();
     this.flag?.dispose();
+    this.postFlag?.dispose();
     for (const s of this.shapes.values()) s.dispose();
     this.reflected.dispose();
     forgetStamps();
@@ -338,6 +344,10 @@ export class FieldScene {
       this.flag?.dispose();
       this.flag = basketM > 0 ? basketFlag(show("distance", units, basketM), ORDER.labels) : null;
       if (this.flag) this.root.add(this.flag.sprite);
+      this.postFlag?.dispose();
+      this.postFlag =
+        active.entry.ground.mandoM > 0 ? mandoFlag(mandoLeft(active.entry.ground), ORDER.labels) : null;
+      if (this.postFlag) this.root.add(this.postFlag.sprite);
     }
     if (this.rig.setMode(mode, active, time)) this.clearView();
   }
@@ -354,6 +364,11 @@ export class FieldScene {
     root.getObjectByName("hill")!.visible = !land.shape.flat;
     [this.target.position.x, this.target.position.y] = basketSpot(ground);
     plant(this.target, land.shape);
+    this.post.visible = false;
+    this.post = this.posts[mandoLeft(ground) ? "left" : "right"];
+    this.post.visible = ground.mandoM > 0;
+    this.post.position.set(ground.mandoM, -ground.mandoSideM, 0);
+    plant(this.post, land.shape);
     this.trees.setWood(ground);
     this.trees.setWinter(isWinter(ground.cover));
     this.rig.setLand(land.shape, ground.basketM > 0 ? basketSpot(ground) : null);
@@ -414,10 +429,13 @@ export class FieldScene {
       }
       taken.push(box);
     }
-    if (this.flag) {
-      const { sprite } = this.flag;
-      const { x, y, z } = this.target.position;
-      const box = place(this.flag, sprite.position.set(x, y, z + FLAG_M));
+    for (const [flag, { x, y, z }, high] of [
+      [this.flag, this.target.position, FLAG_M],
+      [this.postFlag, this.post.position, MANDO_M + 0.2],
+    ] as const) {
+      if (!flag) continue;
+      const { sprite } = flag;
+      const box = place(flag, sprite.position.set(x, y, z + high));
       // the disc is what the eye follows: the marker makes room for it
       const disc = this.holes.find((h) => {
         if (!box || h.z === 0) return false;

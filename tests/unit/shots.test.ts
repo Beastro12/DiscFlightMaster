@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DISCS } from "../../src/data/discs";
+import { simulate } from "../../src/physics";
 import { DEFAULT_AIR, DEFAULT_GROUND, STARTER_THROW } from "../../src/state/fields";
 import { ENOUGH, fromThrows, isMine, readNumbers, setNumbers, typical } from "../../src/state/numbers";
 import { choose, nameOf, type Option } from "../../src/state/options";
+import { mandoBy } from "../../src/state/place";
 import { CIRCLE, finished, lookAgain, type Situation, shotsAt, TYPICAL_SPREAD } from "../../src/state/shots";
 import * as store from "../../src/state/store";
 
@@ -160,5 +162,44 @@ describe("shots side by side on the field", () => {
     expect(names()).toHaveLength(2);
     store.lineUp([]);
     expect(names()).toHaveLength(2);
+  });
+});
+
+describe("the mando", () => {
+  const far = { ...DEFAULT_GROUND, basketM: 70, mandoM: 40 };
+  const path = (...points: [x: number, y: number][]) =>
+    ({ samples: points.map(([x, y]) => ({ x, y })) }) as unknown as Parameters<typeof mandoBy>[1];
+  it("is passed on its outer side: left of a post that stands left, right of one that stands right", () => {
+    // y is to the left, mandoSideM to the right
+    expect(mandoBy({ basketM: 0, mandoM: 0, mandoSideM: 0 }, path([0, 0], [50, 0]))).toBeNull();
+    expect(mandoBy({ basketM: 0, mandoM: 40, mandoSideM: -10 }, path([0, 0], [50, 15]))).toBeCloseTo(2);
+    expect(mandoBy({ basketM: 0, mandoM: 40, mandoSideM: -10 }, path([0, 0], [50, 0]))).toBeCloseTo(-10);
+    expect(mandoBy({ basketM: 0, mandoM: 40, mandoSideM: 10 }, path([0, 0], [50, -15]))).toBeCloseTo(2);
+    expect(mandoBy({ basketM: 0, mandoM: 40, mandoSideM: 10 }, path([0, 0], [50, 15]))).toBeCloseTo(-22);
+    expect(mandoBy({ basketM: 0, mandoM: 40, mandoSideM: 10 }, path([0, 0], [30, -15]))).toBe(
+      Number.NEGATIVE_INFINITY,
+    );
+    // behind the basket it is in nobody's way
+    expect(mandoBy({ basketM: 35, mandoM: 40, mandoSideM: 10 }, path([0, 0], [35, 0]))).toBeNull();
+  });
+  it("leaves only shots that go round it, and fewer throws that work", () => {
+    const open = shotsAt({ ...q, ground: { ...far, mandoM: 0 } });
+    const round = shotsAt({ ...q, ground: { ...far, mandoSideM: -8 } });
+    expect(round.length).toBeGreaterThan(0);
+    for (const s of round) {
+      const flight = simulate(s.throw, q.disc, q.air, { ground: far });
+      expect(mandoBy({ ...far, mandoSideM: -8 }, flight)).toBeGreaterThan(-0.5);
+    }
+    expect(round[0]!.chance).toBeLessThan(open[0]!.chance);
+  });
+  it("has an answer on ice too, where every disc slides", () => {
+    expect(shotsAt({ ...q, ground: { ...far, mandoSideM: -5, cover: "ice" } }).length).toBeGreaterThan(0);
+  });
+  it("finds nothing round a post that no line gets round, and the button still throws", () => {
+    const ground = { ...far, mandoSideM: -40 };
+    expect(shotsAt({ ...q, ground })).toEqual([]);
+    store.setGround(ground);
+    store.throwForIt();
+    expect(mandoBy(ground, store.ownRun.value.flight)).toBeLessThan(0);
   });
 });

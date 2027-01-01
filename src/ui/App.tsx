@@ -26,6 +26,7 @@ import {
   view,
 } from "../state/store";
 import { Controls } from "./Controls";
+import { Feedback } from "./Feedback";
 import { Flights } from "./Flights";
 import { Foot } from "./Foot";
 import { Header } from "./Header";
@@ -36,6 +37,7 @@ import { Sheet } from "./Sheet";
 import { LinedUp, Shots } from "./Shots";
 import { ThrowCard } from "./ThrowCard";
 import { ValidationPage } from "./ValidationPage";
+import { Welcome } from "./Welcome";
 import { WorkOn } from "./WorkOn";
 
 const FIRST_THROW_MS = 4000;
@@ -89,6 +91,7 @@ export function App() {
           <div class="window">
             <Field3D />
             <ThrowCard />
+            {held && !panel.value && !mine.value && <Welcome />}
           </div>
           <Playback />
         </section>
@@ -118,7 +121,12 @@ export function App() {
           </>
         )}
       </main>
-      {!held && <Foot />}
+      {!held && (
+        <>
+          <Feedback />
+          <Foot />
+        </>
+      )}
     </>
   );
 }
