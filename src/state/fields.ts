@@ -1,3 +1,4 @@
+import { GRAMS, WORN } from "../data/discs/own";
 import { type AirInput, type Cover, type GroundInput, hillLong, LEVEL, type ThrowInput } from "../physics";
 import type { Kind } from "./units";
 
@@ -154,7 +155,7 @@ export const AIR_FIELDS = [
   {
     key: "temperatureC",
     label: "Temperature",
-    hint: "Warm air is thinner",
+    hint: "Cold air is thicker. What you feel in the cold is mostly your arm and a stiff disc",
     kind: "temperature",
     min: -30,
     max: 50,
@@ -271,6 +272,32 @@ export const GROUND_FIELDS = [
   },
 ] as const satisfies readonly Field[];
 
+/** The one in the hand. Discs are sold from about 150 g up to what the PDGA allows, 175 to 180 g. */
+export const MAKE_FIELDS = [
+  {
+    key: "grams",
+    label: "Weight",
+    hint: "Written under the disc. Light ones turn more",
+    kind: "weight",
+    min: GRAMS.min,
+    max: GRAMS.max,
+    slide: [145, 180],
+    step: 1,
+    digits: 0,
+  },
+  {
+    key: "worn",
+    label: "Wear",
+    hint: "One step is about one point of turn",
+    kind: "steps",
+    min: WORN.min,
+    max: WORN.max,
+    slide: [WORN.min, WORN.max],
+    step: 1,
+    digits: 0,
+  },
+] as const satisfies readonly Field[];
+
 export type GroundKey = (typeof GROUND_FIELDS)[number]["key"];
 export type ThrowKey = (typeof THROW_FIELDS)[number]["key"];
 export type AirKey = (typeof AIR_FIELDS)[number]["key"];
@@ -368,7 +395,7 @@ export const sameLand = (a: GroundInput, b: GroundInput): boolean =>
 export const PARTS = [
   {
     name: "Basket",
-    says: "A basket to throw at. Tells how far from it you land",
+    says: "A basket to throw at. Tells how far from it the disc stops",
     keys: ["basketM", "basketSideM"],
     first: { basketM: 90, basketSideM: 0 },
   },
@@ -466,6 +493,11 @@ export function aimReading(deg: number): string {
 }
 
 /** Range from a coach (P): about +1 to -6 degrees is solid. */
+/** mph 70: the fastest flight the discs are set on. */
+const FASTEST = 70 * 0.44704;
+export const speedReading = (v: number): string | undefined =>
+  v > FASTEST + 0.1 ? "Faster than any flight the discs are set on: a rough answer" : undefined;
+
 export function noseReading(deg: number): string {
   if (deg > 3) return "Nose up: climbs, stalls, falls short";
   if (deg > 1) return "Slightly nose up";

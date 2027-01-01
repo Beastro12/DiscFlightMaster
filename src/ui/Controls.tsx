@@ -1,11 +1,12 @@
 import { Fragment } from "preact";
 import { useState } from "preact/hooks";
-import { DISC_TYPES, DISCS, flightNumbers, shortName } from "../data/discs";
-import { discOf } from "../data/discs/own";
-import type { GroundInput } from "../physics";
+import { DISC_TYPES, DISCS, flightNumbers, fullName, shortName } from "../data/discs";
+import { discOf, makeOf, plainId, wornWord } from "../data/discs/own";
+import { type GroundInput, shelter } from "../physics";
 import { difference } from "../state/difference";
 import {
   AIR_FIELDS,
+  type AirKey,
   aimReading,
   COVERS,
   fieldOf,
@@ -13,11 +14,13 @@ import {
   gapReading,
   hillReading,
   LIE_KEYS,
+  MAKE_FIELDS,
   noseReading,
   PARTS,
   PLACES,
   placeOf,
   sideReading,
+  speedReading,
   spinReading,
   THROW_FIELDS,
   type ThrowKey,
@@ -35,6 +38,7 @@ import {
   setAir,
   setDisc,
   setGround,
+  setMake,
   setPlace,
   setStandardThrow,
   setThrow,
@@ -112,10 +116,10 @@ export function DiscPick() {
       <DiscFace color={style.color} ink={style.ink} size={44} disc={disc} />
       <span>
         Disc
-        {entry.discId !== entry.start.discId && <small>was {shortName(discOf(entry.start.discId))}</small>}
+        {entry.discId !== entry.start.discId && <small>was {fullName(discOf(entry.start.discId))}</small>}
       </span>
       <select
-        value={entry.discId}
+        value={plainId(entry.discId)}
         onChange={(e) => {
           setDisc(e.currentTarget.value);
           replay();
@@ -145,6 +149,30 @@ export function DiscPick() {
         )}
       </select>
     </label>
+  );
+}
+
+/** The one in the hand: how heavy, how worn. */
+export function MakePick() {
+  const { entry } = ownRun.value;
+  const [make, start] = [makeOf(entry.discId), makeOf(entry.start.discId)];
+  const own = plainId(entry.discId) === plainId(entry.start.discId) ? start : makeOf(plainId(entry.discId));
+  const word = wornWord(make.worn);
+  const readings = { grams: undefined, worn: make.worn ? word[0]!.toUpperCase() + word.slice(1) : undefined };
+  return (
+    <fieldset>
+      <legend>Yours</legend>
+      {MAKE_FIELDS.map((field) => (
+        <NumberField
+          key={field.key}
+          field={field}
+          value={make[field.key]}
+          start={own[field.key]}
+          reading={readings[field.key]}
+          onChange={(v) => setMake({ [field.key]: Math.round(v) })}
+        />
+      ))}
+    </fieldset>
   );
 }
 
@@ -208,7 +236,7 @@ export function ForIt() {
       </button>
       <p class="hint">
         {aimed
-          ? "Sets aim, launch and hyzer to land at the basket, with your speed"
+          ? "Sets aim, launch, hyzer and power so the disc comes to rest at the basket"
           : "Sets launch and hyzer to fly farthest with this slope and wind"}
       </p>
     </div>
@@ -254,6 +282,7 @@ export function Release() {
   const weak = (key: ThrowKey, reading: string) =>
     t[key] === entry.start.throw[key] ? reading : `${reading}. Moves the curve, hardly the distance`;
   const readings: Partial<Record<ThrowKey, string>> = {
+    speedMs: speedReading(t.speedMs),
     spinRpm: weak("spinRpm", spinReading(t.spinRpm, t.throwType)),
     aimDeg: aimReading(t.aimDeg),
     noseDeg: noseReading(t.noseDeg),
@@ -406,7 +435,13 @@ export function Ground() {
 }
 
 export function Air() {
-  const { air, start } = ownRun.value.entry;
+  const { air, start, ground } = ownRun.value.entry;
+  const readings: Partial<Record<AirKey, string>> = {
+    windFromDeg: windReading(air.windMs, air.windFromDeg),
+    ...(ground.gapM > 0 && air.windMs > 0
+      ? { windMs: `In the open. Between these trees about ${Math.round(10 * shelter(ground))} tenths of it` }
+      : {}),
+  };
   return (
     <fieldset>
       <legend>Wind and air</legend>
@@ -416,7 +451,7 @@ export function Air() {
           field={f}
           value={air[f.key]}
           start={start.air[f.key]}
-          reading={f.key === "windFromDeg" ? windReading(air.windMs, air.windFromDeg) : undefined}
+          reading={readings[f.key]}
           onChange={(v) => setAir({ [f.key]: v })}
         />
       ))}
@@ -459,6 +494,7 @@ export function Controls() {
         <NoPutter />
         <PlacePick />
       </div>
+      <MakePick />
       <ForIt />
       <Styles />
       <Release />

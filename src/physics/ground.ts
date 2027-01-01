@@ -18,12 +18,18 @@ export interface Surface {
  * ground was found. What they lean on is in docs/CALCULATIONS.md. They act only after the first touch.
  */
 export const SURFACES: Readonly<Record<Cover, Surface>> = {
-  /** rolling: a football rolls 4 to 10 m on good natural grass, 0.09 to 0.25. A thin rim will not roll easier */
-  grass: { restitution: 0.25, friction: 0.5, rolling: 0.15 },
+  /**
+   * rolling: set so that a good roller goes as far as a good throw through the air. In the distance contest of the 2002
+   * Pro Worlds 36 players averaged 115 m, 14 of them with rollers. A football on good grass: 0.09 to 0.25
+   */
+  grass: { restitution: 0.25, friction: 0.5, rolling: 0.2 },
   /** gives way and holds the rim. Ploughing: a guess, a tenth of snow */
   long: { restitution: 0.1, friction: 0.8, rolling: 0.45, layer: { deep: 0.15, plough: 0.16 } },
-  /** dry earth or gravel. Friction: smooth plastic sheet on sand slides at 14 to 35 degrees, 0.25 to 0.7 */
-  hard: { restitution: 0.45, friction: 0.4, rolling: 0.05 },
+  /**
+   * dry earth or gravel. Friction: smooth plastic sheet on sand slides at 14 to 35 degrees, 0.25 to 0.7. Rolling: easier
+   * than on grass, a roller goes about 12 % farther than through the air. Rough: nobody has measured it
+   */
+  hard: { restitution: 0.45, friction: 0.4, rolling: 0.15 },
   /** loose snow. Ploughing calculated: 150 kg/m3 pushed away by the front of a disc, 21 by 1.8 cm, of 175 g */
   snow: { restitution: 0, friction: 0.5, rolling: 0.8, layer: { deep: 0.1, plough: 1.6 } },
   /** ice or hard trodden snow */

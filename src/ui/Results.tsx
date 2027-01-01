@@ -1,4 +1,4 @@
-import { shortName } from "../data/discs";
+import { fullName, shortName } from "../data/discs";
 import { discOf } from "../data/discs/own";
 import { difference } from "../state/difference";
 import {
@@ -94,7 +94,7 @@ function releaseRows(list: readonly Run[], u: Units): Row[] {
         `${t.hand === "right" ? "RH" : "LH"}${t.throwType === "backhand" ? "BH" : "FH"}`,
     },
     ...(new Set(list.map((r) => r.entry.discId)).size > 1
-      ? [{ name: "Disc", unit: "", read: (r: Run) => shortName(discOf(r.entry.discId)) }]
+      ? [{ name: "Disc", unit: "", read: (r: Run) => fullName(discOf(r.entry.discId)) }]
       : []),
   ];
 }
@@ -246,7 +246,7 @@ export function Likely({ run }: { run: Run }) {
   const { entry, flight } = run;
   const u = units.value;
   const { hand, throwType } = entry.throw;
-  const why = range && whyWide(range, flight, (hand === "right") === (throwType === "backhand"));
+  const why = range && whyWide(range, flight, (hand === "right") === (throwType === "backhand"), entry.air.windMs);
   return (
     <div class="likely">
       <p>

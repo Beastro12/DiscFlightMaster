@@ -1,4 +1,4 @@
-import { airDensity } from "./atmosphere";
+import { airDensity, shelter, shelterAt } from "./atmosphere";
 import { type Body, clearance, collide, plough, SURFACES } from "./ground";
 import { LEVEL, type Terrain, terrain } from "./terrain";
 import { hitTrunk, leavesAt, type Tree, woodOf } from "./trees";
@@ -59,11 +59,16 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
   const windY = air.windMs * Math.sin(from);
   /** share of the entered wind at a height above the ground. In front of a raised tee the wind entered blows at the
    * height of the tee, not down on the field. */
-  const windAt = (z: number, below: number): number =>
+  const open = (z: number, below: number): number =>
     profile.kind === "uniform"
       ? 1
       : Math.log((Math.max(z, 0) + profile.roughnessM) / profile.roughnessM) /
         Math.log((profile.referenceHeightM + below + profile.roughnessM) / profile.roughnessM);
+
+  // trees take wind away
+  const kept = shelter(ground);
+  const windAt = (z: number, below: number): number =>
+    kept === 1 ? open(z, below) : open(z, below) * shelterAt(kept, z);
 
   let lastAlpha = 0;
 

@@ -11,6 +11,7 @@ import {
   DiscPick,
   ForIt,
   Ground,
+  MakePick,
   NoPutter,
   Parts,
   PlacePick,
@@ -107,6 +108,7 @@ function Part({ of }: { of: Tab }) {
       <>
         <DiscPick />
         <NoPutter />
+        <MakePick />
         <Change />
         <AboutDisc open />
       </>

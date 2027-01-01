@@ -10,7 +10,7 @@ import {
   woodOf,
 } from "../../src/physics";
 import { crownAt, TREE_KINDS, trunkAt, Wood } from "../../src/physics/trees";
-import { atBasket } from "../../src/state/advice";
+import { shotsAt, steady, TYPICAL_SPREAD } from "../../src/state/shots";
 import { STARTER_THROW } from "../../src/state/fields";
 import { basketWords, fromBasket, hitsBasket, treeMet, treeWords } from "../../src/state/place";
 import { rangeOf, whyWide } from "../../src/state/range";
@@ -186,11 +186,11 @@ describe("the basket", () => {
       ];
       return basketWords(g, { ...f, samples, landIndex: 1 }, "metric");
     };
-    expect(at(86, 3)).toBe("14\u00a0m short, 3\u00a0m left of the basket");
-    expect(at(105, 0.1)).toBe("5\u00a0m past the basket");
-    expect(at(95, 0.1)).toBe("5\u00a0m short of the basket");
-    expect(at(100.2, -6)).toBe("6\u00a0m right of the basket");
-    expect(at(100.2, 0.2)).toBe("Lands at the basket");
+    expect(at(86, 3)).toBe("Stops 14\u00a0m short, 3\u00a0m left of the basket");
+    expect(at(105, 0.1)).toBe("Stops 5\u00a0m past the basket");
+    expect(at(95, 0.1)).toBe("Stops 5\u00a0m short of the basket");
+    expect(at(100.2, -6)).toBe("Stops 6\u00a0m right of the basket");
+    expect(at(100.2, 0.2)).toBe("Stops at the basket");
     expect(basketWords(LEVEL, simulate(STARTER_THROW, destroyer, CALM), "metric")).toBeNull();
   });
 
@@ -205,7 +205,7 @@ describe("the basket", () => {
     expect(hitsBasket({ ...LEVEL, basketM: top.x, basketSideM: -top.y }, over)).toBe(false);
   });
 
-  it("can be thrown at: aim, launch and hyzer that land near it, to either side and through the trees", () => {
+  it("can be thrown at: the disc comes to rest near it, to either side, uphill, and softer when it is near", () => {
     for (const ground of [
       g,
       { ...g, basketM: 60 },
@@ -213,11 +213,17 @@ describe("the basket", () => {
       { ...g, basketM: 90, basketSideM: -25 },
       { ...g, uphillPct: 8, basketM: 80 },
     ]) {
-      const t = { ...STARTER_THROW, ...atBasket(destroyer, STARTER_THROW, CALM, ground) };
+      const q = { disc: destroyer, throw: STARTER_THROW, air: CALM, ground, spread: TYPICAL_SPREAD };
+      const shots = shotsAt(q);
+      const t = steady(q, shots[0]!.throw);
       const f = simulate(t, destroyer, CALM, { ground });
-      expect(fromBasket(ground, f.samples[f.landIndex]!)!.away, JSON.stringify(ground)).toBeLessThan(4);
+      expect(fromBasket(ground, f.samples.at(-1)!)!.away, JSON.stringify(ground)).toBeLessThan(3);
+      expect(t.speedMs).toBeLessThanOrEqual(STARTER_THROW.speedMs);
+      if (ground.basketM === 60) expect(t.speedMs).toBeLessThan(0.85 * STARTER_THROW.speedMs);
+      expect(new Set(shots.map((s) => s.kind)).size).toBe(shots.length);
+      for (const s of shots) expect(s.chance).toBeLessThanOrEqual(shots[0]!.chance);
     }
-  });
+  }, 60_000);
 
   it("names the tree that was met", () => {
     const { f } = at(0);

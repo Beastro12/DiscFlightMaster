@@ -1,12 +1,13 @@
 import { computed, signal } from "@preact/signals";
-import { baseOf, discOf, isDisc } from "../data/discs/own";
+import { baseOf, discOf, isDisc, plainId } from "../data/discs/own";
 import { entries } from "./store";
 
 /** Discs fitted to someone's own throws. The ids hold the settings, so the list is all there is to keep, in this browser. */
 const KEY = "discflightmaster.owndiscs.v1";
 const MAX = 12;
 
-const isOwnDisc = (id: unknown): id is string => typeof id === "string" && baseOf(id) !== id && isDisc(id);
+const isOwnDisc = (id: unknown): id is string =>
+  typeof id === "string" && plainId(id) === id && baseOf(id) !== id && isDisc(id);
 
 export function readOwn(text: string | null): string[] {
   try {
@@ -47,7 +48,7 @@ export const ownDiscs = computed(() =>
   [
     ...new Set([
       ...saved.value,
-      ...entries.value.flatMap((e) => [e.discId, e.start.discId]).filter(isOwnDisc),
+      ...entries.value.flatMap((e) => [e.discId, e.start.discId].map(plainId)).filter(isOwnDisc),
     ]),
   ].map(discOf),
 );

@@ -1,7 +1,7 @@
 import { basketSpot, type Flight, type GroundInput, type TreeHit, terrain } from "../physics";
 import { quantity, type Units } from "./units";
 
-/** What a throw did in its place: how far from the basket it came down, and which tree it met. Plain numbers and words. */
+/** What a throw did in its place: how far from the basket it came to rest, and which tree it met. Plain numbers and words. */
 export interface FromBasket {
   /** metres that are missing along the line from the tee to the basket, negative when it is past it */
   short: number;
@@ -52,9 +52,9 @@ export function treeMet({ trees, samples, landIndex }: Flight): TreeHit | null {
   return inTheAir.find((h) => h.part === "trunk") ?? inTheAir[0] ?? null;
 }
 
-/** "14 m short, 3 m left of the basket" */
+/** "Stops 14 m short, 3 m left of the basket" */
 export function basketWords(ground: GroundInput, flight: Flight, units: Units): string | null {
-  const to = fromBasket(ground, flight.samples[flight.landIndex]!);
+  const to = fromBasket(ground, flight.samples[flight.samples.length - 1]!);
   if (!to) return null;
   if (hitsBasket(ground, flight)) return "Hits the basket";
   const q = quantity("distance", units);
@@ -62,9 +62,9 @@ export function basketWords(ground: GroundInput, flight: Flight, units: Units): 
   const parts: string[] = [];
   if (size(to.short)) parts.push(`${size(to.short)}\u00a0${q.unit} ${to.short > 0 ? "short" : "past"}`);
   if (size(to.left)) parts.push(`${size(to.left)}\u00a0${q.unit} ${to.left > 0 ? "left" : "right"}`);
-  if (!parts.length) return "Lands at the basket";
+  if (!parts.length) return "Stops at the basket";
   const past = to.short < 0 && parts.length === 1 && size(to.short);
-  return past ? `${parts[0]} the basket` : `${parts.join(", ")} of the basket`;
+  return `Stops ${parts.join(", ")}${past ? "" : " of"} the basket`;
 }
 
 /** "Hit a tree after 62 m" */

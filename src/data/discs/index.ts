@@ -70,10 +70,14 @@ export const DISC_TYPES: readonly (readonly [DiscType, string])[] = [
   ["putter", "Putters"],
 ];
 
-/** "Firebird": without the maker or a remark. */
+/** "Firebird": without the maker, a remark, or its weight and wear. */
 export function shortName(disc: Pick<Disc, "name">): string {
-  return disc.name.replace(/ \(.*/, "").replace(/^(Innova|Discraft) /, "");
+  return disc.name.replace(/ \(.*|, .*/, "").replace(/^(Innova|Discraft) /, "");
 }
+
+/** "Firebird, 160 g, worn": with what makes this one different from the others. */
+export const fullName = (disc: Pick<Disc, "name">): string =>
+  shortName(disc) + (/, .*/.exec(disc.name)?.[0] ?? "");
 
 /** "12 · 5 · −1 · 3", as on the stamp of the disc. */
 export const flightNumbers = (disc: Disc): string =>

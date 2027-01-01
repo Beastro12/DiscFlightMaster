@@ -10,9 +10,9 @@
 import { DISCS } from "../src/data/discs";
 import { type Flight, type GroundInput, LEVEL, simulate, type ThrowInput, trunkAt, type Tree, woodOf } from "../src/physics";
 import { Wood } from "../src/physics/trees";
-import { atBasket } from "../src/state/advice";
 import { DEFAULT_AIR, PLACES, STARTER_THROW } from "../src/state/fields";
-import { basketWords, treeMet, treeWords } from "../src/state/place";
+import { basketWords, fromBasket, treeMet, treeWords } from "../src/state/place";
+import { shotsAt, steady, TYPICAL_SPREAD } from "../src/state/shots";
 
 const disc = DISCS.destroyer!;
 const n = (v: number, d = 0, w = 6) => v.toFixed(d).padStart(w);
@@ -122,15 +122,19 @@ for (const gapM of [4, 8, 15, 30]) {
   before = count.trunk;
 }
 
-console.log("\nTHROWN FOR THE PLACE, standard speed");
+console.log("\nTHROWN FOR THE PLACE, at most the standard speed. Expected: at rest within 5 m, in woods within 12");
 for (const p of PLACES.filter((q) => q.ground.basketM > 0))
   for (const id of ["destroyer", "teebird", "buzzz"]) {
-    const t = { ...STARTER_THROW, ...atBasket(DISCS[id]!, STARTER_THROW, p.air, p.ground) };
+    const q = { disc: DISCS[id]!, throw: STARTER_THROW, air: p.air, ground: p.ground, spread: TYPICAL_SPREAD };
+    const shot = shotsAt(q)[0]!;
+    const t = steady(q, shot.throw);
     const f = simulate(t, DISCS[id]!, p.air, { ground: p.ground });
     const words = [treeWords(f, "metric"), basketWords(p.ground, f, "metric")].filter(Boolean).join(". ");
     console.log(
-      `  ${p.name.padEnd(14)} ${id.padEnd(10)} launch ${n(t.launchDeg, 1, 5)}  hyzer ${n(t.hyzerDeg, 1, 5)}  aim ${n(t.aimDeg, 1, 5)}  ${words}`,
+      `  ${p.name.padEnd(14)} ${id.padEnd(10)} ${shot.kind.padEnd(8)} ${n(100 * shot.power, 0, 3)} %  launch ${n(t.launchDeg, 1, 5)}  hyzer ${n(t.hyzerDeg, 1, 5)}  aim ${n(t.aimDeg, 1, 5)}  ${n(10 * shot.chance, 1, 4)} of 10  ${words}`,
     );
+    const away = fromBasket(p.ground, f.samples.at(-1)!)!.away;
+    must(away < (p.ground.gapM ? 12 : 5) || shot.power === 1, `${p.name}, ${id}: at rest ${away.toFixed(0)} m away`);
   }
 
 console.log(`\n${fails.length} not as expected`);

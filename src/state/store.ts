@@ -1,8 +1,8 @@
 import { batch, computed, effect, signal } from "@preact/signals";
 import { DEFAULT_DISC_ID } from "../data/discs";
-import { discOf, isDisc } from "../data/discs/own";
+import { discOf, isDisc, type Make, withMake } from "../data/discs/own";
 import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
-import { atBasket, thrownFor } from "./advice";
+import { thrownFor } from "./advice";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
 import {
   clampTo,
@@ -16,6 +16,7 @@ import {
   WITH_WOBBLE,
 } from "./fields";
 import { flyVersions, type Range } from "./range";
+import { shotsAt, steady, TYPICAL_SPREAD } from "./shots";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
@@ -326,13 +327,26 @@ export function setWobble(wobbleDeg: number): void {
 const thrown = signal("");
 const situation = ({ throw: t, air, ground, discId }: Entry) => JSON.stringify([t, air, ground, discId]);
 export const isThrownForIt = computed(() => thrown.value === situation(ownRun.value.entry));
-/** Launch and hyzer that fly farthest in this place, as a player would throw it. With a basket: what lands nearest to it. */
+/** Throws that were made softer for a basket, with what they had before: the next search may use that again. */
+const eased = new Map<number, { now: number; full: Pick<ThrowInput, "speedMs" | "spinRpm"> }>();
+/**
+ * Launch and hyzer that fly farthest in this place, as a player would throw it. With a basket: the shot that comes to
+ * rest near it most often, also with less than full power.
+ */
 export function throwForIt(): void {
-  const { throw: t, air, ground, discId } = ownRun.value.entry;
+  const { id, throw: now, air, ground, discId } = ownRun.value.entry;
   const disc = discOf(discId);
-  const aimed = ground.basketM > 0 ? atBasket(disc, t, air, ground) : null;
-  const { launchDeg, hyzerDeg } = aimed ?? thrownFor(disc, t, air, ground);
-  setThrow({ launchDeg, hyzerDeg, ...(aimed ? { aimDeg: aimed.aimDeg } : {}) });
+  const before = eased.get(id);
+  const t = before?.now === now.speedMs ? { ...now, ...before.full } : now;
+  if (ground.basketM > 0) {
+    const q = { disc, throw: t, air, ground, spread: TYPICAL_SPREAD };
+    const found = steady(q, shotsAt(q)[0]!.throw);
+    eased.set(id, { now: found.speedMs, full: { speedMs: t.speedMs, spinRpm: t.spinRpm } });
+    setThrow(found);
+  } else {
+    const { launchDeg, hyzerDeg } = thrownFor(disc, t, air, ground);
+    setThrow({ launchDeg, hyzerDeg, speedMs: t.speedMs, spinRpm: t.spinRpm });
+  }
   thrown.value = situation(ownRun.value.entry);
 }
 
@@ -341,6 +355,11 @@ export function setThrowType(throwType: ThrowInput["throwType"]): void {
   const { throw: t } = ownRun.value.entry;
   const untouched = t.spinRpm === TYPICAL_SPIN[t.throwType];
   setThrow({ throwType, ...(untouched ? { spinRpm: TYPICAL_SPIN[throwType] } : {}) });
+}
+/** Another weight or wear of the same disc. */
+export function setMake(patch: Partial<Make>): void {
+  const discId = withMake(ownRun.value.entry.discId, patch);
+  if (isDisc(discId)) change(activeId.value, (e) => ({ ...e, discId }));
 }
 /** Another disc for the same throw. */
 export function setDisc(discId: string): void {

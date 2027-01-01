@@ -2,6 +2,7 @@ import {
   type AirInput,
   type Disc,
   type Flight,
+  GUST,
   type GroundInput,
   LEVEL,
   simulate,
@@ -11,8 +12,9 @@ import { fromBasket, treeMet } from "./place";
 
 /**
  * How sure a distance is. Every disc has versions: other settings that follow the same filmed flights equally well. They
- * agree on an ordinary drive and disagree on a very low or a very fast one. What eight of ten of them say is shown next
- * to the number, so nobody reads "105 m" where it can be 87 or 135. Pure calculation, no screen, no stored values.
+ * agree on an ordinary drive and disagree on a very low or a very fast one. Wind comes in gusts, so with wind every
+ * version also meets another gust. What eight of ten of them say is shown next to the number, so nobody reads "105 m"
+ * where it can be 87 or 135. Pure calculation, no screen, no stored values.
  */
 export interface Between {
   low: number;
@@ -68,6 +70,37 @@ function middle(values: number[]): Between {
 }
 
 /**
+ * Nine gusts, each also the other way round, that stand for all: how far off along the wind and across it, in standard
+ * deviations. Spread evenly over directions and sizes.
+ */
+const GUSTS = [
+  [1.2, 0],
+  [1.81, 0.66],
+  [1.07, 0.9],
+  [0.82, 1.41],
+  [0.06, 0.34],
+  [-0.14, 0.81],
+  [-1.23, 2.12],
+  [-0.78, 0.65],
+  [-0.58, 0.21],
+] as const;
+/** The same wind in one of these gusts, or in its opposite (way -1). */
+export function gusty(air: AirInput, i: number, way: 1 | -1): AirInput {
+  const [along, across] = GUSTS[i % GUSTS.length]!;
+  return blown(air, way * along, way * across);
+}
+/** The wind when it is this many standard deviations off, along itself and across. */
+export function blown(air: AirInput, along: number, across: number): AirInput {
+  if (air.windMs === 0) return air;
+  const [u, v] = [1 + GUST.along * along, GUST.across * across];
+  return {
+    ...air,
+    windMs: air.windMs * Math.hypot(u, v),
+    windFromDeg: (air.windFromDeg + (Math.atan2(v, u) * 180) / Math.PI + 360) % 360,
+  };
+}
+
+/**
  * Flies the versions one by one, so a screen stays quick in between. The last value is the answer. `shown` is the
  * flight of the disc itself when it has been flown already.
  */
@@ -79,10 +112,14 @@ export function* flyVersions(
   shown: Flight = simulate(t, disc, air, { ground }),
 ): Generator<undefined, Range> {
   const all = [landingOf(shown, ground)];
-  for (const version of disc.versions) {
-    all.push(landingOf(simulate(t, { ...disc, ...version }, air, { ...ROUGH, ground }), ground));
-    yield undefined;
-  }
+  // with wind twice, so that every version meets a gust and its opposite
+  const ways = air.windMs > 0 ? ([1, -1] as const) : ([1] as const);
+  for (const way of ways)
+    for (const [i, version] of disc.versions.entries()) {
+      const wind = gusty(air, i, way);
+      all.push(landingOf(simulate(t, { ...disc, ...version }, wind, { ...ROUGH, ground }), ground));
+      yield undefined;
+    }
   return {
     carry: middle(all.map((l) => l.carry)),
     side: middle(all.map((l) => l.side)),
@@ -111,6 +148,7 @@ export function whyWide(
   { carry, hit, of }: Range,
   { summary: s }: Flight,
   throwsRight: boolean,
+  windMs = 0,
 ): string | null {
   if (carry.high - carry.low <= WIDE * s.carryM) return null;
   if (hit > 0)
@@ -120,5 +158,6 @@ export function whyWide(
   if (s.apexM < 3.5) return "Very low: a small change moves this throw a lot";
   const turned = throwsRight ? -s.landingY : s.landingY;
   if (turned > 0.12 * s.carryM) return "Turns over: a small change moves this throw a lot";
+  if (windMs >= 3) return "Gusts move this throw a lot";
   return "What is known about this disc leaves this throw open";
 }

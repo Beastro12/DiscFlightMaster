@@ -23,6 +23,16 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run model
   browser:
     # Without a graphics card every 3D picture is slow. Three machines share the tests, so that a slow one has time.
     strategy:

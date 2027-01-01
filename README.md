@@ -50,7 +50,7 @@ npm ci
 npm run dev
 ```
 
-`npm run check` runs types, lint, unit tests and the build. `npm run e2e` drives the built app in Chromium (first time: `npx playwright install chromium`).
+`npm run check` runs types, lint, unit tests and the build. `npm run model` compares the flights with what is known about real discs. `npm run e2e` drives the built app in Chromium (first time: `npx playwright install chromium`).
 
 ## Add a disc
 Add a JSON file in `src/data/discs/`, with a source for every number and the golf disc it comes from, and list it in `src/data/discs/index.ts`. Its level of lift, drag, turn and fade comes from flights of that disc: `scripts/standard.ts`.

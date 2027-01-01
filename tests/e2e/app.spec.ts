@@ -642,6 +642,20 @@ test("another disc for the same throw: compared, reset and kept", async ({ page 
   await expect(disc).toHaveValue("roc");
 });
 
+test("the disc in the hand: lighter and worn, and back to the one as filmed", async ({ page }) => {
+  const far = await card(page, "Carry").innerText();
+  await set(page, "Weight", "155");
+  await set(page, "Wear", "1");
+  await expect(page.locator(".card .held")).toContainText("Destroyer, 155 g, broken in");
+  await expect(page.getByRole("combobox", { name: "Disc" })).toHaveValue("destroyer");
+  await expect(card(page, "Carry")).not.toHaveText(far);
+  await page.reload();
+  await expect(number(page, "Weight")).toHaveValue("155");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(number(page, "Weight")).toHaveValue("175");
+  await expect(number(page, "Wear")).toHaveValue("0");
+});
+
 const toggle = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 /** A line of words about the basket or the trees. */
 const met = (page: Page, words: RegExp) => page.locator(".sign .met", { hasText: words });

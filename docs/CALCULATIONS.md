@@ -237,6 +237,31 @@ The owner sees 5 to 10 m on short, dry grass after a full drive (P). The model: 
 
 Two faults found on the way. A disc that rolled to a stop exactly on its edge stood there for ever: now it topples. Loose snow without its own drag let a disc slide 9 m: now it has to push the snow aside.
 
+**Rollers (1 Jan 2027).** At the distance contest of the 2002 Pro Worlds 36 pros averaged 115 m, and 14 of them threw rollers, no shorter than the others (VER, see DATA_CATALOGUE). Our rollers went 250 m on hard ground. Resistance to rolling is now 0.2 on short grass and 0.15 on hard ground. The best roller then goes as far as the best throw through the air on grass, and about a quarter farther on hard ground. Still rough: one contest, and the owner does not throw rollers (P).
+
+## Every variable (1 Jan 2027)
+`node scripts/run.mjs scripts/variables.ts`. For each input: which way and about how much, written down before the run, with its source. It runs with every check.
+
+Six of the first 24 expectations failed. One was a fault of the app: wear had the wrong sign. Five were mine, a true rule measured at the wrong place: a headwind turns a disc more *before* the fade, so a throw with much hyzer can still end further left. They are now checked where the source says they hold.
+
+**New in the flight (INF unless marked)**
+
+| What | How | Size |
+|---|---|---|
+| Wind between trees | Below 12 m a lane keeps 30 % of the open wind, plus 0.75 % per metre of gap. Full again at 24 m. From fire services' tables of wind under trees ([Andrews 2012](https://www.fs.usda.gov/rm/pubs/rmrs_gtr266.pdf)) | Destroyer into 6 m/s: 122 instead of 87 m |
+| Gusts | Around the average, one standard deviation is 17 % along the wind and 13 % across, over the time of a flight. From the roughness of short grass. Only in the range, never in the flight that is drawn | Destroyer in 6 m/s: range 27 m wide, 14 in calm air |
+| Weight | 120 to 200 g, light discs lose more speed and turn more | 150 instead of 175 g: 2 to 9 m further right at 60 mph |
+| Wear | One step moves turn and fade by 0.0015, roughly one point of turn: 24 discs, flat at 60 mph, 10 % of the distance per point | Middle 6 %, more for a disc that is close to turning over |
+
+Not known: how many rounds make one step of wear, and the wind at chest height in a real lane.
+
+**Left out.** Humidity and air pressure of the day: 1 m or less. Stiffness of a disc in the cold: no measurement found.
+
+## The basket finder (1 Jan 2027)
+It used to aim the landing at the basket, at full power. A Teebird for a basket at 85 m then came to rest 23 m away. Now 45 combinations of launch and hyzer are each solved for aim and power until the disc comes to **rest** there. Of each kind of line (hyzer, straight, turnover, flex) the best four are thrown with the spread of a real player, 40 times for the best of them. First is the one that most often ends within 10 m.
+
+The spread is that of one experienced player (P): 2.3 km/h, 1.5° nose and launch, 3° hyzer, 37 rpm. For the direction nothing was found, it is taken equal to the launch.
+
 ## Hill, valley and trees (1 Jan 2027)
 `node scripts/run.mjs scripts/places.ts`, all INF, Destroyer, standard throw of 97 km/h unless another is named. The script ends with an error when an expectation does not hold.
 

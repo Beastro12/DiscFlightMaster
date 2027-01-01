@@ -15,7 +15,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from "three";
-import { discOf } from "../data/discs/own";
+import { discOf, plainId } from "../data/discs/own";
 import { basketSpot, type Flight, type GroundInput, isWinter } from "../physics";
 import { sameLand } from "../state/fields";
 import type { CameraMode, Run } from "../state/store";
@@ -279,10 +279,12 @@ export class FieldScene {
   }
 
   private shapeOf(discId: string): DiscGeometry {
-    let shape = this.shapes.get(discId);
+    // weight and wear do not show
+    const id = plainId(discId);
+    let shape = this.shapes.get(id);
     if (!shape) {
-      shape = discGeometry(discOf(discId));
-      this.shapes.set(discId, shape);
+      shape = discGeometry(discOf(id));
+      this.shapes.set(id, shape);
     }
     return shape;
   }

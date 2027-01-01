@@ -1,4 +1,4 @@
-export { airDensity } from "./atmosphere";
+export { airDensity, GUST, shelter } from "./atmosphere";
 export { SURFACES } from "./ground";
 export { simulate, throwSide } from "./simulate";
 export { hillLong, LEVEL, type Terrain, terrain } from "./terrain";
