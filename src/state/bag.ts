@@ -1,6 +1,7 @@
-import { computed, signal } from "@preact/signals";
+import { computed } from "@preact/signals";
 import { ALL_DISCS, DISCS, flightNumbers, HELD } from "../data/discs";
 import type { Disc } from "../physics";
+import { kept } from "./saved";
 
 /** The discs the visitor carries: on top of the list, and the ones the shots are searched with. Kept in this browser. */
 const KEY = "discflightmaster.bag.v1";
@@ -19,25 +20,15 @@ export function readBag(text: string | null): string[] {
   }
   return known(FIRST);
 }
-function load(): string[] {
-  try {
-    return readBag(localStorage.getItem(KEY));
-  } catch {
-    return readBag(null);
-  }
-}
 
-const ids = signal(load());
+const { value: ids, change } = kept(KEY, readBag, (list) => JSON.stringify(list));
 /** in the order of the list: fast discs first */
 export const bag = computed<Disc[]>(() => Object.values(DISCS).filter((d) => ids.value.includes(d.id)));
 export const inBag = (id: string): boolean => ids.value.includes(id);
 export function toggleBag(id: string): void {
-  ids.value = inBag(id) ? ids.value.filter((other) => other !== id) : known([...ids.value, id]);
-  try {
-    localStorage.setItem(KEY, JSON.stringify(ids.value));
-  } catch {
-    // private mode: the bag lasts until the page closes
-  }
+  // what was seen when it was tapped counts, also when another tab has changed the bag since
+  const out = inBag(id);
+  change((now) => (out ? now.filter((other) => other !== id) : known([...now, id])));
 }
 
 /** Worked out, but not to be chosen. Shown with the reason to who looks for one. */

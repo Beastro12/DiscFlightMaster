@@ -21,6 +21,7 @@ import {
 import { show, showSide, span, type Units } from "../state/units";
 import { AimPad } from "./AimPad";
 import { phone } from "./layout";
+import { TheirsLine } from "./Theirs";
 
 /** Name and text of each number, rounded like the box where it was typed. */
 type Numbers = Map<string, string>;
@@ -164,9 +165,9 @@ function Outcome({ run }: { run: Run }) {
 
 /** What the throw did in words: the tree, the basket, and what the changes brought. */
 function Said({ run }: { run: Run }) {
-  if (!isOpen(run)) return null;
   const { entry, flight, start } = run;
   const u = units.value;
+  const open = isOpen(run);
   const place = [
     treeWords(flight, u),
     mandoWords(entry.ground, flight, u),
@@ -174,8 +175,9 @@ function Said({ run }: { run: Run }) {
   ].filter((w) => w !== null);
   return (
     <div class="said">
-      {place.length > 0 && <p class="met">{place.join(". ")}</p>}
-      {start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
+      <TheirsLine held="sideways" />
+      {open && place.length > 0 && <p class="met">{place.join(". ")}</p>}
+      {open && start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
     </div>
   );
 }

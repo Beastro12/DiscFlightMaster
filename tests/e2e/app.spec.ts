@@ -346,8 +346,25 @@ test("opening a link keeps the visitor's own throws", async ({ page }) => {
   await set(page, "Hyzer", "12");
   await page.reload();
   await expect(number(page, "Hyzer")).toHaveValue("12");
-  await page.getByRole("button", { name: "Back to my throws" }).click();
+  // giving up the own throws takes a second tap, and that one can be taken back
+  await page.getByRole("button", { name: "Keep these instead" }).click();
+  await expect(page.getByText("This deletes your own throw.")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Back to my throws" }).first().click();
   expect(await tables(page)).toEqual(own);
+});
+
+test("a second tab shows its throws too, and wipes nothing", async ({ page, context }) => {
+  await set(page, "Hyzer", "33");
+  const other = await context.newPage();
+  await other.goto("./");
+  await expect(number(other, "Hyzer")).toHaveValue("33");
+  await set(page, "Hyzer", "21");
+  // the change arrives by itself, and what is done there starts from it
+  await expect(number(other, "Hyzer")).toHaveValue("21");
+  await set(other, "Nose", "2");
+  await expect(number(page, "Nose")).toHaveValue("2");
+  await expect(number(page, "Hyzer")).toHaveValue("21");
 });
 
 test("an unreadable link leaves the throws alone", async ({ page }) => {
@@ -425,13 +442,49 @@ test("a value outside the slider can still be typed", async ({ page }) => {
   await expect(number(page, "Wobble")).toHaveValue("11");
 });
 
-test("letting go of a slider throws again", async ({ browser, baseURL }) => {
+test("nothing flies by itself after the first visit: a change waits for the Throw button", async ({
+  browser,
+  baseURL,
+}) => {
+  test.slow();
+  const page = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
+  await holdTime(page);
+  await page.goto(baseURL!);
+  const [pause, go] = ["Pause", "Throw"].map((name) => page.getByRole("button", { name, exact: true }));
+  await passUntil(page, () => pause!.isVisible());
+  await page.reload();
+  const waits = async () => {
+    await pass(page, 5000);
+    await expect(go!).toBeVisible();
+    await expect(clock(page)).toHaveValue("0");
+  };
+  await waits();
+  const slider = page.getByRole("slider", { name: "Speed", exact: true });
+  await slider.focus();
+  await slider.press("ArrowRight");
+  await slider.blur();
+  await waits();
+  await page.getByRole("button", { name: "Forehand", exact: true }).first().click();
+  await waits();
+  await page.getByRole("combobox", { name: "Place" }).selectOption({ index: 2 });
+  await waits();
+  await choose(page, "Buzzz");
+  await waits();
+  await page.getByRole("button", { name: "New throw", exact: true }).click();
+  await waits();
+  await go!.click();
+  await passUntil(page, () => pause!.isVisible());
+  await page.context().close();
+});
+
+test("in auto mode, letting go of a slider throws again", async ({ browser, baseURL }) => {
   const page = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
   await holdTime(page);
   await page.goto(baseURL!);
   const pause = page.getByRole("button", { name: "Pause" });
   await passUntil(page, () => pause.isVisible());
   await pause.click();
+  await page.getByRole("button", { name: "Auto", exact: true }).click();
   await clock(page).press("End");
   const slider = page.getByRole("slider", { name: "Speed", exact: true });
   await slider.focus();
@@ -488,7 +541,8 @@ test("auto mode throws a new throw at once, without it the Throw button does", a
   const flies = () => passUntil(page, () => pause!.isVisible());
   await flies();
   await pause!.click();
-  await expect(auto!).toHaveAttribute("aria-pressed", "true");
+  await expect(auto!).toHaveAttribute("aria-pressed", "false");
+  await auto!.click();
   await add.click();
   await flies();
   await expect(throwsShown(page)).toHaveCount(2);
@@ -829,6 +883,27 @@ test("thrown for a place with a basket, the disc lands at it", async ({ page }) 
   await page.getByRole("button", { name: "Throw it for this place" }).click();
   await expect(page.getByRole("button", { name: "Thrown for this place" })).toBeDisabled({ timeout: 60_000 });
   await expect.poll(away).toBeLessThanOrEqual(5);
+});
+
+test("a place no line gets to is not called done", async ({ page }) => {
+  test.slow();
+  await page.getByRole("combobox", { name: "Place" }).selectOption("Left round the mando");
+  await set(page, "Basket at", "190");
+  await page.getByRole("button", { name: "Throw it for this place" }).click();
+  await expect(page.getByRole("button", { name: "No line gets there" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/^With your speed this disc /)).toBeVisible();
+});
+
+test("with neither backhand nor forehand there is an answer, not an endless search", async ({ page }) => {
+  await page.evaluate(() => {
+    const none = { used: false };
+    localStorage.setItem("discflightmaster.numbers.v1", JSON.stringify({ backhand: none, forehand: none }));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Which shot should I throw?" }).click();
+  await page.getByRole("button", { name: /^Basket at 80/ }).click();
+  await expect(page.getByText("Nothing to try: tick backhand or forehand")).toBeVisible();
+  await expect(page.getByText(/Trying throws/)).toHaveCount(0);
 });
 
 test("a link keeps hill, basket and trees, and asks for the wind direction only with wind", async ({

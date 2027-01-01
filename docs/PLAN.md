@@ -257,7 +257,7 @@ Asked for by the owner (P):
 - **Five colours as far apart as possible**, checked for colour-blind eyes (difference of 10 or more on white, 8 or more on the field), each with a number and a dash pattern.
 - **The disc carries its own stamp, the flying disc golf master (P).** He sits cross-legged on his disc and makes one hover over each hand; basket chains close the ring between "DISC FLIGHT MASTER" and the flight numbers. Drawn for this app, not a maker's art. One drawing in `src/ui/emblem.ts` for the disc in flight, the disc card, the logo and the icons (`scripts/icon.ts`). Small sizes show only his head. It keeps to what disc makers ask of a hot stamp (UNV, several makers' guides): under half of the plate covered, no solid spot wider than 13 mm, no line under 0.7 mm. The first full drawing had 26 % and 7 mm (INF). Light foil on dark plastic, dark foil on light plastic.
 - **The drawn disc has the PDGA sizes of a Destroyer:** 21.1 cm wide, 1.4 cm high, rim 2.2 cm wide and 1.2 cm deep. At 175 g that shape needs plastic of 1.11 g/cm³, and it turns 5 % more easily than the value the flight uses, 7.06 against 7.47 × 10⁻³ m² (INF). `tests/unit/disc.test.ts` holds this.
-- **Auto mode.** On: a new throw, a chosen throw and every change fly at once. Off: they wait for the Throw button.
+- **Nothing flies by itself (P).** A change, another disc, another place or a new throw waits for the Throw button. Auto mode, off until somebody switches it on, throws at once. Two exceptions: the one throw a first visit begins with, and buttons that say "throw".
 - **Aim.** Left and right turn the throw against the target line, up and down change the launch. The wind stays with the field, so aiming to the side also changes the wind on the disc.
 
 ## Graphics (31 Dec 2026)
@@ -270,4 +270,4 @@ Asked for by the owner (P):
 - **Size:** 2.4 MB of pictures. The first throw waits for them, at most 4 s.
 - **Speed:** without a graphics card one desktop picture takes about 0.28 s, against 0.17 s before (VER here). On a real graphics chip it is not measured (UNV). The app lowers sharpness by itself when pictures come too slowly, and draws a still picture sharp again.
 - **Hill:** one hill or valley can lie across the whole field.
-- **Not in it:** round mounds, single branches, moving leaves, a person who throws, and a basket that catches the disc.
+- **Not in it:** round mounds, single branches, moving leaves, a person who throws (asked for by the owner, gets its own plan), and a basket that catches the disc.

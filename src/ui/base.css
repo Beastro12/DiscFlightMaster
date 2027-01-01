@@ -227,6 +227,28 @@ button.primary:hover {
   flex-wrap: wrap;
   gap: 8px;
 }
+.notices.theirs {
+  justify-content: flex-start;
+}
+.theirs .shut {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.theirs-choice {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--disc);
+}
+.theirs-choice p {
+  margin: 0 0 8px;
+}
 .notices ul {
   margin: 0;
   padding-left: 18px;
@@ -1310,8 +1332,10 @@ input[type="range"] {
 }
 /* one step: what to do and what it brings, from where to where below */
 .work .step {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 2px 12px;
   padding: 7px 12px;
   text-align: left;
@@ -1320,11 +1344,9 @@ input[type="range"] {
 .work .step b {
   font: 700 19px / 1.1 var(--display);
 }
-.work .step .gain {
-  text-align: right;
-}
+/* beside the title, or under it when both do not fit */
 .work .step small {
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
   color: var(--muted);
   font-size: 14px;
   font-weight: 400;

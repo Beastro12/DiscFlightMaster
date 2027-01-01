@@ -597,6 +597,24 @@ body:has(.sim.phone) {
   border-radius: 8px;
   box-shadow: 0 4px 18px rgb(13 49 41 / 0.4);
 }
+/* one line, as wide as its words */
+.messages:has(+ .sim.upright) .theirs,
+.phone .said .theirs {
+  flex-wrap: nowrap;
+  justify-self: center;
+  color: var(--ink);
+  gap: 10px;
+  padding: 2px 2px 2px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.phone .said .theirs {
+  justify-self: start;
+}
+.messages:has(+ .sim.upright) {
+  top: calc(64px + var(--cut-top));
+}
 
 /* the smaller phones, sideways */
 @media (max-width: 800px) {

@@ -21,7 +21,7 @@ import { type DiscGeometry, type DiscModel, discModel } from "./disc";
 import { ORDER } from "./environment";
 import { SUN } from "./light";
 import { shadowMatrix } from "./props";
-import { landingBadge, type ScreenSprite } from "./sprites";
+import { landingBadge, leadLine, type ScreenSprite } from "./sprites";
 import { Trail } from "./Trail";
 
 /** seconds between path points. The engine gives 250 a second, far more than a line needs. */
@@ -78,6 +78,7 @@ function ghostLine(flight: Flight, land: Terrain, color: string): LineSegments2 
 /** Everything that is drawn for one throw. `update` depends on its arguments only, so scrubbing back is exact. */
 export class RunVisual {
   readonly badge: ScreenSprite;
+  readonly lead: ScreenSprite;
   /** landing point, first ground contact */
   readonly landing = new Vector3();
   /** disc centre as drawn */
@@ -133,11 +134,12 @@ export class RunVisual {
     const plastic = `#${new Color(color).lerp(new Color(run.style.color), 0.55).getHexString()}`;
     this.disc = discModel(shape, plastic, ink, flightNumbers(discOf(run.entry.discId)));
     this.badge = landingBadge(number, color, ORDER.badges);
+    this.lead = leadLine(color, ORDER.badges - 1);
     // a flight over another slope would hang in the air here. The side view shows it over its own ground
     const { ground, start } = run.entry;
     this.ghost = run.start && sameLand(ground, start.ground) ? ghostLine(run.start, land, color) : null;
     if (this.ghost) root.add(this.ghost);
-    root.add(this.trail.mesh, this.blob, this.disc.group, this.badge.sprite);
+    root.add(this.trail.mesh, this.blob, this.disc.group, this.lead.sprite, this.badge.sprite);
   }
 
   /** `place` is the drawing position among the throws: later ones are drawn on top. */
@@ -226,6 +228,7 @@ export class RunVisual {
     this.blob.geometry.dispose();
     this.blob.material.dispose();
     this.badge.dispose();
+    this.lead.dispose();
     if (this.ghost) {
       this.ghost.geometry.dispose();
       this.ghost.material.dispose();

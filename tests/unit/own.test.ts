@@ -115,8 +115,8 @@ describe("how sure a distance is", () => {
       const t = { ...STARTER_THROW, launchDeg };
       const { carry } = rangeOf(destroyer, t, CALM, LEVEL);
       const shown = fly(destroyer, t).summary.carryM;
-      expect(shown).toBeGreaterThan(carry.low - 2);
-      expect(shown).toBeLessThan(carry.high + 2);
+      expect(shown).toBeGreaterThanOrEqual(carry.low);
+      expect(shown).toBeLessThanOrEqual(carry.high);
       return (carry.high - carry.low) / shown;
     };
     expect(at(2)).toBeGreaterThan(at(8));

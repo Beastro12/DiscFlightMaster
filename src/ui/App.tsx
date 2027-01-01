@@ -9,10 +9,8 @@ import { choosing } from "../state/options";
 import {
   adjusting,
   auto,
-  backToMine,
   endLineup,
   fieldReady,
-  keepShared,
   lineup,
   mine,
   notices,
@@ -35,18 +33,20 @@ import { Playback } from "./Playback";
 import { Results } from "./Results";
 import { Sheet } from "./Sheet";
 import { LinedUp, Shots } from "./Shots";
+import { TheirsLine } from "./Theirs";
 import { ThrowCard } from "./ThrowCard";
 import { ValidationPage } from "./ValidationPage";
-import { Welcome } from "./Welcome";
+import { firstVisit, Welcome } from "./Welcome";
 import { WorkOn } from "./WorkOn";
 
 const FIRST_THROW_MS = 4000;
 
 export function App() {
   useEffect(() => {
-    // Show the first throw once, unless the visitor asked for less motion. It waits for the photos of the field, but
-    // not for long, and not when the visitor has already done something.
-    if (view.value !== "simulator" || !auto.value || matchMedia("(prefers-reduced-motion: reduce)").matches)
+    // Somebody new sees one throw, unless they asked for less motion. After that nothing flies by itself, only in auto
+    // mode. It waits for the photos of the field, but not for long, and not when the visitor has already done something.
+    const shows = firstVisit || auto.value;
+    if (view.value !== "simulator" || !shows || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return;
     rewind();
     let waiting = true;
@@ -83,7 +83,7 @@ export function App() {
       {!held && <Header />}
       <div class="messages">
         <Notices />
-        <Shared />
+        <TheirsLine held="upright" />
       </div>
       <main class={held ? `sim phone ${held}${panel.value ? " open" : ""}` : "sim"}>
         {/* the same place in both layouts, so that turning the phone keeps the picture */}
@@ -158,23 +158,6 @@ function Folded({ open: signal, title, end, children }: FoldedProps) {
       </h2>
       {open && children}
     </section>
-  );
-}
-
-function Shared() {
-  if (!mine.value) return null;
-  return (
-    <div class="notices">
-      <p>These throws came from a link. Your own are kept.</p>
-      <div class="notice-actions">
-        <button type="button" onClick={backToMine}>
-          Back to my throws
-        </button>
-        <button type="button" onClick={keepShared}>
-          Keep these instead
-        </button>
-      </div>
-    </div>
   );
 }
 

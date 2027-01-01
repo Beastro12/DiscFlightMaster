@@ -54,3 +54,25 @@ The 2011 wind tunnel thesis was not in the reviewer's files. The quality of the 
 
 ## What would settle most of it
 About ten throws of one Destroyer in calm air, every throw written down and not only the good ones, with release values and the landing point by laser.
+
+# Third review: the whole project (1 Jan 2027)
+Three reviewers side by side (code, functions, simulator), then five people with different eyes who read the reports and voted. INF unless tagged.
+
+- **The engine is right.** A third engine, written from scratch, lands within 1 cm over 24 random throws.
+- **The code is sound.** 2,222 random flights without an error. Its weakest point was saved data: two open tabs wiped each other's throws.
+- **The disc numbers are the weak part,** mostly how much drivers turn and fade. They follow one source. Nobody has measured how close that source is to the field with hyzer and wind.
+- **Trust it for:** which hand, which kind of shot, which way wind, nose, hyzer and slope push the disc.
+- **Not yet for:** the exact release of a driver in wind, "9 of 10" as a real chance, choosing between two nearly equal discs.
+
+**Decided:** the disc numbers stay frozen until somebody has thrown and measured, or another measured source arrives. Until then: repair what people run into, one player and one wind for the whole field, and a list of shots that says how to throw, how sure it is and where it misses.
+
+**Repaired first**
+| Found | Now |
+|---|---|
+| A shared link covered the settings of a phone and could not be closed | One line in a free corner, closable. Own throws are never touched by a link |
+| Two tabs overwrote each other | Read again before every write, and a change shows in the other tab |
+| The number at a landing moved down when two landed close, which reads as shorter | Moves sideways, with a thin line to its landing |
+| "Trying throws" without end when neither hand was ticked | Says what to tick |
+| "Thrown for this place" although no line gets there | Says so, and by how much |
+| "With 2 to 3 m/s they would fit" about three measured throws | Wrong. They stay 9 to 16 % short |
+| Nothing tested wind along a slope, or leaves | `tests/unit/wind-on-ground.test.ts`. Against a known answer: on a side slope the same throw, turned with the ground, feels the same air |

@@ -156,6 +156,50 @@ test("a friend who opens a shared throw is shown where to start, and nothing els
   await expect(page.locator(".notices")).toHaveCount(0);
 });
 
+for (const [width, height] of [
+  [956, 369],
+  [440, 760],
+  [667, 331],
+] as const)
+  test(`a friend's throw at ${width} x ${height} leaves every setting free for who was here before`, async ({
+    page,
+  }) => {
+    await open(page, width, height, "./");
+    await page.goto("about:blank");
+    await open(page, width, height, START);
+    const line = page.locator(".theirs");
+    await expect(line).toBeVisible();
+    await button(page, "Settings").click();
+    const tabs = page.locator(".drawer nav button:not([aria-label])");
+    for (let i = 0; i < (await tabs.count()); i++) {
+      // a click fails when something lies over the button
+      await tabs.nth(i).click({ timeout: 3000 });
+      await expect(tabs.nth(i)).toHaveAttribute("aria-current", "true");
+    }
+    await button(page, "Close the settings").click();
+    const readable = await line
+      .locator("button")
+      .first()
+      .evaluate((b) => {
+        const { color, backgroundColor } = getComputedStyle(b);
+        return color !== backgroundColor;
+      });
+    expect(readable).toBe(true);
+    // it lies over no button either, and can be closed without deciding anything
+    const box = (await line.boundingBox())!;
+    for (const b of await page.locator("main button:visible").all()) {
+      const r = (await b.boundingBox())!;
+      const apart =
+        r.y >= box.y + box.height ||
+        r.y + r.height <= box.y ||
+        r.x >= box.x + box.width ||
+        r.x + r.width <= box.x;
+      expect(apart, `${await b.textContent()} ${JSON.stringify([box, r])}`).toBe(true);
+    }
+    await button(page, "Close this line").click();
+    await expect(line).toHaveCount(0);
+  });
+
 test("who sees a wrong flight can report it with the throws filled in", async ({ page }) => {
   await open(page, 956, 369);
   await button(page, "Settings").click();

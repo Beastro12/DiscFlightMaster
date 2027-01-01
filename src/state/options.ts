@@ -40,6 +40,8 @@ export const nameOf = ({ type, kind }: Pick<Option, "type" | "kind">): string =>
 export const idOf = ({ type, kind, discId }: Pick<Option, "type" | "kind" | "discId">): string =>
   `${type} ${kind} ${discId}`;
 
+/** Neither backhand nor forehand is ticked in "My numbers": then there is nothing to try. */
+export const throwsNothing = computed(() => !TYPES.some((type) => numbers.value[type].used));
 /** What is asked: the place, the hand, the own numbers and the discs. */
 const asked = computed(() => {
   const { air, ground, discId, throw: t } = ownRun.value.entry;
@@ -227,6 +229,10 @@ export function keepSearching(): () => void {
     const question = asked.value;
     const { key, pairs, ground } = question;
     if (adjusting.value || ground.basketM === 0 || answers.peek().has(key)) return;
+    if (!pairs.length) {
+      answers.value = keep(answers.peek(), key, []);
+      return;
+    }
     search.value = { key, done: 0, of: Math.max(1, pairs.length), found: [] };
     let stop = () => {};
     const wait = setTimeout(() => {

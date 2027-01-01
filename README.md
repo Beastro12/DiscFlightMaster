@@ -6,7 +6,7 @@ An open-source disc golf simulator for the browser. Choose a disc, a throw and a
 
 The flight comes from aerodynamics (lift, drag and pitching moment against angle of attack), stepped through time. No turn or fade is drawn from flight numbers.
 
-> **How accurate is it?** Each driver is set on flat flights of that same disc, calculated by [The Disc Lab](https://thedisclab.com) from throws they filmed. On flights it was not set on it is within 3 m up to 60 mph and within 5 m at 70 mph. Midranges and putters get lift and drag from wind tunnel measurements. Only discs that also agree with a second source are shown. Slopes come out as course designers count them. In a tail wind three measured throws went 15 to 20 % farther than the model says. How far a disc skips is an estimate. See the accuracy page in the app and [docs/DISCS.md](docs/DISCS.md).
+> **How accurate is it?** Each driver is set on flat flights of that same disc, calculated by [The Disc Lab](https://thedisclab.com) from throws they filmed. On flat throws it was not set on it follows that source within 3 m up to 60 mph and within 5 m at 70 mph. How close the source is to the field, with hyzer and wind, nobody has measured yet. Midranges and putters get lift and drag from wind tunnel measurements. Only discs that also agree with a second source are shown. Slopes come out as course designers count them. In a tail wind three measured throws went 15 to 20 % farther than the model says. How far a disc skips is an estimate. See the accuracy page in the app and [docs/DISCS.md](docs/DISCS.md).
 
 ## What it does
 - 28 discs, from putters to distance drivers, with search and your own bag on top. Set the weight and the wear of the one in your hand
@@ -25,7 +25,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then it can Stay, Look after the disc or Follow it
 - Every distance comes with a range: what the disc versions that fit the same filmed flights say about this throw
 - Hide the path and the result until the disc has landed, with the Path switch
-- Aim with a thumb pad on the picture: sideways turns the throw, up and down changes the launch, a double tap aims straight. Auto mode throws again after every change; switch it off to set up a throw first
+- Aim with a thumb pad on the picture: sideways turns the throw, up and down changes the launch, a double tap aims straight. Nothing flies until you press Throw. Switch Auto on and every change flies at once
 - Top view, side view, and speed, spin and height over time
 - Up to five throws side by side, saved in your browser, shared as a link
 - Metric or imperial

@@ -10,51 +10,41 @@ import {
   restore,
   toLaunch,
 } from "../../data/validation/fieldThrows";
+import { kept } from "../../state/saved";
 
 /** The user's own throws. Kept in this browser only. */
 const KEY = "discflightmaster.field.v1";
 
-function load(): FieldThrow[] {
-  try {
-    return restore(localStorage.getItem(KEY));
-  } catch {
-    return [];
-  }
-}
-
-const list = signal<FieldThrow[]>(load());
+const { value: list, change } = kept<FieldThrow[]>(KEY, restore, (all) =>
+  all.length ? JSON.stringify(all) : null,
+);
 export const fieldThrows = computed(() => list.value);
 /** true when the browser refused to save */
 export const saveFailed = signal(false);
 
-function set(next: FieldThrow[]): void {
-  list.value = next;
-  try {
-    if (next.length) localStorage.setItem(KEY, JSON.stringify(next));
-    else localStorage.removeItem(KEY);
-    saveFailed.value = false;
-  } catch {
-    saveFailed.value = true;
-  }
+function set(next: (now: FieldThrow[]) => FieldThrow[]): void {
+  saveFailed.value = !change(next);
 }
-
-export const nextId = (): number => Math.max(0, ...list.value.map((t) => t.id)) + 1;
 
 /** Adds as many as fit and returns that number. */
 export function addThrows(more: FieldThrow[]): number {
-  const room = Math.max(0, MAX_THROWS - list.value.length);
-  const first = nextId();
-  set([...list.value, ...more.slice(0, room).map((t, i) => ({ ...t, id: first + i }))]);
-  return Math.min(room, more.length);
+  let added = 0;
+  set((now) => {
+    const first = Math.max(0, ...now.map((t) => t.id)) + 1;
+    const fit = more.slice(0, Math.max(0, MAX_THROWS - now.length));
+    added = fit.length;
+    return [...now, ...fit.map((t, i) => ({ ...t, id: first + i }))];
+  });
+  return added;
 }
 export function changeThrow(id: number, patch: Partial<FieldThrow>): void {
-  set(list.value.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  set((now) => now.map((t) => (t.id === id ? { ...t, ...patch } : t)));
 }
 export function removeThrow(id: number): void {
-  set(list.value.filter((t) => t.id !== id));
+  set((now) => now.filter((t) => t.id !== id));
 }
 export function removeAll(): void {
-  set([]);
+  set(() => []);
 }
 
 export interface Checked {

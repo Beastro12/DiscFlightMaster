@@ -31,6 +31,7 @@ import {
   search,
   shown,
   TYPES,
+  throwsNothing,
   unchangedNow,
   wantKind,
   wantType,
@@ -205,11 +206,13 @@ function List() {
     <section aria-label="Shots" aria-busy={!sure}>
       {sure ? (
         <p class="hint" role="status">
-          {list.length === 0
-            ? `No shot like that gets ${mandoCounts(ownRun.value.entry.ground) ? "round the mando" : "there"}. Try another line, or put more discs in your bag.`
-            : nobody
-              ? `Out of reach. The nearest shot stops ${show("distance", u, list[0]!.away)} from the basket.`
-              : `How often a throw like yours stops within ${near} of the basket. Estimated: compare the shots`}
+          {throwsNothing.value
+            ? "Nothing to try: tick backhand or forehand in My numbers below."
+            : list.length === 0
+              ? `No shot like that gets ${mandoCounts(ownRun.value.entry.ground) ? "round the mando" : "there"}. Try another line, or put more discs in your bag.`
+              : nobody
+                ? `Out of reach. The nearest shot stops ${show("distance", u, list[0]!.away)} from the basket.`
+                : `How often a throw like yours stops within ${near} of the basket. Estimated: compare the shots`}
         </p>
       ) : (
         <div class="busy">

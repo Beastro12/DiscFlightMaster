@@ -32,6 +32,7 @@ import { isMine } from "../state/numbers";
 import {
   isOpen,
   isThrownForIt,
+  missed,
   ownRun,
   rangeOfRun,
   replay,
@@ -47,10 +48,11 @@ import {
   setWobble,
   throwForIt,
   throwMine,
+  throwNow,
   units,
   wholeRelease,
 } from "../state/store";
-import { spanInWords } from "../state/units";
+import { show, spanInWords } from "../state/units";
 import { DiscFace } from "./DiscFace";
 import { DiscPick } from "./DiscPick";
 import { shortcuts } from "./keys";
@@ -168,6 +170,7 @@ export function PlacePick() {
 
 export function ForIt() {
   const aimed = ownRun.value.entry.ground.basketM > 0;
+  const miss = missed.value;
   // through trees it tries a few hundred throws: a second or two on an older phone
   const [busy, setBusy] = useState(false);
   return (
@@ -182,7 +185,7 @@ export function ForIt() {
             setTimeout(() => {
               throwForIt();
               setBusy(false);
-              replay();
+              throwNow();
             }),
           );
         }}
@@ -190,13 +193,17 @@ export function ForIt() {
         {busy
           ? "Trying throws\u2026"
           : isThrownForIt.value
-            ? "Thrown for this place"
+            ? miss === null
+              ? "Thrown for this place"
+              : "No line gets there"
             : "Throw it for this place"}
       </button>
       <p class="hint">
-        {aimed
-          ? "Sets aim, launch, hyzer and power so the disc comes to rest at the basket"
-          : "Sets launch and hyzer to fly farthest with this slope and wind"}
+        {miss
+          ? `With your speed this disc ${miss.mando ? "has no line round the mando" : `gets no nearer than ${show("distance", units.value, miss.away)} from the basket`}. Try another disc, or look in Shots`
+          : aimed
+            ? "Sets aim, launch, hyzer and power so the disc comes to rest at the basket"
+            : "Sets launch and hyzer to fly farthest with this slope and wind"}
       </p>
     </div>
   );
@@ -246,7 +253,7 @@ function MyNumbers() {
         disabled={mine}
         onClick={() => {
           throwMine(t.throwType);
-          replay();
+          throwNow();
         }}
       >
         Throw my {t.throwType}

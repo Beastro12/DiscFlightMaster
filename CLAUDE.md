@@ -98,3 +98,7 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | Wear built in with the wrong sign, seen only because the expectation was written down first | Every new input gets its line in `scripts/variables.ts` before it gets a slider |
 | The list of shots said 90 of 100, and 96 with an obstacle in the way. The quick search had missed the better line, and every check had passed | Ask what cannot be: an extra limit never makes the best answer better. Measure a shortcut against the slow, complete way |
 | The mando made every link unreadable that had been shared before it. The unit tests read only links of older kinds and of today | Keep one real link of each kind in the tests, and add the newest before a new input goes in |
+| Every change threw the disc at once, and that was written down as the setting of everybody. The owner wants to set things up first | What starts by itself is off until somebody asks for it. A default is never saved as a choice |
+| The accuracy page said three measured throws fit a weaker wind. Checked with a wind that the code never used | Before a check counts, see that the thing varied really changes the result |
+| Two tabs wiped each other's throws, found by a reviewer, not by a test | Ask of everything that is saved: what if it is open twice? |
+| A line of words moved to another corner and became white on white. Every browser test passed | After moving something, look at a picture of it |

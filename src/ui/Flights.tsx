@@ -12,6 +12,7 @@ import {
   units,
 } from "../state/store";
 import { show } from "../state/units";
+import { TheirsChoice } from "./Theirs";
 
 /** Keeps the keyboard in the list: without this the focus would fall back to the page. */
 const focusName = () =>
@@ -22,6 +23,7 @@ export function Flights() {
   const full = entries.value.length >= MAX_FLIGHTS;
   return (
     <section class="flights" aria-label="Throws">
+      <TheirsChoice />
       <ul>
         {ownRuns.value.map((run) => {
           const { entry, flight, style } = run;

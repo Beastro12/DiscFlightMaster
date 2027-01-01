@@ -37,8 +37,9 @@ export function Verdict() {
           <dt>Drivers, flat throws up to {show("speed", u, SPEEDS[2]!)}</dt>
           <dd>
             <strong>Within {show("distance", u, Math.ceil(worst([0, 1, 2])))}</strong>
-            of a flight the disc was not set on, along the whole path. At {show("speed", u, SPEEDS[3]!)} it is
-            within {show("distance", u, Math.ceil(worst([3])))}.
+            of The Disc Lab, on a flight the disc was not set on. At {show("speed", u, SPEEDS[3]!)} within{" "}
+            {show("distance", u, Math.ceil(worst([3])))}. That says how well we follow this one source on a
+            throw without hyzer, not how close it is to the field. With hyzer or wind it can be more.
           </dd>
         </div>
         <div>
@@ -64,8 +65,9 @@ export function Verdict() {
             <strong>
               {short[0]} to {short[1]} % too short
             </strong>
-            These are throws of a Wraith, filmed by a drone, with 4.8 m/s of wind reported. With 2 to 3 m/s
-            they would fit. We do not know which of the two is wrong.
+            These are throws of a Wraith, filmed by a drone, with 4.8 m/s of wind reported. A weaker wind
+            alone does not explain it: with 2 to 3 m/s they are still 9 to 16 % short. We do not know the
+            cause.
           </dd>
         </div>
         <div>

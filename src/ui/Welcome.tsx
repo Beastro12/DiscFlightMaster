@@ -2,27 +2,19 @@ import { effect, signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { DISCS, shortName } from "../data/discs";
 import { discOf } from "../data/discs/own";
+import { readText, writeText } from "../state/saved";
 import { activeRun, duration, openTab, panel, playing, type Tab, time, units } from "../state/store";
 import { show } from "../state/units";
 
 const KEY = "discflightmaster.met";
-function met(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== null;
-  } catch {
-    // without a memory it would come back at every visit
-    return true;
-  }
-}
+/** Somebody new. Without a memory nobody is, or the card would come back at every visit. */
+export const firstVisit = readText(KEY) === null && writeText(KEY, "0");
 type Step = "waiting" | "open" | "gone";
-const step = signal<Step>(met() ? "gone" : "waiting");
+// "0": was here, but never saw the card. Then it still comes, after a throw of their own
+const step = signal<Step>((readText(KEY) ?? "1") === "0" ? "waiting" : "gone");
 const leave = () => {
   step.value = "gone";
-  try {
-    localStorage.setItem(KEY, "1");
-  } catch {
-    // blocked storage: see above
-  }
+  writeText(KEY, "1");
 };
 
 const WAYS: readonly (readonly [Tab, string])[] = [

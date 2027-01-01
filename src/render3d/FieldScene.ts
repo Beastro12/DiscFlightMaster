@@ -20,6 +20,7 @@ import { basketSpot, type Flight, type GroundInput, isWinter } from "../physics"
 import { mandoLeft, sameLand } from "../state/fields";
 import type { CameraMode, Run } from "../state/store";
 import { show, type Units } from "../state/units";
+import { overlap, stepAside } from "./aside";
 import { type Box, CameraRig, type Covered, type Place } from "./CameraRig";
 import { type DiscGeometry, discGeometry, forgetStamps } from "./disc";
 import { addEnvironment, HAZE, Land, ORDER, reflections, skyTexture } from "./environment";
@@ -412,22 +413,25 @@ export class FieldScene {
     const badges = [...this.visuals.values()].sort(
       (a, b) => b.badge.sprite.renderOrder - a.badge.sprite.renderOrder,
     );
-    for (const { badge, landing, landed } of badges) {
+    for (const { badge, lead, landing, landed } of badges) {
       badge.sprite.visible = false;
+      lead.sprite.visible = false;
       if (!landed) continue;
       badge.sprite.position.copy(landing);
-      badge.sprite.center.y = 1;
+      badge.sprite.center.set(0.5, 1);
       const box = place(badge, landing);
       badge.sprite.visible = box !== null;
       if (!box) continue;
-      for (let tries = 0; tries < 5; tries++) {
-        const hit = taken.find((t) => overlap(t, box, -4));
-        if (!hit) break;
-        const down = hit.y + hit.h - 6 - box.y;
-        box.y += down;
-        badge.sprite.center.y += down / badge.height;
-      }
+      // Aside, never up or down: the height in the picture says how far it went
+      const aside = stepAside(box, taken, this.width);
+      box.x += aside;
+      badge.sprite.center.x = 0.5 - aside / badge.width;
       taken.push(box);
+      if (Math.abs(aside) < badge.width / 2) continue;
+      lead.sprite.position.copy(landing);
+      lead.sprite.center.set(aside > 0 ? 0 : 1, 0.5);
+      lead.sprite.scale.set(Math.abs(aside) * perPixel, lead.height * perPixel, 1);
+      lead.sprite.visible = true;
     }
     for (const [flag, { x, y, z }, high] of [
       [this.flag, this.target.position, FLAG_M],
@@ -529,9 +533,6 @@ function bakeReflections(renderer: WebGLRenderer, sky?: HTMLImageElement): Textu
   source.dispose();
   return texture;
 }
-
-const overlap = (a: Box, b: Box, gap: number) =>
-  a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 
 function blobTexture(): CanvasTexture {
   const [canvas, ctx] = makeCanvas(64, 64);

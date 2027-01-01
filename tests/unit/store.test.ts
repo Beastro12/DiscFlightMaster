@@ -88,7 +88,8 @@ describe("starting values", () => {
 });
 
 describe("replay", () => {
-  it("throws again from the tee, but not for people who asked for less motion", () => {
+  it("throws again from the tee in auto mode, but not for people who asked for less motion", () => {
+    store.auto.value = true;
     store.seek(2);
     store.holdForChange();
     expect(store.playing.value).toBe(false);
@@ -99,6 +100,7 @@ describe("replay", () => {
     calm.matches = true;
     store.replay();
     expect([store.playing.value, store.time.value]).toEqual([false, 2]);
+    store.auto.value = false;
   });
 });
 

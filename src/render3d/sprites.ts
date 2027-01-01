@@ -100,6 +100,16 @@ function flag(text: string, picture: string, stroke: number, order: number): Scr
   return s;
 }
 
+/** From a landing to its badge, when the badge had to step aside: a thin line in the colour of the throw. */
+export const leadLine = (color: string, order: number): ScreenSprite => {
+  const [canvas, ctx] = makeCanvas(4, 8);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, 4, 8);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 2, 4, 4);
+  return screenSprite(canvas, 1, 4, order);
+};
+
 /** Landing marker: the throw's number in its colour, pointing up at the spot from below so it never hides the disc. */
 export function landingBadge(text: string, color: string, order: number): ScreenSprite {
   const k = 4;

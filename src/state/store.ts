@@ -16,16 +16,21 @@ import {
   WITH_WOBBLE,
 } from "./fields";
 import { isMine, numbers, ownPart, setNumbers } from "./numbers";
+import { fromBasket, mandoBy } from "./place";
 import { flyVersions, type Range } from "./range";
-import { shotsAt, steady } from "./shots";
+import { readText, thisTab, whenOthersWrite, writeText } from "./saved";
+import { CIRCLE, shotsAt, steady } from "./shots";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
-const AUTO_KEY = "discflightmaster.auto";
+/** a new name in January 2027: until then "on" was written down for everybody, also who never chose it */
+const AUTO_KEY = "discflightmaster.auto.v2";
 const WOBBLE_KEY = "discflightmaster.wobble";
 const PATH_KEY = "discflightmaster.path";
-/** the visitor's own throws while a shared link is open */
-const BACKUP_KEY = "discflightmaster.v1.mine";
+/** the throws of a link, in the tab that opened it */
+const SHARED_KEY = "discflightmaster.shared";
+/** where the own throws waited before January 2027 */
+const WAITING_KEY = "discflightmaster.v1.mine";
 
 export interface Entry extends SharedFlight {
   id: number;
@@ -84,7 +89,7 @@ export const view = signal<View>("simulator");
 /** The visitor's own throws while a shared link is open, so they can be brought back. */
 export const mine = signal<Decoded | null>(null);
 /** Auto mode: a new throw, a chosen throw and every changed value fly at once. Off: they wait for the Throw button. */
-export const auto = signal(true);
+export const auto = signal(false);
 /** On a phone: true while the settings lie over the picture. */
 export const panel = signal(false);
 export const TABS = ["throw", "disc", "place", "shots", "result", "work", "more"] as const;
@@ -366,6 +371,15 @@ export function setWobble(wobbleDeg: number): void {
 const thrown = signal("");
 const situation = ({ throw: t, air, ground, discId }: Entry) => JSON.stringify([t, air, ground, discId]);
 export const isThrownForIt = computed(() => thrown.value === situation(ownRun.value.entry));
+/** When no line of this disc gets there: what the throw made for this place still misses. */
+export const missed = computed<{ away: number; mando: boolean } | null>(() => {
+  if (!isThrownForIt.value) return null;
+  const { entry, flight } = ownRun.value;
+  const to = fromBasket(entry.ground, flight.samples[flight.samples.length - 1]!);
+  if (!to) return null;
+  const mando = (mandoBy(entry.ground, flight) ?? 0) < 0;
+  return to.away > CIRCLE || mando ? { away: to.away, mando } : null;
+});
 /** Throws that were made softer for a basket, with what they had before: the next search may use that again. */
 const eased = new Map<number, { now: number; full: Pick<ThrowInput, "speedMs" | "spinRpm"> }>();
 /**
@@ -563,6 +577,14 @@ export function replay(): void {
 export function seek(t: number): void {
   time.value = Math.min(duration.value, Math.max(0, t));
 }
+/** A button that says "throw" throws, also when nothing flies by itself. */
+export function throwNow(): void {
+  batch(() => {
+    adjusting.value = false;
+    time.value = 0;
+    playing.value = true;
+  });
+}
 export function rewind(): void {
   playing.value = false;
   time.value = 0;
@@ -608,47 +630,41 @@ export function openHash(hash: string): boolean {
   }
   if (d.flights.length === 0) {
     // nothing readable: keep what is there and only explain
-    if (entries.value.length === 0)
-      load(readStorage(BACKUP_KEY) ?? readStorage() ?? { flights: [], units: d.units, problems: [] });
+    if (entries.value.length === 0) load(ownStored() ?? { flights: [], units: d.units, problems: [] });
     notices.value = [...new Set(d.problems)];
     return true;
   }
-  const own = readStorage(BACKUP_KEY) ?? readStorage();
-  if (own) {
-    mine.value = own;
-    write(BACKUP_KEY, JSON.stringify({ units: own.units, flights: own.flights }));
-  }
-  load(d);
+  batch(() => {
+    mine.value = ownStored();
+    told.value = false;
+    load(d);
+  });
   return true;
 }
 
-function write(key: string, text: string | null): void {
-  try {
-    if (text === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, text);
-  } catch {
-    // private mode or blocked storage: the app works, it just does not remember
-  }
-}
+/** The line that says whose throws these are has been closed. */
+export const told = signal(false);
 
 /** Leaves the shared throws and brings the visitor's own back. */
 export function backToMine(): void {
-  const own = mine.value;
+  const own = ownStored() ?? mine.value;
   if (!own) return;
-  mine.value = null;
-  load({ ...own, problems: [] });
-  write(BACKUP_KEY, null);
+  batch(() => {
+    mine.value = null;
+    load({ ...own, problems: [] });
+  });
+  writeText(SHARED_KEY, null, thisTab);
 }
 /** Keeps the shared throws in place of the visitor's own. */
 export function keepShared(): void {
   mine.value = null;
-  write(BACKUP_KEY, null);
+  writeText(SHARED_KEY, null, thisTab);
 }
 
-function readStorage(key = STORAGE_KEY): Decoded | null {
+const ownStored = (): Decoded | null => readFlights(readText(STORAGE_KEY));
+function readFlights(text: string | null): Decoded | null {
+  if (!text) return null;
   try {
-    const text = localStorage.getItem(key);
-    if (!text) return null;
     const raw = JSON.parse(text) as { units?: unknown; flights?: unknown };
     if (!Array.isArray(raw.flights) || raw.flights.length === 0) return null;
     const problems: string[] = [];
@@ -667,31 +683,52 @@ function readStorage(key = STORAGE_KEY): Decoded | null {
 
 /** Link first, then what this browser saved, then the starter throw. Afterwards every change is saved. */
 export function start(): void {
+  putBack();
   if (!openHash(location.hash)) {
-    const saved = readStorage();
-    if (saved) load(saved);
+    const [own, shared] = [ownStored(), readFlights(readText(SHARED_KEY, thisTab))];
+    if (shared) mine.value = own;
+    const first = shared ?? own;
+    if (first) load(first);
     else replaceAll([]);
-    mine.value = readStorage(BACKUP_KEY);
   }
-  try {
-    auto.value = localStorage.getItem(AUTO_KEY) !== "off";
-    wholeRelease.value = localStorage.getItem(WOBBLE_KEY) !== "alone";
-    preview.value = localStorage.getItem(PATH_KEY) !== "off";
-  } catch {
-    // blocked storage: all stay on
-  }
-  effect(() => write(AUTO_KEY, auto.value ? "on" : "off"));
-  effect(() => write(WOBBLE_KEY, wholeRelease.value ? "whole" : "alone"));
-  effect(() => write(PATH_KEY, preview.value ? "on" : "off"));
+  auto.value = readText(AUTO_KEY) === "on";
+  wholeRelease.value = readText(WOBBLE_KEY) !== "alone";
+  preview.value = readText(PATH_KEY) !== "off";
+  effect(() => void writeText(AUTO_KEY, auto.value ? "on" : "off"));
+  effect(() => void writeText(WOBBLE_KEY, wholeRelease.value ? "whole" : "alone"));
+  effect(() => void writeText(PATH_KEY, preview.value ? "on" : "off"));
   measureRanges();
   addEventListener("hashchange", () => {
     if (location.hash === "" || location.hash === "#") view.value = "simulator";
     else openHash(location.hash);
   });
+  // a friend's throws stay in this tab and never take the place of the own ones
+  let known = readText(STORAGE_KEY);
   effect(() => {
     const text = JSON.stringify(snapshot());
-    write(STORAGE_KEY, text);
+    if (mine.value) writeText(SHARED_KEY, text, thisTab);
+    else if (text !== known && writeText(STORAGE_KEY, text)) known = text;
   });
+  whenOthersWrite(() => {
+    const text = readText(STORAGE_KEY);
+    const now = text === known ? null : readFlights(text);
+    if (!now) return;
+    known = text;
+    if (mine.peek()) mine.value = now;
+    else load(now);
+  });
+}
+
+/** Until January 2027 a friend's throws took the place of the own ones, which waited under another name. */
+function putBack(): void {
+  const own = readText(WAITING_KEY);
+  if (own === null) return;
+  const shared = readText(STORAGE_KEY);
+  if (readFlights(own)) {
+    if (!writeText(STORAGE_KEY, own)) return;
+    writeText(SHARED_KEY, shared, thisTab);
+  }
+  writeText(WAITING_KEY, null);
 }
 
 // --- the clock ---

@@ -1,7 +1,7 @@
-import { signal } from "@preact/signals";
 import type { ThrowInput, ThrowType } from "../physics";
 import { WORK_KEYS } from "./advice";
 import { clampTo, type Field, fieldOf, STARTER_THROW, TYPICAL_SPIN } from "./fields";
+import { kept } from "./saved";
 import { type Spread, TYPICAL_SPREAD } from "./shots";
 
 /**
@@ -71,25 +71,15 @@ export function readNumbers(text: string | null): Numbers {
   }
   return { backhand: readMine(raw.backhand, "backhand"), forehand: readMine(raw.forehand, "forehand") };
 }
-function load(): Numbers {
-  try {
-    return readNumbers(localStorage.getItem(KEY));
-  } catch {
-    return readNumbers(null);
-  }
-}
 
-export const numbers = signal<Numbers>(load());
+const { value, change } = kept(KEY, readNumbers, (all) => JSON.stringify(all));
+export const numbers = value;
 export function setNumbers(type: ThrowType, patch: Partial<Mine>): void {
-  numbers.value = { ...numbers.value, [type]: { ...numbers.value[type], ...patch } };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(numbers.value));
-  } catch {
-    // private mode: they last until the page closes
-  }
+  change((now) => ({ ...now, [type]: { ...now[type], ...patch } }));
 }
-export const setSpread = (type: ThrowType, patch: Partial<Spread>): void =>
-  setNumbers(type, { spread: { ...numbers.value[type].spread, ...patch } });
+export function setSpread(type: ThrowType, patch: Partial<Spread>): void {
+  change((now) => ({ ...now, [type]: { ...now[type], spread: { ...now[type].spread, ...patch } } }));
+}
 
 /** the part of a throw that is the player's */
 export const ownPart = (from: Pick<ThrowInput, OwnKey>): Pick<ThrowInput, OwnKey> =>

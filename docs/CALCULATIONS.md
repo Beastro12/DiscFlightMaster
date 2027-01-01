@@ -324,7 +324,8 @@ Code: `src/state/shots.ts` (one disc), `src/state/options.ts` (the whole bag), `
 At launch 10° every version of the disc gains, 2 to 13 m. So the owner's "farther and more stable" is what the model does for a drive of normal height. My first check looked only at the longest throw, which stays low, and that one gains nothing. Hence the button "Throw it for this place".
 
 **Three measured Wraith throws** (24 m/s, 4.8 m/s behind) still went 15 to 20 % farther than the model. One round was spent on them:
-- With the disc as set, they fit with 1.5 to 3 m/s of wind and releases within about two standard errors of those published. With 4.8 m/s they do not.
+- With the disc as set and the releases as published, a weaker wind is not enough: 2 m/s leaves −14, −14 and −9 %, 3 m/s −14, −16 and −12 %.
+- They fit with 1.5 to 3 m/s of wind **and** releases within about two standard errors of those published. With 4.8 m/s they do not.
 - Set on both sources at once (lift 1.29, drag 1.00, level 0.0174), they still ask for 2.6 m/s, and the plain comparison is −11, −15 and −9 %.
 - Kept out one at a time, that combined disc is closer on the three throws (−12, −16, −5 %) and worse on the calm flights (1.1, 1.6, 2.1 and 4.7 m instead of 0.3, 0.7, 0.9 and 1.7).
 - **Not adopted.** It is within the limits, but it would lift only the Wraith. No other disc has such throws, so the gap to the Destroyer would come from the source and not from the disc. The likeliest cause is a wind weaker than reported (INF). Settled only by new throws in a measured tail wind.

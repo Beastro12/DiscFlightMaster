@@ -124,7 +124,7 @@ A disc that fails one of them is **held back**, not bent until it fits. The make
 **Against the owner's throws (P).** An own Destroyer, flat at full power, ends near the line. The model: 131 m, 10 m right, at 97 km/h.
 
 ## Open
-- **Tail wind.** The Wraith set on its own flights lands 15 to 20 % short of the three throws a drone filmed in a tail wind of 4.8 m/s. With 2 to 3 m/s it would fit. Setting the disc on both sources was tried and not adopted, see "Tail wind" in [CALCULATIONS.md](CALCULATIONS.md).
+- **Tail wind.** The Wraith set on its own flights lands 15 to 20 % short of the three throws a drone filmed in a tail wind of 4.8 m/s. With 2 to 3 m/s it is still 9 to 16 % short; only a weaker wind and other releases together would fit. Setting the disc on both sources was tried and not adopted, see "Tail wind" in [CALCULATIONS.md](CALCULATIONS.md).
 - **Your own disc.** Plastic, weight, wear and run change a disc. The filmed discs are a few of each mold.
 - **Above 70 mph** there is no flight to compare with, except a distance record, see [CALCULATIONS.md](CALCULATIONS.md).
 
