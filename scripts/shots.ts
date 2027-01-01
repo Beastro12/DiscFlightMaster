@@ -1,7 +1,7 @@
 /**
  * "Same spot, other shot": situations on a course, and what an experienced player would expect there. Written down
  * before the first run:
- *  1 close and calm (60 m): a slow disc does it. A midrange or putter is among the best, with less than full power
+ *  1 close and calm (60 m): a slow disc does it. A midrange or putter is named first, with less than full power
  *  2 far and calm (105 m): a driver, the putter is out of it
  *  3 too far (170 m): nothing gets there
  *  4 the farther the basket, the less often a throw ends near it
@@ -12,7 +12,7 @@
  *  9 a lane with the basket round the corner to the left: a shot that ends to the left, so a backhand hyzer or a
  *    forehand turnover. To the right the other way round. This is the textbook use of both (Innova, UDisc, see docs)
  * 10 uphill needs more power or another disc, downhill less
- * 11 a left-hander sees the same place in the mirror: the same shots, as often (within 15 of 100 throws, luck differs)
+ * 11 a left-hander sees the same place in the mirror: the same shots in the same words
  * 12 a player who varies half as much ends near it more often, everywhere
  * 13 the wind turns from head to tail: the shot of before, thrown unchanged, is worse than the new answer
  * 14 round a post that stands 12 m left of the line, and back to the basket: the line bends to the right. So a backhand
@@ -23,8 +23,10 @@ import { spawn } from "node:child_process";
 import { DISCS, flightNumbers } from "../src/data/discs";
 import type { AirInput, GroundInput, ThrowType } from "../src/physics";
 import { DEFAULT_AIR, DEFAULT_GROUND, STARTER_THROW } from "../src/state/fields";
+import { lineWords, missWords } from "../src/state/lines";
 import { ownPart, typical } from "../src/state/numbers";
-import { better, finished, KINDS, lookAgain, type Shot, shotsAt, type Situation } from "../src/state/shots";
+import { gradesOf, inOrder, speedOf } from "../src/state/order";
+import { better, finished, lookAgain, type Shot, shotsAt, type Situation } from "../src/state/shots";
 
 const BAG = ["destroyer", "firebird", "teebird", "roadrunner", "buzzz", "aviar"];
 interface Case { ground?: Partial<GroundInput>; air?: Partial<AirInput>; left?: boolean; calm?: number }
@@ -105,11 +107,16 @@ function judge(found: Map<string, Option[]>): void {
   const at = (name: string) => found.get(name)!;
   const best = (name: string) => at(name)[0]!;
   const pct = (v: number) => `${Math.round(100 * v)}`.padStart(3);
-  for (const [name, list] of found) {
+  /** the order of the app */
+  const named = (name: string) =>
+    inOrder(at(name).filter((o) => o.away <= 10).map((o) => ({ ...o, speed: speedOf(DISCS[o.id]!) })));
+  for (const [name] of found) {
     console.log(`\n${name}`);
-    for (const o of list.slice(0, 6))
+    const list = named(name).slice(0, 6);
+    const grades = gradesOf(list);
+    for (const [i, o] of list.entries())
       console.log(
-        `  ${pct(o.chance)} of 100  ${`${o.type} ${o.kind}`.padEnd(19)} ${o.id.padEnd(11)}${pct(o.power)} % power, launch ${o.throw.launchDeg.toFixed(0).padStart(2)}, hyzer ${o.throw.hyzerDeg.toFixed(0).padStart(3)}, as planned ${o.away.toFixed(0)} m away${o.trees > 0 ? `, ${pct(o.trees)} hit a trunk` : ""}`,
+        `  ${pct(o.chance)} of 100  ${`${o.type} ${o.kind}`.padEnd(19)} ${o.id.padEnd(11)}${pct(o.power)} % power, launch ${o.throw.launchDeg.toFixed(0).padStart(2)}, hyzer ${o.throw.hyzerDeg.toFixed(0).padStart(3)}, as planned ${o.away.toFixed(0)} m away${o.trees > 0 ? `, ${pct(o.trees)} hit a trunk` : ""}\n      ${grades[i]}: ${lineWords(o.path, o.throw.hyzerDeg, "metric")}. ${missWords(o.misses)}. Holds over ${pct(o.holds)} % of the disc versions`,
       );
   }
   const numbers = (id: string) => flightNumbers(DISCS[id]!).replaceAll("\u2212", "-").split(" \u00b7 ").map(Number);
@@ -121,7 +128,10 @@ function judge(found: Map<string, Option[]>): void {
   const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 
   must(best("60 m").chance >= 0.7, "1: 60 m in calm air should be easy");
-  must(top("60 m", 0.15).some((o) => speed(o) <= 5 && o.power < 0.95), "1: no slow disc among the best at 60 m");
+for (const n of ["40 m", "60 m"]) {
+    const [o] = named(n);
+    must(speed(o!) <= 5 && o!.power < 0.95, `1: ${n} in calm air names the ${o!.id} first, ${pct(o!.power)} % power`);
+  }
   must(speed(best("105 m")) >= 7, "2: 105 m is no driver shot");
   must(at("105 m").filter((o) => o.id === "aviar").every((o) => o.chance < best("105 m").chance / 2), "2: a putter at 105 m");
   must(at("170 m").every((o) => o.away > 10), "3: 170 m is in reach");
@@ -152,12 +162,11 @@ function judge(found: Map<string, Option[]>): void {
     console.log(`${name}: ${pct(mean(changes))} % more power than on the level, over ${changes.length} shots that are in both lists`);
     must(changes.length > 2 && more * mean(changes) > 0.03, `10: power ${name}`);
   }
-  for (const type of ["backhand", "forehand"] as const)
-    for (const kind of KINDS) {
-      const same = (n: string) => at(n).find((o) => o.type === type && o.kind === kind);
-      const [a, b] = [same("80 m, from the right"), same("left-hander, from the left")];
-      if (a && b) must(Math.abs(a.chance - b.chance) <= 0.15, `11: ${type} ${kind}: ${pct(a.chance)} and ${pct(b.chance)}`);
-    }
+  const mirrored = (text: string) => text.replace(/left|right/g, (w) => (w === "left" ? "right" : "left"));
+  const told = (n: string) =>
+    named(n).map((o) => `${o.type} ${o.kind} ${o.id} ${o.chance}: ${lineWords(o.path, o.throw.hyzerDeg, "metric")}. ${missWords(o.misses)}`);
+  const [right, lefty] = [told("80 m, from the right"), told("left-hander, from the left")];
+  for (const [k, text] of right.entries()) must(mirrored(text) === lefty[k], `11: ${text} | ${lefty[k]}`);
   for (const n of ["80 m", "105 m"])
     must(best(`${n}, steadier`).chance > best(n).chance, `12: steadier does not help at ${n}`);
   const was = best("80 m, head wind");

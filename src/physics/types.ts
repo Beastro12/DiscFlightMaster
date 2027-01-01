@@ -200,6 +200,8 @@ export interface Flight {
   landIndex: number;
   /** false when the disc was still in the air at maxTimeS */
   landed: boolean;
+  /** false when it was still moving at maxTimeS */
+  ended: boolean;
   contacts: number;
   /** trees it met, in order */
   trees: TreeHit[];

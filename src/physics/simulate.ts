@@ -283,6 +283,7 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
   let state = release(input, side, Iz / It, (options.wobbleStartDeg ?? 0) * DEG);
   let t = 0;
   const samples: Sample[] = [sampleOf(state, 0)];
+  let ended = false;
   let landIndex = -1;
   let contacts = 0;
   let lastTouch = Number.NEGATIVE_INFINITY;
@@ -298,7 +299,10 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
       samples.push(sampleOf(hit, t + part * dt));
       landIndex = samples.length - 1;
       contacts = 1;
-      if (!skip) break;
+      if (!skip) {
+        ended = true;
+        break;
+      }
       lastTouch = t;
       next = hit;
       touch(next);
@@ -322,13 +326,14 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     if (i % every === 0) samples.push(sampleOf(state, t));
     if (landIndex >= 0 && settled(state, land)) {
       rest(state, t, body, dt * every, samples, land);
+      ended = true;
       break;
     }
   }
 
   const landed = landIndex >= 0;
   if (!landed) landIndex = samples.length - 1;
-  return { samples, landIndex, landed, contacts, trees, summary: summarise(samples, landIndex, land) };
+  return { samples, landIndex, landed, ended, contacts, trees, summary: summarise(samples, landIndex, land) };
 }
 
 /** Release state. The entered angles describe the mean disc axis; wobble is a cone around it. */

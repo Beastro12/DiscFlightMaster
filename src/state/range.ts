@@ -27,6 +27,9 @@ export interface Range {
   side: Between;
   /** metres on the ground, from the first touch to the end */
   ground: Between;
+  /** where it lies in the end: metres from the tee, and to the side, left positive */
+  lies: Between;
+  liesSide: Between;
   /** metres from the basket when it has come to rest. null when there is none to throw at */
   left: Between | null;
   /** how many of the versions meet a tree, and how many there are */
@@ -42,6 +45,8 @@ interface Landing {
   carry: number;
   side: number;
   ground: number;
+  lies: number;
+  liesSide: number;
   left: number | null;
   hit: boolean;
 }
@@ -53,6 +58,8 @@ export function landingOf(flight: Flight, place: GroundInput = LEVEL): Landing {
     carry: summary.carryM,
     side: summary.landingY,
     ground: Math.hypot(end.x - touch.x, end.y - touch.y),
+    lies: Math.hypot(end.x, end.y),
+    liesSide: end.y,
     left: fromBasket(place, end)?.away ?? null,
     hit: treeMet(flight) !== null,
   };
@@ -124,6 +131,8 @@ export function* flyVersions(
     carry: middle(all.map((l) => l.carry)),
     side: middle(all.map((l) => l.side)),
     ground: middle(all.map((l) => l.ground)),
+    lies: middle(all.map((l) => l.lies)),
+    liesSide: middle(all.map((l) => l.liesSide)),
     left: ground.basketM > 0 ? middle(all.map((l) => l.left!)) : null,
     hit: all.filter((l) => l.hit).length,
     of: all.length,

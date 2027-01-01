@@ -8,6 +8,7 @@ import type { ThrowType } from "../physics";
 import { bag } from "../state/bag";
 import { MAX_FLIGHTS } from "../state/codec";
 import { clampTo, type Field, fieldOf, mandoCounts } from "../state/fields";
+import { lineWords, missWords } from "../state/lines";
 import {
   ENOUGH,
   fromThrows,
@@ -38,6 +39,7 @@ import {
   wantType,
   wasOf,
 } from "../state/options";
+import { changed, type Grade, gradesOf, noneSafe } from "../state/order";
 import { enterMine, player } from "../state/player";
 import { CIRCLE, KINDS } from "../state/shots";
 import { endLineup, entries, lineup, ownRun, replay, STYLES, setAir, setGround, units } from "../state/store";
@@ -220,12 +222,6 @@ function Wanted() {
   );
 }
 
-/** "6 of 10". Never none and never all: a hundred throws of a model are not that sure. */
-const often = (chance: number): string => {
-  const n = Math.round(10 * chance);
-  return n === 0 ? "under 1 of 10" : n === 10 ? "over 9 of 10" : `${n} of 10`;
-};
-
 function List() {
   const { list, sure } = shown.value;
   const u = units.value;
@@ -234,6 +230,7 @@ function List() {
   const lined = lineup.value;
   const nobody = list.length > 0 && list.every((o) => o.away > CIRCLE);
   const old = unchangedNow.value;
+  const grades = gradesOf(list);
   return (
     <section aria-label="Shots" aria-busy={!sure}>
       {sure ? (
@@ -244,7 +241,9 @@ function List() {
               ? `No shot like that gets ${mandoCounts(ownRun.value.entry.ground) ? "round the mando" : "there"}. Try another line, or put more discs in your bag.`
               : nobody
                 ? `Out of reach. The nearest shot stops ${show("distance", u, list[0]!.away)} from the basket.`
-                : `How often a throw like yours stops within ${near} of the basket. Estimated: compare the shots`}
+                : noneSafe(list)
+                  ? `None is safe: more miss than stop within ${near} of the basket. The likeliest first`
+                  : `The likeliest to stop within ${near} of the basket first, thrown the way you throw`}
         </p>
       ) : (
         <div class="busy">
@@ -255,7 +254,7 @@ function List() {
         </div>
       )}
       {sure && !nobody
-        ? list.map((o, i) => <Row key={idOf(o)} of={o} i={i} />)
+        ? list.map((o, i) => <Row key={idOf(o)} of={o} i={i} grade={grades[i]!} />)
         : // until the new answer is there: the shots on the field, or what has been found so far
           !nobody &&
           (lined?.shots ?? list.map((o) => ({ key: idOf(o), name: nameOf(o), discId: o.discId }))).map(
@@ -272,26 +271,26 @@ function List() {
           )}
       {sure && old && (
         <p class="met">
-          The {old.disc}, {old.name.toLowerCase()}, thrown just as before: {often(old.now.chance)}, was{" "}
-          {often(old.was)}.
+          The {old.disc}, {old.name.toLowerCase()}, thrown just as before:{" "}
+          {(changed(old.was, old.now.chance) ?? "As likely as before").toLowerCase()}.
         </p>
       )}
     </section>
   );
 }
 
-function Row({ of: o, i }: { of: Option; i: number }) {
+function Row({ of: o, i, grade }: { of: Option; i: number; grade: Grade }) {
   const u = units.value;
   const lined = lineup.value;
   const front = lined?.shots[lined.front]?.key === idOf(o);
   const { color, ink } = STYLES[i]!;
   const was = wasOf(o);
   const full = entries.value.length >= MAX_FLIGHTS;
-  const moved = was !== null && often(was) !== often(o.chance);
+  const moved = was === null ? null : changed(was, o.chance);
   const facts = [
     shortName(discOf(o.discId)),
     o.power < 0.99 ? `${Math.round(100 * o.power)} % power` : "full power",
-    ...(o.trees > 0.05 ? [`${often(o.trees)} hit a tree`] : []),
+    ...(o.trees > 0.05 ? [o.trees > 0.3 ? "often hits a tree" : "may hit a tree"] : []),
   ];
   return (
     <>
@@ -301,17 +300,16 @@ function Row({ of: o, i }: { of: Option; i: number }) {
         </span>
         <b>{nameOf(o)}</b>
         <span class="often">
-          {often(o.chance)}
-          {moved && <small>was {often(was)}</small>}
+          {grade}
+          {moved && <small>{moved}</small>}
         </span>
         <small>{facts.join(" · ")}</small>
       </button>
       {front && (
         <div class="about-shot">
           <p class="hint">
-            {Number.isFinite(o.middle)
-              ? `Half of them stop within ${show("distance", u, o.middle)}`
-              : "More than half miss the mando"}
+            {lineWords(o.path, o.throw.hyzerDeg, u)}.{" "}
+            {Number.isFinite(o.middle) ? missWords(o.misses) : "More than half miss the mando"}.
           </p>
           <button type="button" disabled={full} onClick={() => keepOption(o)}>
             {full ? "Five is the limit" : "Keep as my throw"}

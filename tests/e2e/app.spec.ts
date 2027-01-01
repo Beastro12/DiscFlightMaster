@@ -669,21 +669,27 @@ test("which shot: side by side, searched again when the wind turns, and kept wit
   await expect(list).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   const many = await shots.count();
   expect(many).toBeGreaterThan(3);
-  await expect(shots.first()).toContainText(/\d of 10/);
+  await expect(shots.first()).toContainText("Best here");
   // all of them in the tables, side by side
   await expect(throwsShown(page)).toHaveCount(many);
   await shots.nth(1).click();
   await expect(card.locator(".met")).toContainText("basket");
+  // it is the one that was tapped that flies, and how to throw it stands below it
+  await expect(card.getByRole("heading")).toHaveText((await shots.nth(1).locator("b").textContent())!);
+  await expect(page.locator(".about-shot")).toContainText(/Starts .* high, .*Misses/);
 
   // head wind: another answer, with what it was before, and the chosen shot thrown unchanged
   await page.getByRole("textbox", { name: "Wind, km/h" }).fill("22");
   await page.getByRole("textbox", { name: "Wind, km/h" }).press("Enter");
   await expect(list).toHaveAttribute("aria-busy", "true");
   await expect(list).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
-  await expect(shots.filter({ hasText: "was" }).first()).toBeVisible();
-  await expect(page.locator(".shots .met")).toContainText(/thrown just as before: .* of 10, was/, {
-    timeout: 20_000,
-  });
+  await expect(shots.filter({ hasText: "than before" }).first()).toBeVisible();
+  await expect(page.locator(".shots .met")).toContainText(
+    /thrown just as before: (as likely as|less likely than|more likely than) before/,
+    {
+      timeout: 20_000,
+    },
+  );
 
   // only forehands, then one of them becomes a throw of one's own
   await page.getByRole("combobox", { name: "Backhand or forehand" }).selectOption("Forehand");

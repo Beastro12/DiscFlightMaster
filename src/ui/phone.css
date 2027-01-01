@@ -77,6 +77,18 @@ body:has(.sim.phone) {
   border-color: #fff;
   box-shadow: 0 0 0 2px rgb(13 49 41 / 0.7);
 }
+/* beside the settings five throws and the disc share half of the screen */
+.phone.sideways.open .picks {
+  gap: 3px;
+}
+.phone.sideways.open .picks button {
+  width: 30px;
+  min-height: 36px;
+  border-radius: 15px;
+}
+.phone.sideways.open .picks + .chip span {
+  display: none;
+}
 .phone .glass {
   min-height: 40px;
 }
@@ -164,6 +176,13 @@ body:has(.sim.phone) {
 .menu .lamp[aria-pressed="true"]::before {
   border-color: var(--sign);
   background: var(--sign);
+}
+
+/* upright the three buttons of the own camera have a line of their own: beside it they lay on the throws */
+.phone.upright .cameras > .segmented {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -54px;
 }
 
 /* lower edge */
@@ -256,7 +275,7 @@ body:has(.sim.phone) {
 }
 /* upright there is no room beside the pad, but there is sky above */
 .phone.upright .aiming {
-  top: calc(60px + var(--cut-top));
+  top: calc(108px + var(--cut-top));
   right: 50%;
   bottom: auto;
   transform: translateX(50%);

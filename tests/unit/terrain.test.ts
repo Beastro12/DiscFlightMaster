@@ -29,6 +29,15 @@ const LANDS: Partial<GroundInput>[] = [
   { hillM: 10, hillAtM: 20, hillLongM: 150, sidePct: 8 },
 ];
 
+describe("the end of the calculation", () => {
+  it("is not taken for the end of the slide on a slope of ice", () => {
+    const end = (g: Partial<GroundInput>) => fly({ speedMs: 24 }, g);
+    expect(end({}).ended).toBe(true);
+    const ice = end({ cover: "ice", uphillPct: -10 });
+    expect([ice.landed, ice.ended]).toEqual([true, false]);
+  });
+});
+
 describe("the lie of the land", () => {
   it("is level at the tee, and smooth: no steps and no kinks", () => {
     for (const g of LANDS) {

@@ -14,7 +14,7 @@ import {
 import { basketWords, fromBasket, treeMet, treeWords } from "../state/place";
 import { whyWide } from "../state/range";
 import { activeRun, isOpen, playing, type Run, rangeOfRun, runs, time, units } from "../state/store";
-import { quantity, show, signed, span, spanInWords, type Units } from "../state/units";
+import { quantity, show, sideShort, sideSpan, signed, span, spanInWords, type Units } from "../state/units";
 
 /** One line of a table: name, unit, and the text for each throw. */
 interface Row {
@@ -135,15 +135,21 @@ function resultRows(list: readonly Run[], u: Units): Row[] {
   const d = quantity("distance", u);
   const whole = (si: number) => String(Math.round(d.toShown(si)) + 0);
   const h = quantity("height", u);
-  const between = (r: Run, key: "carry" | "ground") => {
+  const between = (r: Run, key: "carry" | "ground" | "lies") => {
     const range = rangeOfRun(r);
     return range ? span("distance", u, range[key]) : "\u2026";
+  };
+  const aside = (r: Run, key: "side" | "liesSide") => {
+    const range = rangeOfRun(r);
+    return range ? sideShort(u, range[key]) : "\u2026";
   };
   const rows: Row[] = [
     { name: "Carry", unit: d.unit, read: (r) => whole(r.flight.summary.carryM) },
     { name: "Likely", unit: d.unit, read: (r) => between(r, "carry") },
     // never one number: it varies too much, above all after a low drive (P)
     { name: "On the ground", unit: d.unit, read: (r) => between(r, "ground") },
+    { name: "Lies at", unit: d.unit, read: (r) => between(r, "lies") },
+    { name: "Lies aside", unit: d.unit, read: (r) => aside(r, "liesSide") },
     { name: "Peak", unit: h.unit, read: (r) => h.toShown(r.flight.summary.apexM).toFixed(1) },
     { name: "Most right", unit: d.unit, read: (r) => whole(r.flight.summary.maxRightM) },
     { name: "Most left", unit: d.unit, read: (r) => whole(r.flight.summary.maxLeftM) },
@@ -156,6 +162,7 @@ function resultRows(list: readonly Run[], u: Units): Row[] {
         return v === "0" ? v : `${v} ${y > 0 ? "L" : "R"}`;
       },
     },
+    { name: "Likely side", unit: d.unit, read: (r) => aside(r, "side") },
     ...(list.some((r) => Math.abs(r.flight.summary.landingZ) >= 0.5)
       ? [
           {
@@ -254,12 +261,17 @@ export function Likely({ run }: { run: Run }) {
     <div class="likely">
       <p>
         {/* the room is kept, so nothing moves when the numbers arrive */}
-        {range ? `Likely ${spanInWords("distance", u, range.carry)}` : "\u00a0"}
+        {range ? `Likely ${spanInWords("distance", u, range.carry)}, ${sideSpan(u, range.side)}` : "\u00a0"}
       </p>
       {why && <p class="why">{why}.</p>}
       <p>{range ? `Then ${spanInWords("distance", u, range.ground)} on the ground` : "\u00a0"}</p>
+      <p>
+        {range
+          ? `Lies ${spanInWords("distance", u, range.lies)} out, ${sideSpan(u, range.liesSide)}`
+          : "\u00a0"}
+      </p>
       {entry.ground.basketM > 0 && (
-        <p>{range?.left ? `At rest ${spanInWords("distance", u, range.left)} from the basket` : "\u00a0"}</p>
+        <p>{range?.left ? `That is ${spanInWords("distance", u, range.left)} from the basket` : "\u00a0"}</p>
       )}
     </div>
   );
@@ -288,6 +300,9 @@ export function Sign() {
           {start && <p class="versus">{difference(start.summary, s, u)}</p>}
           {!flight.landed && (
             <p class="warn">Still in the air after 30 seconds, so these numbers stop there.</p>
+          )}
+          {flight.landed && !flight.ended && (
+            <p class="warn">Still sliding after 30 seconds, so it ends farther away than shown.</p>
           )}
         </>
       ) : (

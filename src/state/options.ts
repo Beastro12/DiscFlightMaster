@@ -7,8 +7,9 @@ import { cleanName } from "./codec";
 import { type Job, work } from "./crew";
 import { STARTER_THROW } from "./fields";
 import { ownPart } from "./numbers";
+import { inOrder, speedOf } from "./order";
 import { player } from "./player";
-import { better, CIRCLE, type Kind, type Shot, type Situation } from "./shots";
+import { CIRCLE, type Kind, type Shot, type Situation } from "./shots";
 import ShotsWorker from "./shots.worker?worker&inline";
 import {
   activeRun,
@@ -138,17 +139,22 @@ export const search = signal<{ key: string; done: number; of: number; found: rea
   found: [],
 });
 
+const ordered = (list: readonly Option[]): Option[] =>
+  inOrder(list.map((o) => ({ option: o, ...o, speed: speedOf(discOf(o.discId)) }))).map((o) => o.option);
+
 /**
  * Five to show: the best disc of each kind of shot first, so that the list shows different ways to the basket. Places
  * that are left go to the next best ones.
  */
 export function choose(all: readonly Option[], type: ThrowType | null, kind: Kind | null): Option[] {
-  const near = all.filter((o) => (!type || o.type === type) && (!kind || o.kind === kind)).sort(better);
+  const near = ordered(all.filter((o) => (!type || o.type === type) && (!kind || o.kind === kind)));
   // what does not even reach the circle as planned is no shot. If nothing does, the nearest ones say how far is missing
   const there = near.filter((o) => o.away <= CIRCLE && o.chance > 0);
   if (!there.length) return [...near].sort((a, b) => a.away - b.away).slice(0, 1);
-  const first = there.filter((o, i) => there.findIndex((p) => nameOf(p) === nameOf(o)) === i);
-  return [...first, ...there.filter((o) => !first.includes(o))].slice(0, ROWS).sort(better);
+  const first = [...new Set(there.map(nameOf))].map(
+    (name) => ordered(there.filter((o) => nameOf(o) === name))[0]!,
+  );
+  return ordered([...first, ...there.filter((o) => !first.includes(o))].slice(0, ROWS));
 }
 
 const picked = computed(() => {
@@ -171,9 +177,7 @@ export const shown = computed<Shown>(() => {
   }
   const again = looked.value.get(asked.value.key);
   const done = list.map((o) => again?.get(idOf(o)));
-  return done.every((o) => o !== undefined)
-    ? { list: [...done].sort(better), sure: true }
-    : { list, sure: false };
+  return done.every((o) => o !== undefined) ? { list: ordered(done), sure: true } : { list, sure: false };
 });
 
 /** The answer before this one, to say what the change did. */

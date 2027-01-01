@@ -14,7 +14,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Eighteen places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
 - Wind, elevation and temperature
 - "What should I work on?": farther, straighter or more even. One answer, or two when they are close, and a tap flies it next to your throw
-- "Which shot should I throw?" Put a basket on the field and get up to five shots that reach it, side by side: backhand or forehand, hyzer, straight, turnover or flex, each with the disc from your bag that does it best, and how often a throw like yours stops near the basket. Turn the wind and all of them are worked out again
+- "Which shot should I throw?" Put a basket on the field and get up to five shots that reach it, side by side: backhand or forehand, hyzer, straight, turnover or flex, each with the disc from your bag that does it best. In words: which is best here, which are about equal, how to throw it, and where it misses. Turn the wind and all of them are worked out again
 - Your own backhand and forehand numbers, saved, and how much they vary from throw to throw. Until you enter them, the shots are for the throw on the field
 - One place and one wind for all throws: turn the wind once and every throw meets it. A place for one throw alone is one tap away
 - Put one hill or valley across the field
@@ -60,6 +60,8 @@ npm run dev
 
 ## Add a disc
 Add a row to `BAG` in `scripts/build_discs.py` and run it. `scripts/standard.ts` then sets lift, drag, turn and fade on flights of that disc, and `scripts/bag.ts` says whether a second source agrees. See [docs/DISCS.md](docs/DISCS.md).
+
+The flights behind the settings belong to others and are not in this repository, so `standard.ts` stops without them. What you can do without: [send measured throws](CONTRIBUTING.md) of your disc, or type ten of them into the app, which makes it a disc of your own. The Python scripts need numpy.
 
 ## Documents
 [Plan](docs/PLAN.md) · [Physics](docs/PHYSICS.md) · [Discs](docs/DISCS.md) · [Data catalogue](docs/DATA_CATALOGUE.md) · [Third-party data](NOTICE.md)

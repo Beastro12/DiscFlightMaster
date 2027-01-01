@@ -9,6 +9,7 @@ import {
   type ThrowInput,
 } from "../physics";
 import { type PerKey, QUARTILE, TYPICAL_STEP, WORK_KEYS } from "./advice";
+import { lineOf, type Miss, missOf, type Line as Path, type Spot, seenFrom } from "./lines";
 import { mandoBy } from "./place";
 import { blown } from "./range";
 
@@ -45,6 +46,12 @@ export interface Shot {
   middle: number;
   /** share of throws that hit a trunk */
   trees: number;
+  /** share of the disc's versions that bring the throw as planned near the basket */
+  holds: number;
+  /** where the worst throws end */
+  misses: Miss[];
+  /** the way through the air */
+  path: Path;
 }
 /** metres: the putting circle */
 export const CIRCLE = 10;
@@ -92,7 +99,7 @@ export function kindOf({ samples, landIndex, summary }: Flight, t: ThrowInput): 
   return back > 0.35 * turned ? "flex" : "turnover";
 }
 
-interface Line extends Pick<Shot, "throw" | "power" | "kind" | "away"> {
+interface Line extends Pick<Shot, "throw" | "power" | "kind" | "away" | "path"> {
   /** flies most of the way, see FLOWN */
   flown: boolean;
   /** on the right side of the mando */
@@ -101,6 +108,9 @@ interface Line extends Pick<Shot, "throw" | "power" | "kind" | "away"> {
 const worthOf = (l: Pick<Line, "flown" | "round">): number => 2 * Number(l.round) + Number(l.flown);
 
 const passes = (ground: GroundInput, flight: Flight): boolean => (mandoBy(ground, flight) ?? 1) > 0;
+
+/** to a tenth, and the same to the left as to the right */
+const tenth = (deg: number): number => (Math.sign(deg) * Math.round(10 * Math.abs(deg))) / 10 + 0;
 
 /** Aim and power that bring this launch and hyzer to rest at the basket, as near as four tries get. */
 function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number, hyzerDeg: number): Line {
@@ -115,7 +125,7 @@ function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number,
       ...full,
       launchDeg,
       hyzerDeg,
-      aimDeg: Math.round(10 * aimDeg) / 10,
+      aimDeg: tenth(aimDeg),
       speedMs: full.speedMs * power,
       spinRpm: full.spinRpm * power,
     };
@@ -127,6 +137,7 @@ function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number,
       throw: t,
       power,
       kind: kindOf(flight, t),
+      path: lineOf(flight, t, ground),
       away,
       flown,
       round: passes(ground, flight),
@@ -169,40 +180,47 @@ const FRESH = slipsOf(AGAIN, 7);
 /** One throw the way this player throws: everything a little off, the disc and the gust not exactly known. */
 function slipped({ disc, air, ground, spread }: Situation, planned: ThrowInput, power: number, slip: Slip) {
   const t = { ...planned };
+  // a left-hander has the same luck in the mirror, so that both get the same answer
+  const way = planned.hand === "left" ? -1 : 1;
   for (const key of [...WORK_KEYS, "aimDeg"] as const)
-    t[key] += slip[key] * spread[key] * (key === "speedMs" || key === "spinRpm" ? power : 1);
+    t[key] +=
+      slip[key] * spread[key] * (key === "speedMs" || key === "spinRpm" ? power : key === "aimDeg" ? way : 1);
   t.wobbleDeg = Math.abs(t.wobbleDeg);
   const all = [disc, ...disc.versions.map((v) => ({ ...disc, ...v }))];
   const one = all[Math.floor(slip.version * all.length)]!;
-  return simulate(t, one, blown(air, slip.along, slip.across), { ...ROUGH, ground });
+  return simulate(t, one, blown(air, slip.along, way * slip.across), { ...ROUGH, ground });
 }
 
 interface Judged {
   aways: number[];
+  spots: Spot[];
   trees: number;
 }
 function judge(q: Situation, line: Pick<Shot, "throw" | "power">, slips: readonly Slip[]): Judged {
   const [bx, by] = basketSpot(q.ground);
   let trees = 0;
+  const spots: Spot[] = [];
   const aways = slips.map((slip) => {
     const flight = slipped(q, line.throw, line.power, slip);
     const { samples, trees: hits } = flight;
     if (hits.some((h) => h.part === "trunk")) trees++;
+    spots.push(seenFrom(q.ground, samples[samples.length - 1]!));
     // wherever it lies: that throw did not work
     if (!passes(q.ground, flight)) return Number.POSITIVE_INFINITY;
     const { x, y } = samples[samples.length - 1]!;
     return Math.hypot(x - bx, y - by);
   });
-  return { aways, trees: trees / slips.length };
+  return { aways, spots, trees: trees / slips.length };
 }
 /** How often in the circle, and how close half of them end. */
-function summed({ aways, trees }: Judged): Pick<Shot, "chance" | "middle" | "trees"> {
+function summed({ aways, spots, trees }: Judged): Pick<Shot, "chance" | "middle" | "trees" | "misses"> {
   const sorted = [...aways].sort((a, b) => a - b);
   const half = sorted.length / 2;
   return {
     chance: aways.filter((a) => a <= CIRCLE).length / aways.length,
     middle: (sorted[half - 1]! + sorted[half]!) / 2,
     trees,
+    misses: missOf(spots),
   };
 }
 /** What is left to do, as a share: 1 at the basket, a half at the edge of the circle. Smooth, so that few throws tell */
@@ -250,7 +268,8 @@ export function* findShots(q: Situation): Generator<undefined, Shot[]> {
       yield undefined;
     }
     const { l, judged } = last.reduce((a, b) => (b.score > a.score ? b : a));
-    shots.push({ ...l, ...summed(judged) });
+    // how well it holds is worked out for the shots that are shown
+    shots.push({ ...l, ...summed(judged), holds: 1 });
   }
   return shots.sort(better);
 }
@@ -262,11 +281,12 @@ export function steady({ disc, air, ground, throw: full }: Situation, shot: Thro
   const [bx, by] = basketSpot(ground);
   let best = shot;
   let nearest = Number.POSITIVE_INFINITY;
+  const way = shot.hand === "left" ? -1 : 1;
   for (const turn of [0, -0.7, 0.7, -1.4, 1.4])
     for (const k of [1, 0.985, 1.015, 0.97, 1.03]) {
       const t = {
         ...shot,
-        aimDeg: Math.round(10 * (shot.aimDeg + turn)) / 10,
+        aimDeg: tenth(shot.aimDeg + way * turn),
         speedMs: Math.min(full.speedMs, shot.speedMs * k),
         spinRpm: Math.round(Math.min(full.spinRpm, shot.spinRpm * k)),
       };
@@ -285,8 +305,16 @@ export function lookAgain(q: Situation, shot: Shot): Shot {
   const flight = simulate(shot.throw, q.disc, q.air, { ground: q.ground });
   const [bx, by] = basketSpot(q.ground);
   const { x, y } = flight.samples[flight.samples.length - 1]!;
+  // rougher than the drawn flight, and a version goes a little shorter or farther: hence half as much again
+  const holding = q.disc.versions.filter((v) => {
+    const other = simulate(shot.throw, { ...q.disc, ...v }, q.air, { ...ROUGH, ground: q.ground });
+    const at = other.samples[other.samples.length - 1]!;
+    return passes(q.ground, other) && Math.hypot(at.x - bx, at.y - by) <= 1.5 * CIRCLE;
+  }).length;
   return {
     ...shot,
+    holds: q.disc.versions.length ? holding / q.disc.versions.length : 1,
+    path: lineOf(flight, shot.throw, q.ground),
     kind: kindOf(flight, shot.throw),
     away: Math.hypot(x - bx, y - by),
     ...summed(judge(q, shot, FRESH)),

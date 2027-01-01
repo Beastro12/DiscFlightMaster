@@ -16,6 +16,7 @@ import {
   rangeOfRun,
   runs,
   type Tab,
+  trial,
   units,
 } from "../state/store";
 import { show, showSide, span, type Units } from "../state/units";
@@ -176,6 +177,7 @@ function Said({ run }: { run: Run }) {
   return (
     <div class="said">
       <TheirsLine held="sideways" />
+      {phone.value && trial.value && <p class="met">Only trying: {trial.value.name.toLowerCase()}</p>}
       {open && place.length > 0 && <p class="met">{place.join(". ")}</p>}
       {open && start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
     </div>

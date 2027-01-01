@@ -1514,6 +1514,10 @@ input[type="range"] {
   justify-content: space-between;
   gap: 10px;
 }
+.about-shot button {
+  flex: none;
+  padding: 0 10px;
+}
 .lined-up {
   display: grid;
   gap: 8px;

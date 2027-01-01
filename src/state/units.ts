@@ -68,6 +68,24 @@ export function span(kind: Kind, units: Units, { low, high }: { low: number; hig
   const [a, b] = [low, high].map((v) => String(Math.round(q.toShown(v)) + 0));
   return a === b ? a! : `${a}\u2013${b}`;
 }
+/** "5 to 30 m left", "8 m right to 4 m left", "on line". Left positive, lowest first. */
+export function sideSpan(units: Units, { low, high }: { low: number; high: number }): string {
+  const q = quantity("distance", units);
+  const [a, b] = [low, high].map((v) => Math.round(q.toShown(v)) + 0) as [number, number];
+  const one = (v: number) => `${Math.abs(v)}\u00a0${q.unit} ${v > 0 ? "left" : "right"}`;
+  if (a === b) return a === 0 ? "on line" : one(a);
+  if (a >= 0) return `${a} to ${one(b)}`;
+  return b <= 0 ? `${-b} to ${one(a)}` : `${one(a)} to ${one(b)}`;
+}
+/** The same for a table: "5\u201330 L", "8 R\u20134 L". */
+export function sideShort(units: Units, { low, high }: { low: number; high: number }): string {
+  const q = quantity("distance", units);
+  const [a, b] = [low, high].map((v) => Math.round(q.toShown(v)) + 0) as [number, number];
+  const one = (v: number) => (v === 0 ? "0" : `${Math.abs(v)} ${v > 0 ? "L" : "R"}`);
+  if (a === b) return one(a);
+  if (a >= 0) return `${a}\u2013${one(b)}`;
+  return b <= 0 ? `${-b}\u2013${one(a)}` : `${one(a)}\u2013${one(b)}`;
+}
 /** "115 to 130 m", for sentences. */
 export const spanInWords = (kind: Kind, units: Units, between: { low: number; high: number }): string =>
   `${span(kind, units, between).replace("\u2013", " to ")}\u00a0${quantity(kind, units).unit}`;

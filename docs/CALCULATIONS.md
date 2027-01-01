@@ -272,23 +272,27 @@ Code: `src/state/shots.ts` (one disc), `src/state/options.ts` (the whole bag), `
 - **How much throws vary:** 81 drives of one experienced player (P). For the direction no numbers were found. It is taken to vary as much as the launch (INF).
 - **A mando** is a post that the disc has to pass on one side, as on a real course. It does not change a flight. A planned line that goes past it on the wrong side is dropped, and a throw that misses it counts as missed, wherever it lies. So a line can be asked for: round a post on the left is a backhand turnover or a forehand hyzer.
 - **Forehand until the player enters their own:** 0.91 of the backhand speed, measured on 21 competitive players (Kallio and Merelä 2025), and 750 rpm of one experienced player (P).
-- **Not proven:** no source says how often players land within 10 m at each distance. Real throws also miss by misjudging wind and distance. So the numbers are for comparing shots, and the app says so.
+- **Not proven:** no source says how often players land within 10 m at each distance. Real throws also miss by misjudging wind and distance. So the app shows no chance as a number, only an order and words.
+- **Words (ultra review):** "Best here", "About equal" within 10 of 100, "Less likely", "Long shot" below half of the best one. When nothing works more often than it fails, the list says that none is safe. When the wind turns, a shot is called more or less likely only from 20 of 100 on. Of pairs that are less than 10 apart, which one is better is nearly a toss, as soon as the disc is a little different than assumed (INF, review).
+- **Order among equals:** first what does not hang on the exact disc (the same throw ends near the basket with 8 of 10 versions of it), then the slower disc, then less power (in steps of 5 %), then the flatter throw. Players say the same: the slowest disc that gets there.
+- **How to throw it, and where it misses:** start and swing are measured against the straight line to the basket. The misses are the farthest fifth of 100 throws: short, long, left or right. One word when it tells 60 % of them, two when they tell 80 %, else "on all sides".
+- **Left hand:** has the same luck in the mirror. So both hands get the same shots in the same words.
 
 **Nineteen situations, the answer written down before the first run, no mismatch** (bag: Destroyer, Firebird, Teebird, Roadrunner, Buzzz, Aviar; 97 km/h backhand, 88 km/h forehand):
 
 | Situation | Expected | Model |
 |---|---|---|
-| 60 m, calm | A slow disc with less than full power does it too | Within 15 of 100 of the best, a Firebird with 77 % power |
-| 105 m, calm | A driver | Destroyer, 61 of 100. At 60 m nearly all |
+| 40 and 60 m, calm | A slow disc is named first, with less than full power | Aviar, 69 and 88 % power |
+| 105 m, calm | A driver | Firebird and Destroyer about equal, 57 and 61 of 100. At 60 m nearly all |
 | 80 m, 6 m/s head wind | Harder, a more stable disc | 49 of 100 after 97 in calm air, Firebird |
 | 80 m, 6 m/s from the side | Harder, from both sides | 80 and 66 of 100 |
-| Lane of 10 m between trees | Harder, some hit a trunk | 58 of 100, straight shots with a putter in front, 11 hit a trunk |
+| Lane of 10 m between trees | Harder, some hit a trunk | 56 of 100, straight shots with a putter in front, 17 hit a trunk |
 | Basket 20 m to the left behind trees | Backhand hyzer or forehand turnover | Backhand hyzer |
 | Basket 20 m to the right behind trees | Forehand hyzer or backhand turnover | Forehand hyzer |
 | Left round a mando, 12 m aside | Forehand hyzer or backhand turnover, less often than without | Forehand hyzer, 81 of 100 after 97 |
 | Right round a mando, 12 m aside | Backhand hyzer or forehand turnover, not more often than without | Backhand hyzer, 96 of 100. The best line without the post goes round it by itself |
 | Uphill, downhill by 10 % | The same shot needs more, less power | Yes |
-| Left-hander, mirrored wind | The same shots as often | Within 15 of 100 |
+| Left-hander, mirrored wind | The same shots in the same words, left and right swapped | Yes, every line |
 | Half the variation | More often near the basket | Yes |
 | Wind turns from head to tail, same throw | Worse than a new choice | 36 of 100, the new choice 97 |
 

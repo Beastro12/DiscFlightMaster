@@ -253,6 +253,8 @@ test("what to work on has its own tab, and nothing to push sideways", async ({ p
   expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   await step.click();
   await expect(step).toHaveAttribute("aria-pressed", "true");
+  // the picture says that this is not the own throw
+  await expect(page.locator(".said")).toContainText("Only trying:");
 });
 
 test("the shots for a basket stay on the field when the settings close", async ({ page }) => {
@@ -263,7 +265,7 @@ test("the shots for a basket stay on the field when the settings close", async (
   await page.locator(".drawer nav button", { hasText: "Shots" }).click();
   await button(page, "Basket at 80\u00a0m").click();
   const shots = page.locator(".shots button.shot");
-  await expect(shots.first()).toContainText(/\d of 10/, { timeout: 40_000 });
+  await expect(shots.first()).toContainText("Best here", { timeout: 40_000 });
   expect(await shots.count()).toBeGreaterThan(2);
   const body = page.locator(".drawer-body");
   expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
@@ -363,6 +365,20 @@ test("fingers move the camera: one turns, two move, a double tap goes there", as
   await button(page, "View").click();
   await page.locator(".menu button", { hasText: "Flight" }).click();
   await expect(view).toHaveCount(0);
+});
+
+test("upright the own camera and five throws are all in reach", async ({ page }) => {
+  await open(page, 440, 740);
+  for (let i = 0; i < 4; i++) await button(page, "New throw").click();
+  await page.locator(".cameras > .glass").click();
+  await page.locator(".menu").getByRole("button", { name: "Look", exact: true }).click();
+  await page.locator(".cameras > .glass").click();
+  for (const part of [
+    ...(await page.locator(".picks button").all()),
+    ...(await page.locator(".cameras > .segmented button").all()),
+  ])
+    await part.click({ timeout: 3000 });
+  await expect(page.locator(".picks button").last()).toHaveAttribute("aria-pressed", "true");
 });
 
 test("path off hides the result on a phone too", async ({ page }) => {

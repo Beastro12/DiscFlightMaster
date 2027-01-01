@@ -2,12 +2,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DISCS } from "../../src/data/discs";
 import { simulate } from "../../src/physics";
 import { DEFAULT_AIR, DEFAULT_GROUND, STARTER_THROW } from "../../src/state/fields";
+import { lineWords, missOf, missWords } from "../../src/state/lines";
 import { ENOUGH, fromThrows, isMine, readNumbers, setNumbers, typical } from "../../src/state/numbers";
 import { choose, nameOf, type Option, TYPES } from "../../src/state/options";
+import { changed, gradesOf, noneSafe } from "../../src/state/order";
 import { mandoBy } from "../../src/state/place";
 import { enterMine, player, saveMine, setThrowType, throwMine } from "../../src/state/player";
-import { CIRCLE, finished, lookAgain, type Situation, shotsAt, TYPICAL_SPREAD } from "../../src/state/shots";
+import {
+  CIRCLE,
+  finished,
+  lookAgain,
+  type Shot,
+  type Situation,
+  shotsAt,
+  TYPICAL_SPREAD,
+} from "../../src/state/shots";
 import * as store from "../../src/state/store";
+import { sideShort, sideSpan } from "../../src/state/units";
 
 vi.stubGlobal("matchMedia", () => ({ matches: false }));
 const LINK = "#v=1&u=m&f=Test~destroyer~BR~26.8224~1100~9~0~0~0~1~0~0~0~15";
@@ -58,29 +69,106 @@ describe("the five that are shown", () => {
     middle: 5,
     power: 1,
     trees: 0,
+    holds: 1,
+    misses: [],
+    path: { start: 0, swing: 0, peak: 5 },
     throw: STARTER_THROW,
   });
   const all = [
-    shot("backhand", "hyzer", "a", 0.9),
-    shot("backhand", "hyzer", "b", 0.8),
-    shot("backhand", "hyzer", "c", 0.7),
-    shot("forehand", "turnover", "a", 0.3),
-    shot("backhand", "flex", "b", 0.2),
-    shot("forehand", "hyzer", "b", 0.95, 30),
+    shot("backhand", "hyzer", "destroyer", 0.9),
+    shot("backhand", "hyzer", "teebird", 0.8),
+    shot("backhand", "hyzer", "aviar", 0.7),
+    shot("forehand", "turnover", "destroyer", 0.3),
+    shot("backhand", "flex", "teebird", 0.2),
+    shot("forehand", "hyzer", "teebird", 0.95, 30),
   ];
   it("show different ways first, then the next best disc, and nothing that does not get there", () => {
     const list = choose(all, null, null);
-    expect(list.map((o) => o.chance)).toEqual([0.9, 0.8, 0.7, 0.3, 0.2]);
+    expect(list.map((o) => o.chance)).toEqual([0.8, 0.9, 0.7, 0.3, 0.2]);
     expect(new Set(list.map(nameOf)).size).toBe(3);
+  });
+  it("name the slower disc first among equals, and before that the one that does not hang on the exact disc", () => {
+    const at = (discId: string, chance: number, holds = 1) => ({
+      ...shot("backhand", "hyzer", discId, chance),
+      holds,
+    });
+    const names = (list: Option[]) => choose(list, null, null).map((o) => o.discId);
+    expect(names([at("destroyer", 0.99), at("teebird", 0.95), at("aviar", 0.9)])).toEqual([
+      "aviar",
+      "teebird",
+      "destroyer",
+    ]);
+    expect(names([at("destroyer", 0.9), at("aviar", 0.9, 0.5)])).toEqual(["destroyer", "aviar"]);
+    expect(names([at("destroyer", 0.9), at("aviar", 0.7)])).toEqual(["destroyer", "aviar"]);
+    // the same disc: what leaves some power
+    const [all, less] = [1, 0.9].map((power) => ({ ...at("destroyer", 0.9), power }));
+    expect(choose([all!, { ...less!, type: "forehand" }], null, null).map((o) => o.power)).toEqual([0.9, 1]);
+  });
+  it("say it in words: no second best that is only luck", () => {
+    const grades = (...chances: number[]) => gradesOf(chances.map((chance) => ({ chance })));
+    expect(grades(0.9, 0.95, 0.7, 0.3)).toEqual(["Best here", "About equal", "Less likely", "Long shot"]);
+    expect([noneSafe([{ chance: 0.4 }]), noneSafe([{ chance: 0.4 }, { chance: 0.6 }])]).toEqual([
+      true,
+      false,
+    ]);
+    expect([changed(0.5, 0.65), changed(0.5, 0.7), changed(0.9, 0.1)]).toEqual([
+      null,
+      "More likely than before",
+      "Less likely than before",
+    ]);
   });
   it("keep to the wish", () => {
     expect(choose(all, "forehand", null).map(nameOf)).toEqual(["Forehand turnover"]);
-    expect(choose(all, null, "flex").map((o) => o.discId)).toEqual(["b"]);
+    expect(choose(all, null, "flex").map((o) => o.discId)).toEqual(["teebird"]);
     expect(choose(all, "backhand", "straight")).toEqual([]);
   });
   it("say how far is missing when nothing gets there", () => {
     const short = all.map((o, i) => ({ ...o, away: 20 + i }));
     expect(choose(short, null, null)).toEqual([short[0]]);
+  });
+});
+
+describe("how a shot is told", () => {
+  it("tells the line, and the same words the other way round for the other hand", () => {
+    const ground = { ...DEFAULT_GROUND, basketM: 70, basketSideM: 10 };
+    const air = { ...DEFAULT_AIR, windMs: 5, windFromDeg: 90 };
+    const right = { ...q, ground, air };
+    const left = {
+      ...q,
+      throw: { ...q.throw, hand: "left" as const },
+      ground: { ...ground, basketSideM: -10 },
+      air: { ...air, windFromDeg: 270 },
+    };
+    const [a, b] = [right, left].map((s) => shotsAt(s).map((shot) => finished(s, shot)));
+    const turned = (text: string) => text.replace(/left|right/g, (w) => (w === "left" ? "right" : "left"));
+    const words = (s: Shot) =>
+      `${s.kind}: ${lineWords(s.path, s.throw.hyzerDeg, "metric")}. ${missWords(s.misses)}`;
+    expect(a!.length).toBeGreaterThan(1);
+    expect(b!.map((s) => s.chance)).toEqual(a!.map((s) => s.chance));
+    expect(b!.map(words)).toEqual(a!.map((s) => turned(words(s))));
+  });
+  it("names the start, the swing, the height and the hyzer", () => {
+    const say = (start: number, swing: number, hyzer: number) =>
+      lineWords({ start, swing, peak: 10 }, hyzer, "metric").replaceAll("\u00a0", " ");
+    expect(say(30, -17, 30)).toBe("Starts 30° right, swings 17 m out, 10 m high, much hyzer");
+    expect(say(-8, -9, -14)).toBe("Starts 8° left, swings 9 m right, 10 m high, anhyzer");
+    expect(say(0.4, 1, 2)).toBe("Starts at the basket, 10 m high, released flat");
+  });
+  it("says where the bad ones go", () => {
+    const spots = (n: number, past: number, left: number) =>
+      Array.from({ length: n }, () => ({ past, left }));
+    const near = spots(80, 1, 1);
+    expect(missWords(missOf([...near, ...spots(15, -30, 2), ...spots(5, 2, 30)]))).toBe(
+      "Misses mostly short",
+    );
+    expect(missWords(missOf([...near, ...spots(10, -30, 2), ...spots(9, 2, 30)]))).toBe(
+      "Misses short or left",
+    );
+    expect(
+      missWords(
+        missOf([...near, ...[-1, 1].flatMap((k) => [...spots(5, 30 * k, 0), ...spots(5, 0, 30 * k)])]),
+      ),
+    ).toBe("Misses on all sides");
   });
 });
 
@@ -231,5 +319,19 @@ describe("the mando", () => {
     store.setGround(ground);
     store.throwForIt();
     expect(mandoBy(ground, store.ownRun.value.flight)).toBeLessThan(0);
+  });
+});
+
+describe("the side in words", () => {
+  const say = (low: number, high: number) => [
+    sideSpan("metric", { low, high }).replaceAll("\u00a0", " "),
+    sideShort("metric", { low, high }),
+  ];
+  it("names left and right, and never a minus", () => {
+    expect(say(5, 30)).toEqual(["5 to 30 m left", "5\u201330 L"]);
+    expect(say(-30, -5)).toEqual(["5 to 30 m right", "5\u201330 R"]);
+    expect(say(-8, 4)).toEqual(["8 m right to 4 m left", "8 R\u20134 L"]);
+    expect(say(-0.2, 0.2)).toEqual(["on line", "0"]);
+    expect(say(-5, 0)).toEqual(["0 to 5 m right", "0\u20135 R"]);
   });
 });
