@@ -102,7 +102,7 @@ for (const [width, height, least] of [
     }
     // the settings: every part, no list longer than two and a half screens, nothing to push sideways
     await button(page, "Settings").click();
-    for (const part of ["Throw", "Disc", "Place", "Work on", "Result"]) {
+    for (const part of ["Throw", "Disc", "Place", "Shots", "Work on", "Result"]) {
       await page.locator(".drawer nav button", { hasText: part }).click();
       const body = page.locator(".drawer-body");
       expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth), part).toBeLessThanOrEqual(0);
@@ -147,6 +147,31 @@ test("what to work on has its own tab, and nothing to push sideways", async ({ p
   expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   await step.click();
   await expect(step).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the shots for a basket stay on the field when the settings close", async ({ page }) => {
+  // one disc is enough to see it work
+  await page.addInitScript(() => localStorage.setItem("discflightmaster.bag.v1", "[]"));
+  await open(page, 956, 369);
+  await button(page, "Settings").click();
+  await page.locator(".drawer nav button", { hasText: "Shots" }).click();
+  await button(page, "Basket at 80\u00a0m").click();
+  const shots = page.locator(".shots button.shot");
+  await expect(shots.first()).toContainText(/\d of 10/, { timeout: 40_000 });
+  expect(await shots.count()).toBeGreaterThan(2);
+  const body = page.locator(".drawer-body");
+  expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await shots.nth(1).click();
+  await expect(shots.nth(1)).toHaveAttribute("aria-pressed", "true");
+  const many = await shots.count();
+  await button(page, "Close the settings").click();
+  // the same shots as buttons on the picture, with their colours
+  await expect(page.locator(".picks button")).toHaveCount(many);
+  await expect(page.locator(".said .met")).toContainText("basket");
+  // the own throw comes back with its own settings
+  await button(page, "Settings").click();
+  await page.locator(".drawer nav button", { hasText: "Throw" }).click();
+  await expect(page.locator(".picks button")).toHaveCount(0);
 });
 
 test("a minus for number keypads that have none", async ({ page }) => {

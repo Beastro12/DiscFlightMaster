@@ -91,11 +91,7 @@ export function kindOf({ samples, landIndex, summary }: Flight, t: ThrowInput): 
   return back > 0.35 * turned ? "flex" : "turnover";
 }
 
-interface Line {
-  throw: ThrowInput;
-  power: number;
-  kind: Kind;
-  away: number;
+interface Line extends Pick<Shot, "throw" | "power" | "kind" | "away"> {
   /** flies most of the way, see FLOWN */
   flown: boolean;
 }
@@ -132,12 +128,14 @@ function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number,
 }
 
 const THROWS = 40;
+/** for a second look at the shots that are shown, with other throws: the best of many is partly the luckiest one */
+const AGAIN = 100;
 type Slip = { version: number; along: number; across: number } & Record<keyof Spread, number>;
 /** The same forty throws every time, so that two shots are compared with the same luck. */
-const SLIPS: readonly Slip[] = (() => {
-  const rnd = random(2027);
+function slipsOf(count: number, seed: number): Slip[] {
+  const rnd = random(seed);
   const normal = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
-  return Array.from({ length: THROWS / 2 }, () => ({
+  return Array.from({ length: count / 2 }, () => ({
     version: rnd(),
     along: normal(),
     across: normal(),
@@ -150,7 +148,9 @@ const SLIPS: readonly Slip[] = (() => {
       Object.entries(s).map(([k, v]) => [k, k === "version" ? (v + 0.5) % 1 : -v]),
     ) as unknown as Slip,
   ]);
-})();
+}
+const SLIPS = slipsOf(THROWS, 2027);
+const FRESH = slipsOf(AGAIN, 7);
 
 /** One throw the way this player throws: everything a little off, the disc and the gust not exactly known. */
 function slipped({ disc, air, ground, spread }: Situation, planned: ThrowInput, power: number, slip: Slip) {
@@ -167,7 +167,7 @@ interface Judged {
   aways: number[];
   trees: number;
 }
-function judge(q: Situation, line: Line, slips: readonly Slip[]): Judged {
+function judge(q: Situation, line: Pick<Shot, "throw" | "power">, slips: readonly Slip[]): Judged {
   const [bx, by] = basketSpot(q.ground);
   let trees = 0;
   const aways = slips.map((slip) => {
@@ -177,6 +177,16 @@ function judge(q: Situation, line: Line, slips: readonly Slip[]): Judged {
     return Math.hypot(x - bx, y - by);
   });
   return { aways, trees: trees / slips.length };
+}
+/** How often in the circle, and how close half of them end. */
+function summed({ aways, trees }: Judged): Pick<Shot, "chance" | "middle" | "trees"> {
+  const sorted = [...aways].sort((a, b) => a - b);
+  const half = sorted.length / 2;
+  return {
+    chance: aways.filter((a) => a <= CIRCLE).length / aways.length,
+    middle: (sorted[half - 1]! + sorted[half]!) / 2,
+    trees,
+  };
 }
 /** What is left to do, as a share: 1 at the basket, a half at the edge of the circle. Smooth, so that few throws tell */
 const worth = (aways: readonly number[]): number =>
@@ -213,18 +223,8 @@ export function* findShots(q: Situation): Generator<undefined, Shot[]> {
       yield undefined;
     }
     const { l } = tried.reduce((a, b) => (b.score > a.score ? b : a));
-    const { aways, trees } = judge(q, l, SLIPS);
+    shots.push({ ...l, ...summed(judge(q, l, SLIPS)) });
     yield undefined;
-    const sorted = [...aways].sort((a, b) => a - b);
-    shots.push({
-      kind,
-      throw: l.throw,
-      power: l.power,
-      away: l.away,
-      chance: aways.filter((a) => a <= CIRCLE).length / aways.length,
-      middle: (sorted[THROWS / 2 - 1]! + sorted[THROWS / 2]!) / 2,
-      trees,
-    });
   }
   return shots.sort(better);
 }
@@ -253,6 +253,25 @@ export function steady({ disc, air, ground, throw: full }: Situation, shot: Thro
     }
   return best;
 }
+
+/** One shot thrown exactly as it stands, with fresh luck: how good is it in this place? */
+export function lookAgain(q: Situation, shot: Shot): Shot {
+  const flight = simulate(shot.throw, q.disc, q.air, { ground: q.ground });
+  const [bx, by] = basketSpot(q.ground);
+  const { x, y } = flight.samples[flight.samples.length - 1]!;
+  return {
+    ...shot,
+    kind: kindOf(flight, shot.throw),
+    away: Math.hypot(x - bx, y - by),
+    ...summed(judge(q, shot, FRESH)),
+  };
+}
+/** The same for a shot that was just found, after the last bit of aim and power. This is what the list shows. */
+export const finished = (q: Situation, shot: Shot): Shot => ({
+  ...lookAgain(q, { ...shot, throw: steady(q, shot.throw) }),
+  // a name that changes between two looks would only confuse
+  kind: shot.kind,
+});
 
 /** More often in the circle first. Equal: closer in the middle. */
 export const better = (a: Shot, b: Shot): number => b.chance - a.chance || a.middle - b.middle;

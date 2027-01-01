@@ -15,8 +15,9 @@ import {
   TYPICAL_SPIN,
   WITH_WOBBLE,
 } from "./fields";
+import { isMine, numbers, ownPart, setNumbers } from "./numbers";
 import { flyVersions, type Range } from "./range";
-import { shotsAt, steady, TYPICAL_SPREAD } from "./shots";
+import { shotsAt, steady } from "./shots";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
@@ -86,13 +87,15 @@ export const mine = signal<Decoded | null>(null);
 export const auto = signal(true);
 /** On a phone: true while the settings lie over the picture. */
 export const panel = signal(false);
-export const TABS = ["throw", "disc", "place", "result", "work", "more"] as const;
+export const TABS = ["throw", "disc", "place", "shots", "result", "work", "more"] as const;
 export type Tab = (typeof TABS)[number];
 /** On a phone: which part of the settings is open. */
 export const tab = signal<Tab>("throw");
 export function openTab(t: Tab): void {
   batch(() => {
     tab.value = t;
+    // the other parts are about the own throw
+    if (t !== "shots" && t !== "result") lineup.value = null;
     panel.value = true;
   });
 }
@@ -139,6 +142,18 @@ export interface Trial {
 }
 export const trial = signal<Trial | null>(null);
 
+/**
+ * Shots for the basket, flown side by side in place of the own throws, in the place of the selected throw. They change
+ * nothing either. `front` is the one that is selected among them.
+ */
+export interface Lined {
+  key: string;
+  name: string;
+  discId: string;
+  throw: ThrowInput;
+}
+export const lineup = signal<{ shots: readonly Lined[]; front: number } | null>(null);
+
 const cache = new WeakMap<Entry, Run>();
 /** Every throw with its own values: what the list and the settings show, also while a trial is flown. */
 export const ownRuns = computed<Run[]>(() =>
@@ -176,16 +191,33 @@ const trialRun = computed<Run | null>(() => {
     style,
   };
 });
-/** What is drawn: every throw, and in place of the selected one the trial when there is one. */
+/** own throws count up from 1, so these can never be one of them */
+const linedId = (i: number) => -1 - i;
+const linedRuns = computed<Run[] | null>(() => {
+  if (!lineup.value) return null;
+  const { air, ground } = ownRun.value.entry;
+  return lineup.value.shots.map(({ name, discId, throw: t }, i) => {
+    const setup: Setup = { throw: t, air, ground, discId };
+    return {
+      entry: { ...setup, name, id: linedId(i), slot: i, visible: true, start: setup },
+      flight: fly(setup),
+      start: null,
+      style: STYLES[i]!,
+    };
+  });
+});
+/** What is drawn: the shots side by side, or every throw, with the trial in place of the selected one if there is one. */
 export const runs = computed<Run[]>(() => {
+  if (linedRuns.value) return linedRuns.value;
   const t = trialRun.value;
   return t ? ownRuns.value.map((r) => (r.entry.id === t.entry.id ? t : r)) : ownRuns.value;
 });
+const frontId = computed(() => (lineup.value ? linedId(lineup.value.front) : activeId.value));
 export const visibleRuns = computed(() =>
-  runs.value.filter((r) => r.entry.visible || r.entry.id === activeId.value),
+  runs.value.filter((r) => r.entry.visible || r.entry.id === frontId.value),
 );
 export const activeRun = computed(
-  () => runs.value.find((r) => r.entry.id === activeId.value) ?? runs.value[0]!,
+  () => runs.value.find((r) => r.entry.id === frontId.value) ?? runs.value[0]!,
 );
 /** Every flight a picture has to hold: the shown ones and the one the active throw started as. */
 export const framed = (list: readonly Run[], active: Run): Flight[] => [
@@ -243,7 +275,7 @@ function measureRanges(): () => void {
     if (adjusting.value) return;
     const list = runs.value.filter((r) => !ranges.has(r.flight));
     // the selected throw first
-    list.sort((a, b) => Number(b.entry.id === activeId.peek()) - Number(a.entry.id === activeId.peek()));
+    list.sort((a, b) => Number(b.entry.id === frontId.peek()) - Number(a.entry.id === frontId.peek()));
     const flying = list.map((run) => {
       const { throw: t, air, ground, discId } = run.entry;
       return { run, versions: flyVersions(discOf(discId), t, air, ground, run.flight) };
@@ -290,16 +322,23 @@ const starter = (): SharedFlight[] => [
 
 function replaceAll(list: SharedFlight[]): void {
   batch(() => {
-    trial.value = null;
+    onlyOwn();
     entries.value = toEntries(list.length ? list : starter());
     activeId.value = entries.value[0]!.id;
     rewind();
   });
 }
 
-function change(id: number, patch: (e: Entry) => Entry): void {
+/** What is only tried out ends. */
+const onlyOwn = () => {
+  trial.value = null;
+  lineup.value = null;
+};
+/** `elsewhere`: only the place changes. The shots side by side then fly there too. */
+function change(id: number, patch: (e: Entry) => Entry, elsewhere = false): void {
   batch(() => {
     trial.value = null;
+    if (!elsewhere) lineup.value = null;
     backToTee();
     entries.value = entries.value.map((e) => (e.id === id ? patch(e) : e));
     if (time.value > duration.value) time.value = duration.value;
@@ -339,7 +378,7 @@ export function throwForIt(): void {
   const before = eased.get(id);
   const t = before?.now === now.speedMs ? { ...now, ...before.full } : now;
   if (ground.basketM > 0) {
-    const q = { disc, throw: t, air, ground, spread: TYPICAL_SPREAD };
+    const q = { disc, throw: t, air, ground, spread: numbers.value[t.throwType].spread };
     const found = steady(q, shotsAt(q)[0]!.throw);
     eased.set(id, { now: found.speedMs, full: { speedMs: t.speedMs, spinRpm: t.spinRpm } });
     setThrow(found);
@@ -350,11 +389,24 @@ export function throwForIt(): void {
   thrown.value = situation(ownRun.value.entry);
 }
 
-/** Changes the throw type. Spin follows, unless the player has set it to something of their own. */
+/** One tap: this player's own backhand or forehand, with the launch, hyzer and aim that are set. */
+export function throwMine(throwType: ThrowInput["throwType"]): void {
+  setThrow({ throwType, ...ownPart(numbers.value[throwType]) });
+}
+/** The numbers of the selected throw become the ones that are kept for its type. */
+export function saveMine(): void {
+  const { throw: t } = ownRun.value.entry;
+  setNumbers(t.throwType, ownPart(t));
+}
+/**
+ * Changes the throw type. Own numbers change to the own ones of the other type. Otherwise only the spin follows, unless
+ * the player has set it to something of their own.
+ */
 export function setThrowType(throwType: ThrowInput["throwType"]): void {
   const { throw: t } = ownRun.value.entry;
   const untouched = t.spinRpm === TYPICAL_SPIN[t.throwType];
-  setThrow({ throwType, ...(untouched ? { spinRpm: TYPICAL_SPIN[throwType] } : {}) });
+  if (isMine(t)) throwMine(throwType);
+  else setThrow({ throwType, ...(untouched ? { spinRpm: TYPICAL_SPIN[throwType] } : {}) });
 }
 /** Another weight or wear of the same disc. */
 export function setMake(patch: Partial<Make>): void {
@@ -366,14 +418,14 @@ export function setDisc(discId: string): void {
   if (isDisc(discId)) change(activeId.value, (e) => ({ ...e, discId }));
 }
 export function setAir(patch: Partial<AirInput>): void {
-  change(activeId.value, (e) => ({ ...e, air: { ...e.air, ...patch } }));
+  change(activeId.value, (e) => ({ ...e, air: { ...e.air, ...patch } }), true);
 }
 export function setGround(patch: Partial<GroundInput>): void {
-  change(activeId.value, (e) => ({ ...e, ground: { ...e.ground, ...patch } }));
+  change(activeId.value, (e) => ({ ...e, ground: { ...e.ground, ...patch } }), true);
 }
 /** Another place for the same throw: wind, air and ground at once. */
 export function setPlace({ air, ground }: Pick<Place, "air" | "ground">): void {
-  change(activeId.value, (e) => ({ ...e, air: { ...air }, ground: { ...ground } }));
+  change(activeId.value, (e) => ({ ...e, air: { ...air }, ground: { ...ground } }), true);
 }
 export function rename(id: number, name: string): void {
   entries.value = entries.value.map((e) => (e.id === id ? { ...e, name } : e));
@@ -395,7 +447,7 @@ export function addFlight(from?: SharedFlight): boolean {
     visible: true,
   };
   batch(() => {
-    trial.value = null;
+    onlyOwn();
     backToTee();
     entries.value = [...entries.value, entry];
     activeId.value = entry.id;
@@ -409,11 +461,15 @@ export function newThrow(): void {
 }
 /** Selects a throw. In auto mode it flies at once. */
 export function pick(id: number): void {
-  if (id === activeId.value) return;
+  if (id === frontId.value) return;
   batch(() => {
     trial.value = null;
     backToTee();
-    activeId.value = id;
+    if (id < 0) lineup.value = { ...lineup.value!, front: linedId(id) };
+    else {
+      lineup.value = null;
+      activeId.value = id;
+    }
     if (auto.value) replay();
   });
 }
@@ -423,7 +479,7 @@ export function removeFlight(id: number): void {
   const i = entries.value.findIndex((e) => e.id === id);
   if (i < 0) return;
   batch(() => {
-    trial.value = null;
+    onlyOwn();
     backToTee();
     entries.value = entries.value.filter((e) => e.id !== id);
     if (activeId.value === id) activeId.value = entries.value[Math.max(0, i - 1)]!.id;
@@ -435,7 +491,34 @@ export function removeFlight(id: number): void {
 export function tryStep(step: Trial | null): void {
   const again = !step || trial.value?.key === step.key;
   batch(() => {
+    lineup.value = null;
     trial.value = again ? null : step;
+    replay();
+  });
+}
+/** Puts these shots side by side on the field. The selected one stays selected when it is among them. */
+export function lineUp(shots: readonly Lined[], wanted?: string): void {
+  const was = lineup.peek();
+  const front = wanted ?? was?.shots[was.front]?.key;
+  batch(() => {
+    trial.value = null;
+    backToTee();
+    lineup.value = shots.length
+      ? {
+          shots,
+          front: Math.max(
+            0,
+            shots.findIndex((s) => s.key === front),
+          ),
+        }
+      : null;
+    replay();
+  });
+}
+export function endLineup(): void {
+  if (!lineup.peek()) return;
+  batch(() => {
+    lineup.value = null;
     replay();
   });
 }

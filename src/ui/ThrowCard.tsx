@@ -8,6 +8,7 @@ import { basketWords, treeWords } from "../state/place";
 import {
   activeRun,
   isOpen,
+  lineup,
   openTab,
   panel,
   pick,
@@ -214,7 +215,7 @@ function WideCard() {
       style={{ "--run": style.color, "--on-run": style.ink }}
     >
       <Picks />
-      <AimPad />
+      {!lineup.value && <AimPad />}
       <div class="numbers">
         <header>
           <span class="badge">{entry.slot + 1}</span>
@@ -288,7 +289,7 @@ function PhoneCard() {
           />
         </svg>
       </button>
-      <AimPad />
+      {!lineup.value && <AimPad />}
       <div class="numbers">
         <Said run={run} />
         <div class="release">

@@ -3,7 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { Charts } from "../render2d/Charts";
 import { SideView } from "../render2d/SideView";
 import { TopView } from "../render2d/TopView";
-import { panel, type Tab, tab, units } from "../state/store";
+import { lineup, openTab, panel, type Tab, tab, units } from "../state/store";
 import {
   AboutDisc,
   Air,
@@ -24,12 +24,14 @@ import { go, Share, Units } from "./Header";
 import { phone } from "./layout";
 import { Sign, Tables } from "./Results";
 import { Segmented } from "./Segmented";
+import { LinedUp, Shots } from "./Shots";
 import { WorkOn } from "./WorkOn";
 
 const NAMES: readonly (readonly [Tab, string])[] = [
   ["throw", "Throw"],
   ["disc", "Disc"],
   ["place", "Place"],
+  ["shots", "Shots"],
   ["result", "Result"],
   ["work", "Work on"],
 ];
@@ -60,7 +62,7 @@ export function Sheet() {
             key={key}
             type="button"
             aria-current={t === key ? "true" : undefined}
-            onClick={() => (tab.value = key)}
+            onClick={() => openTab(key)}
           >
             {name}
           </button>
@@ -70,7 +72,7 @@ export function Sheet() {
           class="more"
           aria-label="More"
           aria-current={t === "more" ? "true" : undefined}
-          onClick={() => (tab.value = "more")}
+          onClick={() => openTab("more")}
         >
           <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
             <circle cx="4" cy="10" r="2" />
@@ -121,6 +123,7 @@ function Part({ of }: { of: Tab }) {
         <Ground />
       </>
     );
+  if (of === "shots") return <Shots />;
   if (of === "work") return <WorkOn />;
   return of === "result" ? <Outcome /> : <More />;
 }
@@ -140,7 +143,7 @@ function Outcome() {
       <Segmented label="What to show" value={v} options={VIEWS} onChange={(to) => (shown.value = to)} />
       {v === "throws" && (
         <>
-          <Flights />
+          {lineup.value ? <LinedUp /> : <Flights />}
           <section class="sign" aria-label="Results">
             <Sign />
           </section>

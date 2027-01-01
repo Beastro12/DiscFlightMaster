@@ -14,7 +14,8 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Sixteen places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
 - Wind, elevation and temperature
 - "What should I work on?": farther, straighter or more even. One answer, or two when they are close, and a tap flies it next to your throw
-- Put a basket on the field. The app tells how far from it the disc lands
+- "Which shot should I throw?" Put a basket on the field and get up to five shots that reach it, side by side: backhand or forehand, hyzer, straight, turnover or flex, each with the disc from your bag that does it best, and how often a throw like yours stops near the basket. Turn the wind and all of them are worked out again
+- Your own backhand and forehand numbers, saved, and how much they vary from throw to throw
 - Put one hill or valley across the field
 - Put real trees on the field, with a lane through them. The trees stop the disc, and the app tells where it hit one
 - "Throw it for this place": launch and hyzer that fly farthest with this slope and wind. With a basket, aim, launch and hyzer that land at it

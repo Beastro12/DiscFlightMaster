@@ -94,4 +94,5 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | "16 of 16 discs pass" read as proof. It showed that we can match one source. At full power that source had a putter 40 m farther than the wind tunnel and the owner | A fit says nothing about the source. Ask a second one |
 | The finder aimed the landing at the basket, and the disc slid 23 m past | Aim at what the player wants in the end: where the disc lies |
 | Four yardsticks broke when very understable discs joined the list. They were measured at the landing, where a disc that has turned over cannot go further right | Measure an effect where it can still show, and over every disc |
+| A button that keeps a shot worked in the unit tests. In the app the list put its shots back over the kept throw at once | After a button that ends something, look at what is still running beside it |
 | Wear built in with the wrong sign, seen only because the expectation was written down first | Every new input gets its line in `scripts/variables.ts` before it gets a slider |

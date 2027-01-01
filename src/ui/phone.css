@@ -20,7 +20,7 @@ body:has(.sim.phone) {
   display: block;
 }
 .phone.open.sideways {
-  --beside: calc(clamp(272px, 37vw, 348px) + var(--cut-right));
+  --beside: calc(clamp(280px, 38vw, 360px) + var(--cut-right));
   --r: 10px;
 }
 .phone.open.upright {
@@ -58,6 +58,7 @@ body:has(.sim.phone) {
 }
 .phone .picks {
   display: flex;
+  flex: none;
   flex-wrap: nowrap;
   gap: 5px;
   padding: 0;
@@ -332,6 +333,9 @@ body:has(.sim.phone) {
 .upright:not(.open) .playback {
   padding-bottom: calc(3px + 0.6 * var(--cut-below));
 }
+.upright .bar {
+  flex-wrap: wrap;
+}
 .upright .numbers {
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
@@ -397,12 +401,12 @@ body:has(.sim.phone) {
 }
 .drawer nav button {
   flex: 1 1 auto;
-  padding: 0 4px;
+  padding: 0 3px;
   border: 0;
   border-radius: 0;
   background: none;
   color: #fff;
-  font: 600 18px / 1 var(--display);
+  font: 600 17px / 1 var(--display);
 }
 .drawer nav button:hover {
   background: var(--sign-deep);
@@ -418,7 +422,7 @@ body:has(.sim.phone) {
 .drawer nav .more,
 .drawer nav .close {
   display: grid;
-  flex: 0 0 44px;
+  flex: 0 0 38px;
   place-items: center;
 }
 .drawer-body {

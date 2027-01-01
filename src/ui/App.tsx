@@ -1,15 +1,19 @@
-import { effect, signal } from "@preact/signals";
+import { effect, type Signal, signal } from "@preact/signals";
+import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import { Charts } from "../render2d/Charts";
 import { SideView } from "../render2d/SideView";
 import { TopView } from "../render2d/TopView";
 import { Field3D } from "../render3d/Field3D";
+import { choosing } from "../state/options";
 import {
   adjusting,
   auto,
   backToMine,
+  endLineup,
   fieldReady,
   keepShared,
+  lineup,
   mine,
   notices,
   panel,
@@ -29,6 +33,7 @@ import { phone } from "./layout";
 import { Playback } from "./Playback";
 import { Results } from "./Results";
 import { Sheet } from "./Sheet";
+import { LinedUp, Shots } from "./Shots";
 import { ThrowCard } from "./ThrowCard";
 import { ValidationPage } from "./ValidationPage";
 import { WorkOn } from "./WorkOn";
@@ -92,9 +97,14 @@ export function App() {
         ) : (
           <>
             <div class="controls">
-              <Flights />
+              {lineup.value ? <LinedUp /> : <Flights />}
               {/* beside the picture, so a step can be watched while the list is read */}
-              <WorkOnPart />
+              <Folded open={choosing} title="Which shot should I throw?" end={endLineup}>
+                <Shots />
+              </Folded>
+              <Folded open={working} title="What should I work on?" end={() => trial.value && tryStep(null)}>
+                <WorkOn />
+              </Folded>
               <Controls />
             </div>
             <div class="results">
@@ -115,8 +125,15 @@ export function App() {
 
 /** Closed at first: an answer takes a few thousand throws. */
 const working = signal(false);
-function WorkOnPart() {
-  const open = working.value;
+interface FoldedProps {
+  open: Signal<boolean>;
+  title: string;
+  /** what was only tried out goes when it is closed */
+  end: () => void;
+  children: ComponentChildren;
+}
+function Folded({ open: signal, title, end, children }: FoldedProps) {
+  const open = signal.value;
   return (
     <section class="work-part">
       <h2>
@@ -124,14 +141,14 @@ function WorkOnPart() {
           type="button"
           aria-expanded={open}
           onClick={() => {
-            if (open && trial.value) tryStep(null);
-            working.value = !open;
+            if (open) end();
+            signal.value = !open;
           }}
         >
-          What should I work on?
+          {title}
         </button>
       </h2>
-      {open && <WorkOn />}
+      {open && children}
     </section>
   );
 }

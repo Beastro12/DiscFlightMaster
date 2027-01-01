@@ -27,6 +27,7 @@ import {
   uphillReading,
   wobbleReading,
 } from "../state/fields";
+import { isMine } from "../state/numbers";
 import {
   isOpen,
   isThrownForIt,
@@ -34,6 +35,7 @@ import {
   rangeOfRun,
   replay,
   resetActive,
+  saveMine,
   setAir,
   setGround,
   setMake,
@@ -43,6 +45,7 @@ import {
   setThrowType,
   setWobble,
   throwForIt,
+  throwMine,
   units,
   wholeRelease,
 } from "../state/store";
@@ -226,6 +229,30 @@ export function Styles() {
           replay();
         }}
       />
+      <MyNumbers />
+    </div>
+  );
+}
+
+/** The own numbers of this type: one tap throws them, one tap keeps these. */
+function MyNumbers() {
+  const { throw: t } = ownRun.value.entry;
+  const mine = isMine(t);
+  return (
+    <div class="change my-pair">
+      <button
+        type="button"
+        disabled={mine}
+        onClick={() => {
+          throwMine(t.throwType);
+          replay();
+        }}
+      >
+        Throw my {t.throwType}
+      </button>
+      <button type="button" disabled={mine} onClick={saveMine}>
+        {mine ? `Saved as my ${t.throwType}` : `Save as my ${t.throwType}`}
+      </button>
     </div>
   );
 }

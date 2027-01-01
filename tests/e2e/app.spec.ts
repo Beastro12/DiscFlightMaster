@@ -594,6 +594,66 @@ test("what to work on: an answer for each wish, and a tap flies it beside the ow
   await expect(page.getByText("The answer shows when this throw has landed.")).toBeVisible();
 });
 
+test("which shot: side by side, searched again when the wind turns, and kept with one tap", async ({
+  page,
+}) => {
+  // three searches of some thousand throws, on a machine that also has to draw the field without a graphics chip
+  test.slow();
+  // only the disc in the hand: enough to see it work
+  await page.evaluate(() => localStorage.setItem("discflightmaster.bag.v1", "[]"));
+  await page.reload();
+  const card = page.getByRole("region", { name: "Numbers of this throw" });
+  const own = (await card.getByRole("heading").textContent())!;
+  await page.getByRole("button", { name: "Which shot should I throw?" }).click();
+  await page.getByRole("button", { name: /^Basket at 80/ }).click();
+  const list = page.locator('section[aria-label="Shots"]');
+  const shots = page.locator(".shots button.shot");
+  await expect(list).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  const many = await shots.count();
+  expect(many).toBeGreaterThan(3);
+  await expect(shots.first()).toContainText(/\d of 10/);
+  // all of them in the tables, side by side
+  await expect(throwsShown(page)).toHaveCount(many);
+  await shots.nth(1).click();
+  await expect(card.locator(".met")).toContainText("basket");
+
+  // head wind: another answer, with what it was before, and the chosen shot thrown unchanged
+  await page.getByRole("textbox", { name: "Wind, km/h" }).fill("22");
+  await page.getByRole("textbox", { name: "Wind, km/h" }).press("Enter");
+  await expect(list).toHaveAttribute("aria-busy", "true");
+  await expect(list).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  await expect(shots.filter({ hasText: "was" }).first()).toBeVisible();
+  await expect(page.locator(".shots .met")).toContainText(/thrown just as before: .* of 10, was/, {
+    timeout: 20_000,
+  });
+
+  // only forehands, then one of them becomes a throw of one's own
+  await page.getByRole("combobox", { name: "Backhand or forehand" }).selectOption("Forehand");
+  await expect(list).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
+  for (const text of await shots.allInnerTexts()) expect(text).toContain("Forehand");
+  await page.getByRole("button", { name: "Keep as my throw" }).click();
+  await expect(page.getByRole("textbox", { name: "Name of this throw" })).toHaveValue(/^Forehand/);
+  await expect(page.getByRole("button", { name: `Edit throw 1: ${own}` })).toBeVisible();
+  await expect(throwsShown(page)).toHaveCount(2);
+});
+
+test("my numbers: saved per throw type, thrown with one tap", async ({ page }) => {
+  await set(page, "Speed", "88");
+  await page.getByRole("button", { name: "Save as my backhand" }).click();
+  await expect(page.getByRole("button", { name: "Saved as my backhand" })).toBeDisabled();
+  // the other type comes with its own numbers, and back again
+  await page.getByRole("button", { name: "Forehand", exact: true }).click();
+  await expect(number(page, "Speed")).not.toHaveValue("88");
+  await expect(number(page, "Spin")).toHaveValue("750");
+  await page.getByRole("button", { name: "Backhand", exact: true }).click();
+  await expect(number(page, "Speed")).toHaveValue("88");
+  await set(page, "Speed", "60");
+  await page.getByRole("button", { name: "Throw my backhand" }).click();
+  await expect(number(page, "Speed")).toHaveValue("88");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Saved as my backhand" })).toBeVisible();
+});
+
 test("the distance comes with a range, the ground only as one", async ({ page }) => {
   await expect(page.locator(".likely")).toContainText(/Likely \d+ to \d+\sm/);
   await expect(page.locator(".likely")).toContainText(/Then \d+ to \d+\sm on the ground/);

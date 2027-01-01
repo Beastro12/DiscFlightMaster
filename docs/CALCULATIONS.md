@@ -262,6 +262,32 @@ It used to aim the landing at the basket, at full power. A Teebird for a basket 
 
 The spread is that of one experienced player (P): 2.3 km/h, 1.5° nose and launch, 3° hyzer, 37 rpm. For the direction nothing was found, it is taken equal to the launch.
 
+## Which shot should I throw (1 Jan 2027)
+Code: `src/state/shots.ts` (one disc), `src/state/options.ts` (the whole bag), `src/state/numbers.ts` (the player). Test: `scripts/shots.ts`.
+
+- **Question (P):** the same spot and wind, but another shot: a forehand, a hyzer, a turnover, another disc. Which one, and what if the wind turns?
+- **Search:** for each disc in the bag, backhand and forehand: 5 launch and 9 hyzer angles. Aim and power are set so that the disc comes to rest at the basket, at most with the full power of this player. Kept is the best of each kind: hyzer, straight, turnover, flex. The name comes from the path, not from the release.
+- **Chance:** 40 throws that vary as the player's do, with a disc that is not exactly known and a gust. Counted is who stops within 10 m, the putting circle. The shots that are shown are thrown another 100 times with fresh luck, because the best of many is partly the luckiest one.
+- **How much throws vary:** 81 drives of one experienced player (P). For the direction no numbers were found. It is taken to vary as much as the launch (INF).
+- **Forehand until the player enters their own:** 0.91 of the backhand speed, measured on 21 competitive players (Kallio and Merelä 2025), and 750 rpm of one experienced player (P).
+- **Not proven:** no source says how often players land within 10 m at each distance. Real throws also miss by misjudging wind and distance. So the numbers are for comparing shots, and the app says so.
+
+**Seventeen situations, the answer written down before the first run, no mismatch** (bag: Destroyer, Firebird, Teebird, Roadrunner, Buzzz, Aviar; 97 km/h backhand, 88 km/h forehand):
+
+| Situation | Expected | Model |
+|---|---|---|
+| 60 m, calm | A slow disc with less than full power does it | Buzzz backhand hyzer, 81 % power |
+| 105 m, calm | A driver | Firebird, 57 of 100. At 60 m nearly all |
+| 80 m, 6 m/s head wind | Harder, a more stable disc | 49 of 100 after 90 in calm air, Firebird |
+| 80 m, 6 m/s from the side | Harder, from both sides | 80 and 66 of 100 |
+| Lane of 10 m between trees | Harder, some hit a trunk | 56 of 100, straight shots with a putter in front, 17 hit a trunk |
+| Basket 20 m to the left behind trees | Backhand hyzer or forehand turnover | Backhand hyzer |
+| Basket 20 m to the right behind trees | Forehand hyzer or backhand turnover | Forehand hyzer |
+| Uphill, downhill by 10 % | The same shot needs more, less power | Yes |
+| Left-hander, mirrored wind | The same shots as often | Within 15 of 100 |
+| Half the variation | More often near the basket | Yes |
+| Wind turns from head to tail, same throw | Worse than a new choice | 3 of 100, the new choice 93 |
+
 ## Hill, valley and trees (1 Jan 2027)
 `node scripts/run.mjs scripts/places.ts`, all INF, Destroyer, standard throw of 97 km/h unless another is named. The script ends with an error when an expectation does not hold.
 

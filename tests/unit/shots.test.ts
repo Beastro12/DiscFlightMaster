@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DISCS } from "../../src/data/discs";
+import { DEFAULT_AIR, DEFAULT_GROUND, STARTER_THROW } from "../../src/state/fields";
+import { ENOUGH, fromThrows, isMine, readNumbers, setNumbers, typical } from "../../src/state/numbers";
+import { choose, nameOf, type Option } from "../../src/state/options";
+import { CIRCLE, finished, lookAgain, type Situation, shotsAt, TYPICAL_SPREAD } from "../../src/state/shots";
+import * as store from "../../src/state/store";
+
+vi.stubGlobal("matchMedia", () => ({ matches: false }));
+const LINK = "#v=1&u=m&f=Test~destroyer~BR~26.8224~1100~9~0~0~0~1~0~0~0~15";
+beforeEach(() => void store.openHash(LINK));
+
+const q: Situation = {
+  disc: DISCS.teebird!,
+  throw: STARTER_THROW,
+  air: DEFAULT_AIR,
+  ground: { ...DEFAULT_GROUND, basketM: 70 },
+  spread: TYPICAL_SPREAD,
+};
+
+describe("shots for a basket", () => {
+  const shots = shotsAt(q);
+  it("are of different kinds, best first, and the planned throw ends at the basket", () => {
+    expect(new Set(shots.map((s) => s.kind)).size).toBe(shots.length);
+    expect(shots.length).toBeGreaterThan(2);
+    for (const [i, s] of shots.entries()) {
+      if (i) expect(s.chance).toBeLessThanOrEqual(shots[i - 1]!.chance);
+      expect(finished(q, s).away).toBeLessThan(CIRCLE);
+      expect(s.power).toBeLessThanOrEqual(1);
+    }
+  });
+  it("looked at again give the same answer every time, and a worse one in a wind they were not made for", () => {
+    const once = finished(q, shots[0]!);
+    expect(finished(q, shots[0]!)).toEqual(once);
+    expect(lookAgain(q, once).chance).toBe(once.chance);
+    const windy = lookAgain({ ...q, air: { ...q.air, windMs: 8, windFromDeg: 0 } }, once);
+    expect(windy.chance).toBeLessThan(once.chance - 0.1);
+    expect(windy.throw).toEqual(once.throw);
+  });
+});
+
+describe("the five that are shown", () => {
+  const shot = (
+    type: Option["type"],
+    kind: Option["kind"],
+    discId: string,
+    chance: number,
+    away = 1,
+  ): Option => ({
+    type,
+    kind,
+    discId,
+    chance,
+    away,
+    middle: 5,
+    power: 1,
+    trees: 0,
+    throw: STARTER_THROW,
+  });
+  const all = [
+    shot("backhand", "hyzer", "a", 0.9),
+    shot("backhand", "hyzer", "b", 0.8),
+    shot("backhand", "hyzer", "c", 0.7),
+    shot("forehand", "turnover", "a", 0.3),
+    shot("backhand", "flex", "b", 0.2),
+    shot("forehand", "hyzer", "b", 0.95, 30),
+  ];
+  it("show different ways first, then the next best disc, and nothing that does not get there", () => {
+    const list = choose(all, null, null);
+    expect(list.map((o) => o.chance)).toEqual([0.9, 0.8, 0.7, 0.3, 0.2]);
+    expect(new Set(list.map(nameOf)).size).toBe(3);
+  });
+  it("keep to the wish", () => {
+    expect(choose(all, "forehand", null).map(nameOf)).toEqual(["Forehand turnover"]);
+    expect(choose(all, null, "flex").map((o) => o.discId)).toEqual(["b"]);
+    expect(choose(all, "backhand", "straight")).toEqual([]);
+  });
+  it("say how far is missing when nothing gets there", () => {
+    const short = all.map((o, i) => ({ ...o, away: 20 + i }));
+    expect(choose(short, null, null)).toEqual([short[0]]);
+  });
+});
+
+describe("my numbers", () => {
+  it("survive what is broken, and keep to what is possible", () => {
+    const first = readNumbers(null);
+    expect(first).toEqual({ backhand: typical("backhand"), forehand: typical("forehand") });
+    for (const text of ["no json", "null", "7", '{"backhand":3}']) expect(readNumbers(text)).toEqual(first);
+    const read = readNumbers(
+      '{"backhand":{"speedMs":900,"spread":{"noseDeg":-4,"aimDeg":99}},"forehand":{"used":false}}',
+    );
+    expect(read.backhand.speedMs).toBeLessThan(50);
+    expect(read.backhand.spread.noseDeg).toBe(0);
+    expect(read.backhand.spread.aimDeg).toBeLessThan(20);
+    expect(read.forehand.used).toBe(false);
+  });
+  it("come from measured throws: the middle, and a spread that one bad throw cannot pull away", () => {
+    const list = Array.from({ length: 21 }, (_, i) => ({ speedMs: 20 + 0.1 * (i - 10), noseDeg: null }));
+    list[0]!.speedMs = 5;
+    const mine = fromThrows(list, "backhand")!;
+    expect(mine.speedMs).toBeCloseTo(20, 1);
+    expect(mine.spread.speedMs).toBeGreaterThan(0.5);
+    expect(mine.spread.speedMs).toBeLessThan(0.9);
+    expect(mine.noseDeg).toBe(typical("backhand").noseDeg);
+    expect(fromThrows(list.slice(0, ENOUGH - 1), "backhand")).toBeNull();
+  });
+  it("are thrown with one tap, and follow the throw type while they are untouched", () => {
+    setNumbers("backhand", { speedMs: 25 });
+    store.throwMine("backhand");
+    expect(isMine(store.ownRun.value.entry.throw)).toBe(true);
+    store.setThrowType("forehand");
+    expect(store.ownRun.value.entry.throw.speedMs).toBe(typical("forehand").speedMs);
+    store.setThrow({ speedMs: 20 });
+    store.setThrowType("backhand");
+    expect(store.ownRun.value.entry.throw.speedMs).toBe(20);
+    store.saveMine();
+    expect(isMine(store.ownRun.value.entry.throw)).toBe(true);
+    setNumbers("backhand", typical("backhand"));
+  });
+});
+
+describe("shots side by side on the field", () => {
+  const line = ["teebird", "buzzz", "aviar"].map((discId, i) => ({
+    key: discId,
+    name: `Shot ${i + 1}`,
+    discId,
+    throw: { ...STARTER_THROW, aimDeg: i },
+  }));
+  const names = () => store.runs.value.map((r) => r.entry.name);
+  it("take the place of the own throws, which stay as they are", () => {
+    const own = store.entries.value;
+    store.lineUp(line);
+    expect(names()).toEqual(["Shot 1", "Shot 2", "Shot 3"]);
+    store.pick(store.runs.value[1]!.entry.id);
+    expect(store.activeRun.value.entry.name).toBe("Shot 2");
+    expect(store.ownRun.value.entry).toBe(own[0]);
+    // another wind: they fly there too
+    const calm = store.activeRun.value.flight.summary.carryM;
+    store.setAir({ windMs: 8, windFromDeg: 0 });
+    expect(names()).toHaveLength(3);
+    expect(store.activeRun.value.flight.summary.carryM).toBeLessThan(calm - 3);
+    // a new list keeps the one in front, also when it has moved
+    store.lineUp([line[1]!, line[0]!]);
+    expect(store.activeRun.value.entry.name).toBe("Shot 2");
+    store.endLineup();
+    expect(names()).toEqual(["Test"]);
+    expect(store.entries.value[0]!.throw).toBe(own[0]!.throw);
+  });
+  it("end when the own throw is changed, and the one in front can be kept", () => {
+    store.lineUp(line);
+    store.setThrow({ hyzerDeg: 3 });
+    expect(names()).toEqual(["Test"]);
+    store.lineUp(line);
+    store.addFlight();
+    expect(store.lineup.value).toBeNull();
+    expect(names()).toHaveLength(2);
+    expect(store.activeRun.value.entry.discId).toBe("teebird");
+    store.lineUp(line);
+    store.openTab("throw");
+    expect(names()).toHaveLength(2);
+    store.lineUp([]);
+    expect(names()).toHaveLength(2);
+  });
+});
