@@ -371,6 +371,15 @@ test("path off hides the result on a phone too", async ({ page }) => {
   await expect(card(page, "Carry")).toContainText(/\d\sm/);
 });
 
+test("a throw pressed right after aiming flies on", async ({ page }) => {
+  await open(page, 956, 369);
+  await pad(page).press("ArrowRight");
+  await page.locator(".play").click();
+  // longer than the pad waits for another touch
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".play")).toContainText("Pause");
+});
+
 test("the accuracy page fits a phone, upright and sideways", async ({ page }) => {
   for (const [w, h] of [
     [440, 740],

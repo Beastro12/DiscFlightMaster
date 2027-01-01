@@ -575,7 +575,10 @@ export function replay(): void {
 }
 
 export function seek(t: number): void {
-  time.value = Math.min(duration.value, Math.max(0, t));
+  batch(() => {
+    adjusting.value = false;
+    time.value = Math.min(duration.value, Math.max(0, t));
+  });
 }
 /** A button that says "throw" throws, also when nothing flies by itself. */
 export function throwNow(): void {
@@ -590,8 +593,12 @@ export function rewind(): void {
   time.value = 0;
 }
 export function togglePlay(): void {
-  if (!playing.value && time.value >= duration.value) time.value = 0;
-  playing.value = !playing.value;
+  batch(() => {
+    // whoever presses Throw is done with aiming: nothing that waited for the aim may stop this throw
+    adjusting.value = false;
+    if (!playing.value && time.value >= duration.value) time.value = 0;
+    playing.value = !playing.value;
+  });
 }
 
 const snapshot = () => ({

@@ -85,7 +85,7 @@ export function AimPad() {
     holdForChange();
   };
   const end = () => {
-    timers.current.fly = window.setTimeout(replay, THEN);
+    timers.current.fly = window.setTimeout(() => adjusting.peek() && replay(), THEN);
     timers.current.hide = window.setTimeout(() => (aiming.value = false), SHOWN);
   };
   const straight = () => {
