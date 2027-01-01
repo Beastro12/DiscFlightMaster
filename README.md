@@ -26,6 +26,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - A thrower runs up and lets the disc go exactly as your numbers say: backhand and forehand, either hand. A switch sends the thrower away
 - Look at a flight from behind, from the tee, from close by, from the side or from above, or press Fit to get every throw into the picture
 - Point at a number under the field and see what it does: the same throw with this number lower and higher. Drag the number to change it. On a phone: hold it, then slide.
+- Pull the landing to another spot, and the app finds the throw that lands there: with other angles, or with other aim and power. Or it says that nothing does, and how near you get
 - Freeze the disc along its flight, to see it turn over and fade
 - Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then it can Stay, Look after the disc or Follow it, and one place can be kept
 - Every distance comes with a range: what the disc versions that fit the same filmed flights say about this throw

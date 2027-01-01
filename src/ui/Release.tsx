@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { FanKey } from "../state/fan";
-import { isOwnThrow, pointed } from "../state/fanned";
+import { pointed } from "../state/fanned";
 import { clampTo, type Field, fieldOf } from "../state/fields";
 import {
   adjusting,
   holdForChange,
+  isOwnThrow,
   openTab,
   ownRun,
   replay,

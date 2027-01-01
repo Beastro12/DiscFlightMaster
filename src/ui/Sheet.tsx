@@ -26,6 +26,7 @@ import { Flights } from "./Flights";
 import { Foot } from "./Foot";
 import { go, Share, Units } from "./Header";
 import { phone } from "./layout";
+import { PullStart } from "./Pull";
 import { Sign, Tables } from "./Results";
 import { Segmented } from "./Segmented";
 import { LinedUp, Shots } from "./Shots";
@@ -120,6 +121,7 @@ function Part({ of }: { of: Tab }) {
     return (
       <>
         <Release />
+        <PullStart />
         <Change />
         <Styles />
       </>

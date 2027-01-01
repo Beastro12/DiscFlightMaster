@@ -184,13 +184,19 @@ export class CameraRig {
       bottom: Math.max(0.3 * high, high - this.low * perPixel),
     };
   }
-  /** Goes to the place on the ground under this point of the picture. False when there is only sky. */
-  goTo(x: number, y: number): boolean {
-    const way = new Vector3((2 * x) / this.width - 1, 1 - (2 * y) / this.height, 0.5)
+  private wayTo(x: number, y: number): Vector3 {
+    return new Vector3((2 * x) / this.width - 1, 1 - (2 * y) / this.height, 0.5)
       .unproject(this.camera)
       .sub(this.camera.position)
       .normalize();
-    const spot = this.own.groundAlong(way);
+  }
+  /** The ground under this point of the picture as it is drawn now, whatever the camera. null for the sky. */
+  groundAt(x: number, y: number): Vector3 | null {
+    return this.own.groundAlong(this.wayTo(x, y), this.camera.position, 1500);
+  }
+  /** Goes to the place on the ground under this point of the picture. False when there is only sky. */
+  goTo(x: number, y: number): boolean {
+    const spot = this.own.groundAlong(this.wayTo(x, y));
     if (!spot) return false;
     this.hold();
     this.own.goTo(spot);

@@ -11,6 +11,19 @@ export interface Hands {
   spot(x: number, y: number): void;
   /** nothing touches the picture any more */
   done(): void;
+  /**
+   * Something on the field is under the pointer, css pixels from the corner, or a finger may move it from anywhere.
+   * "now": the move that follows is for it and not for the camera. "tap": only when the pointer does not move.
+   */
+  grab(x: number, y: number, finger: boolean): "now" | "tap" | null;
+  /** it moves, css pixels right and down since the last time */
+  drag(dx: number, dy: number): void;
+  /** it is let go, or tapped */
+  drop(tapped: boolean): void;
+  /** a mouse without a button over the picture, or null when it leaves */
+  over(at: { x: number; y: number } | null): void;
+  /** an arrow key, steps right and down. True when it was for something on the field */
+  nudge(dx: number, dy: number, far: boolean): boolean;
 }
 
 /** a finger is never quite still: it has to move this far before the camera does, css pixels */
@@ -41,6 +54,12 @@ export function listen(el: HTMLElement, hands: Hands): () => void {
   /** more than one finger has been down: then the end is not a tap */
   let many = false;
   let tapped = { at: -1e9, x: 0, y: 0 };
+  /** what the first finger holds on the field */
+  let held: "now" | "tap" | null = null;
+  const inside = (e: PointerEvent): [number, number] => {
+    const box = el.getBoundingClientRect();
+    return [e.clientX - box.left, e.clientY - box.top];
+  };
 
   const begin = () => {
     if (moving) return;
@@ -60,20 +79,42 @@ export function listen(el: HTMLElement, hands: Hands): () => void {
       // so that the arrow keys go on from here. A finger has no keys, and would only see the frame
       el.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     }
-    if (down.size === 0) [moving, gone, many] = [false, 0, false];
-    else many = true;
+    if (down.size === 0) {
+      [moving, gone, many] = [false, 0, false];
+      // the right button and Shift are for the camera
+      const plain = e.button === 0 && !e.shiftKey;
+      held = plain ? hands.grab(...inside(e), e.pointerType !== "mouse") : null;
+    } else {
+      many = true;
+      // two fingers are for the camera
+      if (held === "now" && moving) hands.drop(false);
+      if (held) [held, moving] = [null, false];
+    }
     down.set(e.pointerId, { x: e.clientX, y: e.clientY });
     el.setPointerCapture(e.pointerId);
   });
   on("pointermove", (e) => {
     const was = down.get(e.pointerId);
-    if (!was) return;
+    if (!was) {
+      if (e.pointerType === "mouse" && !e.buttons) {
+        const [x, y] = inside(e);
+        hands.over({ x, y });
+      }
+      return;
+    }
     if (down.size > 2) return;
     const [dx, dy] = [e.clientX - was.x, e.clientY - was.y];
     if (down.size === 1) {
       gone += Math.hypot(dx, dy);
       // what is lost in the slack is made up for, so the picture sticks to the finger
       if (!moving && gone < SLACK) return;
+      if (held === "now") {
+        moving = true;
+        was.x = e.clientX;
+        was.y = e.clientY;
+        return hands.drag(dx, dy);
+      }
+      held = null;
       begin();
       was.x = e.clientX;
       was.y = e.clientY;
@@ -91,6 +132,13 @@ export function listen(el: HTMLElement, hands: Hands): () => void {
   });
   const up = (e: PointerEvent, tap: boolean) => {
     if (!down.delete(e.pointerId) || down.size) return;
+    const was = held;
+    held = null;
+    if (was && (moving || (tap && !many))) {
+      hands.drop(!moving);
+      moving = false;
+      return;
+    }
     if (moving) {
       moving = false;
       hands.done();
@@ -109,6 +157,7 @@ export function listen(el: HTMLElement, hands: Hands): () => void {
   };
   on("pointerup", (e) => up(e, true));
   on("pointercancel", (e) => up(e, false));
+  on("pointerleave", () => hands.over(null));
   on("contextmenu", (e) => e.preventDefault());
 
   let rest = 0;
@@ -139,6 +188,7 @@ export function listen(el: HTMLElement, hands: Hands): () => void {
     if (!way && !near) return;
     e.preventDefault();
     e.stopPropagation();
+    if (way && hands.nudge(...way, e.shiftKey)) return;
     hands.take();
     if (near) hands.zoom(near);
     // an arrow moves the camera, so the picture goes the other way

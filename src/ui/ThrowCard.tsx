@@ -6,6 +6,7 @@ import { difference } from "../state/difference";
 import { fan } from "../state/fanned";
 import { coverName, DEFAULT_AIR, fieldOf, PLACES, placeOf, THROW_FIELDS } from "../state/fields";
 import { basketWords, mandoWords, treeWords } from "../state/place";
+import { pulling } from "../state/pulling";
 import {
   activeRun,
   isOpen,
@@ -22,6 +23,7 @@ import {
 } from "../state/store";
 import { show, showSide, span, type Units } from "../state/units";
 import { AimPad } from "./AimPad";
+import { PullCard, PullHint } from "./Pull";
 import { bare, type Numbers, Release } from "./Release";
 import { TheirsLine } from "./Theirs";
 
@@ -157,6 +159,12 @@ function Said({ run }: { run: Run }) {
   const { entry, flight, start } = run;
   const u = units.value;
   const open = isOpen(run);
+  if (pulling.value)
+    return (
+      <div class="said">
+        <PullCard run={run} />
+      </div>
+    );
   if (fan.value?.words)
     return (
       <div class="said">
@@ -173,6 +181,7 @@ function Said({ run }: { run: Run }) {
   return (
     <div class="said">
       <TheirsLine held="sideways" />
+      <PullHint />
       {trial.value && <p class="met">Only trying: {trial.value.name.toLowerCase()}</p>}
       {open && place.length > 0 && <p class="met">{place.join(". ")}</p>}
       {open && start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}

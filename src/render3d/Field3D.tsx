@@ -2,6 +2,16 @@ import { effect, untracked } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { fan } from "../state/fanned";
 import { asked, bare, clearLines, frozen, groundLines, lines, myPlace, startLine } from "../state/look";
+import {
+  isPulling,
+  mayPull,
+  nudgePull,
+  overMarker,
+  pulling,
+  pullSpot,
+  settlePull,
+  startPull,
+} from "../state/pulling";
 import type { OwnMode, Run } from "../state/store";
 import {
   activeRun,
@@ -94,7 +104,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   const covered = (): Covered => {
     const b = canvas.getBoundingClientRect();
     const buttons = [
-      ...document.querySelectorAll(".aim, .cameras > *, .bar > *, .gear, .chips, .tools, .welcome"),
+      ...document.querySelectorAll(".aim, .cameras > *, .bar > *, .gear, .chips, .tools, .welcome, .pull"),
     ].map((button) => {
       const r = button.getBoundingClientRect();
       return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
@@ -114,7 +124,11 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
       return { left: 0, right: aside, below, low: (bare.peek() ? 24 : 124) - below, buttons };
     }
     const numbers = document.querySelector<HTMLElement>(".card .numbers")?.getBoundingClientRect();
-    return { left: 0, right, below: numbers ? b.bottom - numbers.top : 0, buttons };
+    // the card of a pulled landing stands at the left: the field moves beside it where there is room
+    const card = document.querySelector(".pull")?.getBoundingClientRect();
+    const left = card && phone.peek() === "sideways" && !right ? card.right - b.left : 0;
+    const over = phone.peek() === "upright" && card ? card : numbers;
+    return { left, right, below: over ? b.bottom - over.top : 0, buttons };
   };
   let alive = true;
   /** the disc flew, or a finger moved the camera: pictures have to keep up */
@@ -245,6 +259,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
         secret: !preview.peek(),
         still: calm.matches,
         fan: fan.peek(),
+        pull: pulling.peek(),
         look: {
           lines: lines.peek(),
           clear: clearLines.peek(),
@@ -272,7 +287,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   size.observe(canvas);
   // the settings open and close over the picture: its size stays, its middle moves
   const aside = effect(() => {
-    void [panel.value, layout.value, bare.value];
+    void [panel.value, layout.value, bare.value, isPulling.value];
     requestAnimationFrame(() => {
       if (!alive || lost || !canvas.clientWidth) return;
       // What lies on the picture can grow: the numbers on a phone, the open panel in a wide window. Watching the same one
@@ -288,6 +303,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     void [visibleRuns.value, activeRun.value, units.value, camera.value];
     void [time.value, runUp.value, playing.value, adjusting.value, preview.value, hasThrower.value];
     void [lines.value, clearLines.value, groundLines.value, startLine.value, frozen.value, fan.value];
+    void pulling.value;
     request();
   });
 
@@ -308,7 +324,38 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     move();
     request();
   };
+  /** the ring or the marker is under this point, or nearly */
+  const onRing = (x: number, y: number, near: number) => {
+    const p = pulling.peek();
+    if (!p) return mayPull() && scene.isMarker(x, y, near);
+    const at = scene.onScreen(p.to);
+    return Math.hypot(at.x - x, at.y - y) < 32 + near || scene.isMarker(x, y, near);
+  };
   const letGo = listen(canvas, {
+    grab(x, y, finger) {
+      // a finger would hide what it pulls: it slides anywhere, like on the pad for the aim
+      if (pulling.peek()) return finger || onRing(x, y, 2) ? "now" : null;
+      if (!onRing(x, y, finger ? 9 : 2)) return null;
+      return camera.peek() === "above" ? "now" : "tap";
+    },
+    drag(dx, dy) {
+      startPull();
+      const p = pulling.peek();
+      if (!p) return;
+      const at = scene.onScreen(p.to);
+      const spot = scene.groundAt(at.x + dx, at.y + dy);
+      if (spot) pullSpot({ x: spot.x, y: spot.y });
+    },
+    drop(tapped) {
+      if (tapped) startPull();
+      else settlePull();
+    },
+    over(at) {
+      const on = at !== null && onRing(at.x, at.y, 2);
+      canvas.style.cursor = on ? "grab" : "";
+      overMarker.value = on && !pulling.peek();
+    },
+    nudge: nudgePull,
     take() {
       const from = camera.peek();
       if (isOwn(from)) return;

@@ -261,6 +261,15 @@ Asked for by the owner (P):
   - Drag one sideways to change it, with Shift ten times finer, or use the arrow keys. Then it waits for the Throw button. "was 96.8" puts the old value back. A click opens the settings as before.
   - No fan in the middle of a flight, while the result is a secret, or while shots of a list are on the field.
   - `tests/unit/fan.test.ts`: each line is the flight that the same number gives when it is set by hand, and one step brings what "Work on" says it brings (within 15 cm, that screen flies in coarser steps of time).
+- **The landing can be pulled** (1 Jan 2027, approved by the owner). `src/state/pull.ts`, `pulling.ts`, `src/ui/Pull.tsx`.
+  - It turns "what happens if" round into "how do I get it there". Same physics, searched backwards: no flight changes.
+  - Click the landing marker, or the button under the numbers. The view goes to Above, because behind the thrower one pixel at 120 m is about 2 m. Pull the ring; on a phone slide anywhere, so that the finger hides nothing. Arrow keys move it by 1 m, with Shift by 5 m, Escape puts all back.
+  - Two numbers may change at a time: launch and hyzer, or aim and power. Three give no clear answer. Nose, wobble and height stay. Spin goes along with the speed.
+  - The answer is the throw with little change, in typical steps (`TYPICAL_STEP`), that lands within 1 m. One step may cost 15 cm beside the spot. Without that price a Mamba got 18 km/h more for the last 75 cm.
+  - The line that was pulled to the spot stays when it is let go, also where another throw would need less. Only when that line does not get there does it look for another one.
+  - "Not possible" is often the right answer. Then a sentence says how near it gets and what the other two numbers do.
+  - It aims at the landing, not at where the disc stops: how far a disc goes on the ground is an estimate.
+  - Checked with 28 discs, 12 spots each, both ways (672): every one lands within 1 m, or nothing does. Against a slow search over everything, also over hills, past trees, by the mando and in wind: nothing lands more than 1 m nearer.
 - **Frozen discs:** a switch under Lines. The chosen throw shows its disc at every half second, or every second one where they are crowded, with its true tilt and a dark underside. Larger than life, 36 points wide, so they are left out while the camera flies behind the disc: there they would make the flight look slow.
 - **Throws are chips at the top left:** choose, hide, show only this one. The line of the chosen throw can be hidden too, its disc stays.
 - **Your own camera** (`src/render3d/own.ts`, `gestures.ts`): any place above the ground. Stay keeps place and direction, Look turns after the disc and zooms like television, Follow keeps distance and angle. It keeps its place for the next throw.

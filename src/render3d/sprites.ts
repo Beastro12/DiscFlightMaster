@@ -187,3 +187,37 @@ export function landingBadge(text: string, color: string, order: number): Screen
   s.sprite.center.set(0.5, 1);
   return s;
 }
+
+/** Where a pulled landing should be: a ring with a way out on four sides. It can be taken hold of. */
+export function pullRing(order: number): ScreenSprite {
+  const k = 3;
+  const size = 64;
+  const [canvas, ctx] = makeCanvas(size * k, size * k);
+  ctx.scale(k, k);
+  ctx.translate(size / 2, size / 2);
+  ctx.lineJoin = ctx.lineCap = "round";
+  const shape = new Path2D("M19 0A19 19 0 1 1 -19 0A19 19 0 1 1 19 0");
+  const arrows = new Path2D(
+    "M-4.5 -24.5L0 -29L4.5 -24.5M-4.5 24.5L0 29L4.5 24.5M-24.5 -4.5L-29 0L-24.5 4.5M24.5 -4.5L29 0L24.5 4.5",
+  );
+  for (const [color, wide] of [
+    ["rgb(13 49 41 / 0.75)", 6],
+    ["#ffffff", 2.8],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = wide;
+    ctx.stroke(shape);
+    ctx.stroke(arrows);
+  }
+  return screenSprite(canvas, size, size, order);
+}
+/** From that ring to where the disc lands when it gets no nearer. Is stretched to its length. */
+export function tether(order: number): ScreenSprite {
+  const k = 4;
+  const [canvas, ctx] = makeCanvas(8, 4 * k);
+  ctx.fillStyle = "rgb(13 49 41 / 0.75)";
+  ctx.fillRect(0, 0, 8, 4 * k);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, k, 8, 2 * k);
+  return screenSprite(canvas, 8, 4, order);
+}

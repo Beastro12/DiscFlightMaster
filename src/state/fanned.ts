@@ -1,20 +1,8 @@
 import { computed, effect, signal } from "@preact/signals";
 import { discOf } from "../data/discs/own";
 import { type FanKey, type FanThrow, type Flown, fanWords, openFan } from "./fan";
-import {
-  adjusting,
-  duration,
-  lineup,
-  ownRun,
-  playing,
-  preview,
-  type Run,
-  runUp,
-  time,
-  trial,
-  units,
-  wholeRelease,
-} from "./store";
+import { pulling } from "./pulling";
+import { adjusting, atRest, ownRun, type Run, units, wholeRelease } from "./store";
 
 /** The number the pointer rests on, or the finger holds. */
 export const pointed = signal<FanKey | null>(null);
@@ -30,21 +18,8 @@ export interface Fan {
 }
 export const fan = signal<Fan | null>(null);
 
-/** The numbers on the screen are the player's own throw, and not a shot from a list or a step to try. */
-export const isOwnThrow = computed(() => !trial.value && !lineup.value);
-/**
- * Not during a flight, where it would be in the way, and not while the result is a secret, which it would give away.
- * Before the throw, or when all have come to rest.
- */
-const mayOpen = computed(
-  () =>
-    isOwnThrow.value &&
-    preview.value &&
-    !playing.value &&
-    !adjusting.value &&
-    runUp.value === 0 &&
-    (time.value === 0 || time.value >= duration.value),
-);
+/** Not while a number moves, and not beside a landing that is being pulled: that has lines and words of its own. */
+const mayOpen = computed(() => atRest.value && !adjusting.value && !pulling.value);
 
 /**
  * Flies the fan for the number that is pointed at, one throw at a time so that the page can draw and

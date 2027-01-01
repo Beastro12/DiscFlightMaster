@@ -239,6 +239,21 @@ export const duration = computed(() =>
   Math.max(0.1, ...visibleRuns.value.map((r) => r.flight.samples[r.flight.samples.length - 1]!.t)),
 );
 
+/** The numbers on the screen are the player's own throw, and not a shot from a list or a step to try. */
+export const isOwnThrow = computed(() => !trial.value && !lineup.value);
+/**
+ * When something may be tried out on the field: not during a flight, where it would be in the way, and not while the
+ * result is a secret, which it would give away. Before the throw, or when all have come to rest.
+ */
+export const atRest = computed(
+  () =>
+    isOwnThrow.value &&
+    preview.value &&
+    !playing.value &&
+    runUp.value === 0 &&
+    (time.value === 0 || time.value >= duration.value),
+);
+
 // --- what may be shown while the path before the throw is off ---
 const seen = new WeakSet<Flight>();
 const news = signal(0);

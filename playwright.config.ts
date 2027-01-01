@@ -39,10 +39,10 @@ export default defineConfig({
       testMatch: "desk.spec.ts",
       use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.5 },
     },
-    // The numbers in the bar, by mouse and by finger. Again it is not the picture that is looked at.
+    // The numbers in the bar and the landing that is pulled, by mouse and by finger. Again it is not the picture that is looked at.
     {
       name: "bar",
-      testMatch: "fan.spec.ts",
+      testMatch: /(fan|pull)\.spec\.ts/,
       use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.5, hasTouch: true },
     },
     // One dot per point. With the six of a real phone the processor draws six times as much, and no test looks at it

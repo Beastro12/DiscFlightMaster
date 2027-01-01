@@ -311,6 +311,8 @@
   pointer-events: auto;
 }
 .wide .strip .said {
+  /* in line with the buttons above it, not with the padding of the bar */
+  grid-column: auto;
   bottom: calc(100% + var(--gap) + 104px);
   display: grid;
   justify-items: start;
@@ -590,5 +592,25 @@
   }
   .wide.open .strip .said {
     bottom: calc(100% + var(--gap) + 196px);
+  }
+}
+
+.wide .strip .said:has(.pull) {
+  bottom: calc(100% + var(--gap));
+  max-width: min(520px, 60vw);
+}
+/* beside open settings the camera buttons reach under it: then it stands over them */
+.wide.open .strip .said:has(.pull) {
+  bottom: calc(100% + var(--gap) + 54px);
+}
+@media (max-width: 1100px) {
+  .wide .strip .said:has(.pull) {
+    bottom: calc(100% + var(--gap) + 54px);
+  }
+}
+/* and there they take two rows */
+@media (max-width: 924px) {
+  .wide.open .strip .said:has(.pull) {
+    bottom: calc(100% + var(--gap) + 92px);
   }
 }

@@ -1,5 +1,6 @@
 import { effect, signal } from "@preact/signals";
 import { asked, bare, LINES, lines } from "../state/look";
+import { nudgePull, pulling, undoPull } from "../state/pulling";
 import {
   camera,
   entries,
@@ -57,12 +58,17 @@ export function installKeys(): void {
     const el = e.target instanceof HTMLElement ? e.target : null;
     if (el?.closest("input:not([type=checkbox], [type=range]), select, textarea, [contenteditable]")) return;
     // these use the space bar and the arrows themselves, the letters are free
+    const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     const onButton = el?.closest("button, a, summary, input, [tabindex]:not(canvas)") != null;
     const move = (dt: number) => {
       playing.value = false;
       seek(time.value + dt);
     };
     if (e.key === " " && !onButton) togglePlay();
+    // while a landing is pulled they are about that, also from its own buttons
+    else if (pulling.value && e.key === "Escape") undoPull();
+    else if (pulling.value && arrow && (!onButton || el?.closest(".pull")))
+      nudgePull(arrow[0]!, arrow[1]!, e.shiftKey);
     else if (e.key === "ArrowLeft" && !onButton) move(e.shiftKey ? -1 : -0.1);
     else if (e.key === "ArrowRight" && !onButton) move(e.shiftKey ? 1 : 0.1);
     else if (e.key === "Escape" && bare.value) bare.value = false;

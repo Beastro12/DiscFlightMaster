@@ -739,3 +739,29 @@ body:has(.sim.full) {
     display: none;
   }
 }
+
+.phone .said:has(.pull) {
+  max-width: calc(100vw - var(--l) - var(--r));
+}
+/* narrow, so that the field has its place beside it, and always as wide, so that the field keeps still */
+.phone.sideways .pull {
+  box-sizing: border-box;
+  width: 292px;
+}
+.phone.sideways .pull .segmented {
+  width: 100%;
+}
+/* room for two lines from the start: the field stands above the card, and must not move with the words */
+.phone.upright .pull {
+  box-sizing: border-box;
+  width: calc(100vw - var(--l) - var(--r) - 20px);
+}
+.phone.upright .pull .pull-row button {
+  padding: 0 9px;
+}
+.phone.upright .pull p {
+  min-height: 2.5em;
+}
+.phone .pull-row button {
+  min-height: 40px;
+}

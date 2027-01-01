@@ -20,6 +20,7 @@ import { basketSpot, type Flight, type GroundInput, isWinter } from "../physics"
 import type { Fan } from "../state/fanned";
 import { mandoLeft, sameLand } from "../state/fields";
 import type { Viewpoint } from "../state/look";
+import type { Pulling } from "../state/pulling";
 import type { CameraMode, Run } from "../state/store";
 import { show, type Units } from "../state/units";
 import { overlap, stepAside } from "./aside";
@@ -33,7 +34,7 @@ import { Grid } from "./Grid";
 import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
 import { basket, MANDO_M, mando, plant } from "./props";
 import { type Drawn, type Held, RunVisual } from "./RunVisual";
-import { basketFlag, mandoFlag, type ScreenSprite } from "./sprites";
+import { basketFlag, mandoFlag, pullRing, type ScreenSprite, tether } from "./sprites";
 import { HOLES } from "./Trail";
 import { type Figure, loadFigure } from "./thrower/figure";
 import { Motion } from "./thrower/motion";
@@ -63,6 +64,8 @@ export interface FieldState {
   still?: boolean;
   /** the selected throw with one number lower and higher */
   fan?: Fan | null;
+  /** where the landing of the selected throw is pulled to */
+  pull?: Pick<Pulling, "to" | "room" | "from"> | null;
   /** which lines there are. Without it: behind the disc, clear, with the flight it started as */
   look?: Look;
 }
@@ -85,6 +88,8 @@ export interface FieldOptions {
 
 /** Width of a disc, m, for how large a far one is drawn: the same for all, they differ by 3 %. */
 const LIKE_LIFE = 0.211;
+/** from the middle of the ring of a pulled landing to its edge, css pixels */
+const RING = 22;
 /** metres above the foot of the basket where the point of its marker is */
 const FLAG_M = 1.7;
 
@@ -116,6 +121,10 @@ export class FieldScene {
   private readonly holes = Array.from({ length: HOLES }, () => new Vector3());
   private readonly fan = new FanLines(this.root, this.holes);
   private readonly frozen = new Frozen(this.root);
+  private readonly ring = pullRing(ORDER.badges - 2);
+  private readonly tether = tether(ORDER.badges - 3);
+  /** the room a pulled landing has: the cameras that frame throws hold all of it, and keep still */
+  private room: Pulling["room"] | null = null;
   private shown: Pick<FieldState, "runs" | "active"> | null = null;
   private units: Units | null = null;
   private readonly pictures = new Pictures();
@@ -166,6 +175,7 @@ export class FieldScene {
     this.grid = new Grid(this.root, this.paint);
     this.blobMaterial = new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
     this.rig = new CameraRig();
+    this.root.add(this.ring.sprite, this.tether.sprite);
   }
 
   resize(
@@ -244,6 +254,26 @@ export class FieldScene {
       onlooker: { time, at: world(pose.at[0]!), side: side > 0 ? 1 : -1 },
       hand: time < 0 ? { at: world(at), normal: world(normal), phase: phase * left } : null,
     };
+  }
+
+  // --- the landing as something to take hold of ---
+  /** Where a place on the field is in the picture as it was drawn last, css pixels. */
+  onScreen({ x, y }: { x: number; y: number }): { x: number; y: number } {
+    const p = new Vector3(x, y, this.land.shape.height(x, y)).project(this.rig.camera);
+    return { x: ((p.x + 1) / 2) * this.width, y: ((1 - p.y) / 2) * this.height };
+  }
+  groundAt(x: number, y: number): { x: number; y: number } | null {
+    return this.rig.groundAt(x, y);
+  }
+  /** True when this point of the picture is on the landing marker of the selected throw, or this near. */
+  isMarker(x: number, y: number, near: number): boolean {
+    const v = this.shown && this.visuals.get(this.shown.active.entry.id);
+    if (!v?.badge.sprite.visible) return false;
+    const tip = this.onScreen(v.landing);
+    const { width, height, sprite } = v.badge;
+    const left = tip.x - sprite.center.x * width;
+    const [dx, dy] = [Math.max(left - x, x - left - width, 0), Math.max(tip.y - y, y - tip.y - height, 0)];
+    return Math.hypot(dx, dy) <= near;
   }
 
   // --- the visitor's own camera ---
@@ -337,7 +367,12 @@ export class FieldScene {
         clear: look.clear ? thick : 0,
         ground: shown && look.ground,
         // in a camera that flies along it is only there for who asked to see whole lines
-        start: path && !fan && look.start && !secret && (!chasing || look.lines === "whole"),
+        start:
+          path &&
+          !fan &&
+          (look.start || this.room !== null) &&
+          !secret &&
+          (!chasing || look.lines === "whole"),
         mark: shown && !other,
         pale: other,
       };
@@ -375,10 +410,12 @@ export class FieldScene {
       { camera, perPixel, width: this.width, height: this.height, thick },
       own?.position,
     );
+    this.placeRing(state.pull ?? null, state.active, perPixel);
     this.placeSprites(perPixel, state.mode);
     if (chased) this.trees.watch(chased.position);
     this.trees.update(this.renderer);
     this.renderer.render(this.scene, camera);
+    for (const v of this.retired.splice(0)) v.dispose();
     return easing;
   }
 
@@ -388,9 +425,11 @@ export class FieldScene {
     this.him?.root.removeFromParent();
     this.pictures.close();
     this.trees.dispose();
-    for (const v of this.visuals.values()) v.dispose();
+    for (const v of [...this.visuals.values(), ...this.retired]) v.dispose();
     this.fan.dispose();
     this.frozen.dispose();
+    this.ring.dispose();
+    this.tether.dispose();
     this.grid.dispose();
     this.flag?.dispose();
     this.postFlag?.dispose();
@@ -412,6 +451,16 @@ export class FieldScene {
     this.renderer.forceContextLoss();
   }
 
+  /**
+   * What is replaced goes after the next picture, not before it. The graphics chip forgets a kind of line with the last
+   * one that is drawn so, and would have to learn it again for every step of a slider.
+   */
+  private readonly retired: RunVisual[] = [];
+  private retire(v: RunVisual): void {
+    v.hide();
+    this.retired.push(v);
+  }
+
   private shapeOf(discId: string): DiscGeometry {
     // weight and wear do not show
     const id = plainId(discId);
@@ -423,7 +472,14 @@ export class FieldScene {
     return shape;
   }
 
-  private sync({ runs: all, active, units, mode, time, secret = false }: FieldState): void {
+  private sync({ runs: all, active, units, mode, time, secret = false, pull = null }: FieldState): void {
+    if ((pull?.room ?? null) !== this.room) {
+      this.room = pull?.room ?? null;
+      if (this.shown) {
+        this.fit(this.shown);
+        this.rig.hold();
+      }
+    }
     if (all !== this.asked || active !== this.shown?.active) {
       this.asked = all;
       // one field, so only throws over this lie of the land. The maps and tables show all of them
@@ -439,14 +495,14 @@ export class FieldScene {
       const live = new Set(runs.map((r) => r.entry.id));
       for (const [id, v] of this.visuals) {
         if (live.has(id)) continue;
-        v.dispose();
+        this.retire(v);
         this.visuals.delete(id);
       }
       const byDepth = [...runs].sort((a, b) => Number(a === active) - Number(b === active));
       byDepth.forEach((run, place) => {
         let v = this.visuals.get(run.entry.id);
         if (v?.run !== run) {
-          v?.dispose();
+          if (v) this.retire(v);
           v = new RunVisual(
             run,
             this.root,
@@ -506,8 +562,35 @@ export class FieldScene {
   private fit({ runs, active }: Pick<FieldState, "runs" | "active">): void {
     const flights = this.drawn({ runs, active });
     const paths = this.secret ? anyFlight(active.entry.throw.aimDeg) : flights.map(outline);
-    this.rig.fit(paths);
+    this.rig.fit(this.room ? [this.corners(this.room)] : paths);
     this.arrangeTrees({ runs, active });
+  }
+
+  /** the ground a landing can be pulled over, last its middle: that is the way it all goes */
+  private corners({ x, y }: Pulling["room"]): { x: number; y: number; z: number }[] {
+    const { shape } = this.land;
+    const at = (a: number, b: number) => ({ x: a, y: b, z: shape.height(a, b) });
+    return [at(0, 0), ...x.flatMap((a) => y.map((b) => at(a, b))), at((x[0] + x[1]) / 2, (y[0] + y[1]) / 2)];
+  }
+  /** The ring where the disc should land, and a line to where it does land when that is another place. */
+  private placeRing(pull: FieldState["pull"], active: Run, perPixel: number): void {
+    const { ring, tether, land } = this;
+    ring.sprite.visible = pull != null;
+    tether.sprite.visible = false;
+    if (!pull) return;
+    const { x, y } = pull.to;
+    ring.sprite.position.set(x, y, land.shape.height(x, y));
+    ring.sprite.scale.set(ring.width * perPixel, ring.height * perPixel, 1);
+    const [a, b] = [this.onScreen(pull.to), this.onScreen(this.visuals.get(active.entry.id)!.landing)];
+    const long = Math.hypot(b.x - a.x, b.y - a.y) - RING;
+    if (long < 6) return;
+    const way = Math.atan2(a.y - b.y, b.x - a.x);
+    tether.sprite.visible = true;
+    tether.sprite.position.copy(ring.sprite.position);
+    tether.sprite.material.rotation = way;
+    // it begins at the edge of the ring
+    tether.sprite.center.set(-RING / long, 0.5);
+    tether.sprite.scale.set(long * perPixel, tether.height * perPixel, 1);
   }
 
   /** every flight there is a line for, the one the selected throw started as included */
@@ -564,6 +647,12 @@ export class FieldScene {
       lead.sprite.center.set(aside > 0 ? 0 : 1, 0.5);
       lead.sprite.scale.set(Math.abs(aside) * perPixel, lead.height * perPixel, 1);
       lead.sprite.visible = true;
+    }
+    // no distance behind the ring. The marker itself may be in it
+    if (this.ring.sprite.visible) {
+      const { x, y } = this.onScreen(this.ring.sprite.position);
+      const { width: w, height: h } = this.ring;
+      taken.push({ x: x - w / 2, y: y - h / 2, w, h });
     }
     if (this.fan.open) this.fan.placeLabels(place, taken, this.width, this.pathsOnScreen());
     for (const [flag, { x, y, z }, high] of [

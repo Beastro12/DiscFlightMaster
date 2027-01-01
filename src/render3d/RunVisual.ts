@@ -278,9 +278,16 @@ export class RunVisual {
     return line;
   }
 
-  dispose(): void {
-    this.trail.dispose();
+  /** Off the field, but not given back yet. */
+  hide(): void {
+    this.root.remove(this.trail.mesh, this.disc.group, this.blob, this.badge.sprite, this.lead.sprite);
     this.below?.mesh.removeFromParent();
+    this.ghost?.removeFromParent();
+  }
+
+  dispose(): void {
+    this.hide();
+    this.trail.dispose();
     this.below?.dispose();
     this.disc.dispose();
     this.blob.geometry.dispose();
@@ -290,8 +297,6 @@ export class RunVisual {
     if (this.ghost) {
       this.ghost.geometry.dispose();
       this.ghost.material.dispose();
-      this.ghost.removeFromParent();
     }
-    this.root.remove(this.trail.mesh, this.disc.group, this.blob);
   }
 }

@@ -186,13 +186,19 @@ export class OwnCamera {
   }
 
   /** Where a line from the camera meets the ground, or null when it goes into the sky. */
-  groundAlong(way: Vector3): Vector3 | null {
-    const { eye, land } = this;
+  groundAlong(way: Vector3, eye = this.eye, until = 420): Vector3 | null {
+    const { land } = this;
+    const under = (f: number) => eye.z + way.z * f <= land.height(eye.x + way.x * f, eye.y + way.y * f);
     let last = 0;
-    for (let far = 1; far < 420; far += far < 40 ? 0.5 : 2) {
-      const [x, y] = [eye.x + way.x * far, eye.y + way.y * far];
-      if (eye.z + way.z * far <= land.height(x, y)) {
-        const f = (last + far) / 2;
+    for (let far = 1; far < until; far += far < 40 ? 0.5 : 2) {
+      if (under(far)) {
+        let to = far;
+        for (let i = 0; i < 9; i++) {
+          const half = (last + to) / 2;
+          if (under(half)) to = half;
+          else last = half;
+        }
+        const f = (last + to) / 2;
         const [gx, gy] = [eye.x + way.x * f, eye.y + way.y * f];
         return new Vector3(gx, gy, land.height(gx, gy));
       }

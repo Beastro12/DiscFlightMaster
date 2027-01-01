@@ -1612,3 +1612,63 @@ a.button {
 .to-table {
   width: 100%;
 }
+
+/* the landing is being pulled: what it takes, and what may change for it */
+.pull {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 8px 8px 8px 12px;
+  border-radius: 10px;
+  background: rgb(13 49 41 / 0.86);
+  color: #fff;
+  pointer-events: auto;
+}
+.said .pull p,
+.wide .said .pull p {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font: 600 17px / 1.25 var(--display);
+  text-align: left;
+  text-wrap: pretty;
+}
+.pull-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: -4px;
+}
+.pull .pull-row .segmented button {
+  flex: none;
+}
+.pull .pull-row button {
+  min-height: 36px;
+  margin: 0;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #fff;
+  font: 600 17px / 1 var(--display);
+  white-space: nowrap;
+}
+.pull-row button:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.pull-row .segmented button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.pull .pull-row > button {
+  background: rgb(255 255 255 / 0.1);
+}
+.pull .pull-row > button:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+/* the pad changes the same throw in another way, and the card takes its place */
+.sim:has(.pull) .aim,
+.sim:has(.pull) .aiming {
+  visibility: hidden;
+}
