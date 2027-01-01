@@ -311,79 +311,84 @@ function readPng(png: Buffer) {
 }
 const isRed = (r: number, g: number, b: number) => r > 150 && g < 105 && b < 95;
 
-test("lines: off, behind the disc or whole, also during the flight, and the eye hides one", async ({
-  page,
-}) => {
-  await page.goto(link([FIVE[0]!]));
-  await expect(page.locator(".field3d")).toHaveClass(/ready|./);
-  await button(page, "Above").click();
-  await clock(page).fill("3");
-  await page.mouse.move(700, 400);
-  const red = () => coloured(page, isRed);
-  await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(300);
-  const behind = await red();
-  const lines = async (name: string) => {
-    await button(page, "Lines").click();
-    await page.locator(".menu").getByRole("button", { name, exact: true }).click();
-    await button(page, "Lines").click();
-    await page.mouse.move(700, 400);
-  };
-  await lines("Whole");
-  await expect.poll(red).toBeGreaterThan(behind * 1.3);
-  const whole = await red();
-  await lines("Off");
-  // the disc and its number are still there
-  await expect.poll(red).toBeLessThan(behind * 0.5);
-  await page.reload();
-  await expect(camera(page)).toHaveText("Flight");
-  await button(page, "Lines").click();
-  await expect(page.locator('.menu [aria-pressed="true"]')).toHaveText("Off");
-  await page.locator(".menu").getByRole("button", { name: "Whole", exact: true }).click();
-  await button(page, "Lines").click();
-  await button(page, "Above").click();
-  await page.mouse.move(700, 400);
-  await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(whole * 0.8);
-  // the eye: also for the throw that is chosen
-  const eye = page.getByRole("button", { name: /^Line of / });
-  await eye.click();
-  await expect(eye).toHaveAttribute("aria-pressed", "false");
-  await page.mouse.move(700, 400);
-  await expect.poll(red).toBeLessThan(behind * 0.5);
-  await button(page, "Show all").click();
-  await expect(eye).toHaveAttribute("aria-pressed", "true");
-});
+// these two count coloured dots
+test.describe("with every dot", () => {
+  test.use({ deviceScaleFactor: 1 });
 
-test("frozen discs: along the line in the Side view, and none while the camera flies along", async ({
-  page,
-}) => {
-  await page.goto(link([FIVE[0]!]));
-  await button(page, "Side").click();
-  await page.mouse.move(700, 300);
-  const red = () => coloured(page, isRed);
-  await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(300);
-  const frozen = async () => {
+  test("lines: off, behind the disc or whole, also during the flight, and the eye hides one", async ({
+    page,
+  }) => {
+    await page.goto(link([FIVE[0]!]));
+    await expect(page.locator(".field3d")).toHaveClass(/ready|./);
+    await button(page, "Above").click();
+    await clock(page).fill("3");
+    await page.mouse.move(700, 400);
+    const red = () => coloured(page, isRed);
+    await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(300);
+    const behind = await red();
+    const lines = async (name: string) => {
+      await button(page, "Lines").click();
+      await page.locator(".menu").getByRole("button", { name, exact: true }).click();
+      await button(page, "Lines").click();
+      await page.mouse.move(700, 400);
+    };
+    await lines("Whole");
+    await expect.poll(red).toBeGreaterThan(behind * 1.3);
+    const whole = await red();
+    await lines("Off");
+    // the disc and its number are still there
+    await expect.poll(red).toBeLessThan(behind * 0.5);
+    await page.reload();
+    await expect(camera(page)).toHaveText("Flight");
     await button(page, "Lines").click();
-    await page.getByRole("switch", { name: /^Frozen discs/ }).click();
+    await expect(page.locator('.menu [aria-pressed="true"]')).toHaveText("Off");
+    await page.locator(".menu").getByRole("button", { name: "Whole", exact: true }).click();
     await button(page, "Lines").click();
+    await button(page, "Above").click();
+    await page.mouse.move(700, 400);
+    await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(whole * 0.8);
+    // the eye: also for the throw that is chosen
+    const eye = page.getByRole("button", { name: /^Line of / });
+    await eye.click();
+    await expect(eye).toHaveAttribute("aria-pressed", "false");
+    await page.mouse.move(700, 400);
+    await expect.poll(red).toBeLessThan(behind * 0.5);
+    await button(page, "Show all").click();
+    await expect(eye).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("frozen discs: along the line in the Side view, and none while the camera flies along", async ({
+    page,
+  }) => {
+    await page.goto(link([FIVE[0]!]));
+    await button(page, "Side").click();
     await page.mouse.move(700, 300);
-  };
-  const without = await red();
-  await frozen();
-  // from the side you see their dark undersides, where the line was
-  await expect.poll(red, { timeout: 15_000 }).toBeLessThan(without * 0.9);
-  await page.reload();
-  await button(page, "Lines").click();
-  await expect(page.getByRole("switch", { name: /^Frozen discs/ })).toBeChecked();
-  await button(page, "Lines").click();
-  // the Close camera sits behind the disc: the same picture as without them
-  await button(page, "Close").click();
-  await clock(page).fill("2");
-  await page.mouse.move(700, 300);
-  await page.waitForTimeout(3000);
-  const behind = await red();
-  await frozen();
-  await page.waitForTimeout(2000);
-  expect(Math.abs((await red()) - behind)).toBeLessThan(0.02 * behind + 20);
+    const red = () => coloured(page, isRed);
+    await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(300);
+    const frozen = async () => {
+      await button(page, "Lines").click();
+      await page.getByRole("switch", { name: /^Frozen discs/ }).click();
+      await button(page, "Lines").click();
+      await page.mouse.move(700, 300);
+    };
+    const without = await red();
+    await frozen();
+    // from the side you see their dark undersides, where the line was
+    await expect.poll(red, { timeout: 15_000 }).toBeLessThan(without * 0.9);
+    await page.reload();
+    await button(page, "Lines").click();
+    await expect(page.getByRole("switch", { name: /^Frozen discs/ })).toBeChecked();
+    await button(page, "Lines").click();
+    // the Close camera sits behind the disc: the same picture as without them
+    await button(page, "Close").click();
+    await clock(page).fill("2");
+    await page.mouse.move(700, 300);
+    await page.waitForTimeout(3000);
+    const behind = await red();
+    await frozen();
+    await page.waitForTimeout(2000);
+    expect(Math.abs((await red()) - behind)).toBeLessThan(0.02 * behind + 20);
+  });
 });
 
 test("throws: one click chooses, the eye hides, a double click leaves only this one", async ({ page }) => {

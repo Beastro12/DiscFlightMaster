@@ -33,8 +33,12 @@ export default defineConfig({
       testMatch: "app.spec.ts",
       use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.5 },
     },
-    // the layout of a wide window, and what the lines look like: with every dot
-    { name: "layout", testMatch: "desk.spec.ts", use: { viewport: { width: 1280, height: 720 } } },
+    // The layout of a wide window. The two tests that count coloured dots ask for every dot themselves.
+    {
+      name: "layout",
+      testMatch: "desk.spec.ts",
+      use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.5 },
+    },
     // The numbers in the bar, by mouse and by finger. Again it is not the picture that is looked at.
     {
       name: "bar",
