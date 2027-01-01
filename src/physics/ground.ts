@@ -30,7 +30,13 @@ export const SURFACES: Readonly<Record<Cover, Surface>> = {
   ice: { restitution: 0.4, friction: 0.08, rolling: 0.03 },
 };
 /** Slows a disc that moves through a loose layer: a drag that grows with the square of the speed. */
-export function plough(s: Float64Array, height: number, dt: number, radius: number, { layer }: Surface): void {
+export function plough(
+  s: Float64Array,
+  height: number,
+  dt: number,
+  radius: number,
+  { layer }: Surface,
+): void {
   if (!layer || height > layer.deep) return;
   const speed = Math.hypot(s[3]!, s[4]!, s[5]!) + Math.abs(s[12]!) * radius * 0.5;
   const keep = 1 / (1 + layer.plough * speed * dt);

@@ -82,6 +82,20 @@ function above(
 }
 
 /**
+ * The moment a tree turned the disc round, and the way it flew until then. From there on a camera behind the disc would
+ * have to fly through the disc or swing round with it, so it stays and watches.
+ */
+function thrownBack({ trees, samples, landIndex }: Flight): Sample | null {
+  for (const hit of trees) {
+    if (hit.part !== "trunk" || hit.t > samples[landIndex]!.t) continue;
+    const i = samples.findIndex((s) => s.t >= hit.t);
+    const [a, b] = [samples[Math.max(0, i - 1)]!, samples[Math.min(samples.length - 1, i + 2)]!];
+    if (a.vx * b.vx + a.vy * b.vy < 0.7 * Math.hypot(a.vx, a.vy) * Math.hypot(b.vx, b.vy)) return a;
+  }
+  return null;
+}
+
+/**
  * Flight: starts on the line of the throw at eye level, flies after the disc along the same path and above it, falls
  * behind while the disc is fast, catches up while it slows down, stops short of the landing and looks down at the
  * disc. One move, no cuts.
@@ -92,9 +106,11 @@ export function flightFilm(flight: Flight, aspect: number, land: Terrain = FLAT)
   // The way over the ground. After the landing only while the disc still goes about the same way: one that rolls in
   // a curl must not drag the camera round.
   const way: { x: number; y: number; at: number; t: number }[] = [];
+  const back = thrownBack(flight);
   const last = flight.samples.length - 1;
   for (let i = 0; i <= last; i = i < last ? Math.min(last, i + 8) : last + 1) {
     const s = flight.samples[i]!;
+    if (back && s.t > back.t) break;
     if (s.t > touch.t) {
       const straight = (s.vx * touch.vx + s.vy * touch.vy) / (Math.hypot(touch.vx, touch.vy) || 1);
       if (straight < 0.7 * Math.hypot(s.vx, s.vy)) break;
@@ -183,11 +199,12 @@ export function closeFilm(flight: Flight, aspect: number, land: Terrain = FLAT):
   x.v = s0.vx;
   y.v = s0.vy;
   const rise = above(flight, s0.z + clear, quick);
+  const straightUntil = thrownBack(flight)?.t ?? touch.t;
   const el = new Chase(Math.atan2(-clear, base) + 0.02 * lens * DEG, 8);
   return record(endOf(flight), (t) => {
     const ahead = during(flight, t + 1.85 / quick);
     // a disc that rolls in a curl would swing the camera round, so the direction stays as it was at landing
-    const s = during(flight, Math.min(t + 0.3, touch.t));
+    const s = during(flight, Math.min(t + 0.3, straightUntil));
     const h = heading.to(Math.hypot(s.vx, s.vy) > 1 ? Math.atan2(s.vy, s.vx) : heading.x);
     const [px, py] = [x.to(ahead.x), y.to(ahead.y)];
     const up = rise(t, clear, land.height(px - Math.cos(h) * base, py - Math.sin(h) * base) + 0.3);

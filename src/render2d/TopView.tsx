@@ -1,4 +1,5 @@
 import { useMemo } from "preact/hooks";
+import { basketSpot, hillLong, trunkAt, woodOf } from "../physics";
 import { activeRun, framed, type Run, shownRuns, units } from "../state/store";
 import { quantity, show, showSide, type Units } from "../state/units";
 import {
@@ -15,9 +16,11 @@ import {
 } from "./geometry";
 import {
   activeLast,
+  Basket,
   Figure,
   Ghost,
   ghostOf,
+  held,
   MAP_MARGIN,
   MAP_PAD,
   mapHeight,
@@ -61,7 +64,7 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
       right: width - MAP_MARGIN.right,
       bottom: height - MAP_MARGIN.bottom,
     };
-    const scale = mapScale(extentOf(framed(list, active)), box, { ...MAP_PAD, y: 26 });
+    const scale = mapScale(extentOf(held(framed(list, active), active.entry)), box, { ...MAP_PAD, y: 26 });
     const traces = activeLast(list, active).map((r) => traceOf(r, (s) => toPx(scale, s.x, s.y)));
     const ghost = ghostOf(active, (s) => toPx(scale, s.x, s.y));
     const lands: Pt[] = traces.map((t) => pointAt(t.ground, 0));
@@ -75,11 +78,29 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
     const step = niceStep(q.toShown(46 / scale.sx));
     const x = (shown: number) => scale.ox + q.toSi(shown) * scale.sx;
     const y = (shown: number) => scale.oy - q.toSi(shown) * scale.sv;
+    const { ground } = active.entry;
+    const inside = ([px, py]: Pt) => px > box.left && px < box.right && py > box.top && py < box.bottom;
+    const [foot, top] = [hillLong(ground) / 2, ground.hillAtM].map((v) => v * scale.sx) as [number, number];
     return {
       box,
       traces,
       ghost,
       lands,
+      basket: ground.basketM > 0 ? toPx(scale, ...basketSpot(ground)) : null,
+      stands: {
+        box,
+        trees: (woodOf(ground)?.trees ?? [])
+          .map((t) => ({
+            at: toPx(scale, t.x, t.y),
+            crown: t.crown * scale.sx,
+            trunk: trunkAt(t, 0) * scale.sx,
+          }))
+          .filter((t) => inside(t.at)),
+        hill:
+          ground.hillM === 0
+            ? null
+            : { from: scale.ox + top - foot, to: scale.ox + top + foot, up: ground.hillM > 0 },
+      },
       tags,
       step,
       x,
@@ -113,6 +134,7 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
           <line key={v} class={v === 0 ? "zero" : ""} x1={box.left} x2={box.right} y1={y(v)} y2={y(v)} />
         ))}
       </g>
+      <Stands {...m.stands} basket={m.basket} />
       <DistanceLabels along={m.along} x={x} y={box.bottom + 18} right={width} step={m.step} unit={m.unit} />
       <g class="end">
         {m.across
@@ -155,6 +177,51 @@ function TopMap({ width, list, active, u }: { width: number; list: Run[]; active
           </g>
         );
       })}
+    </svg>
+  );
+}
+
+/** What stands on the ground, under the flights: trees with crown and trunk, a hill or a valley, the basket. */
+function Stands(props: {
+  box: Box;
+  trees: readonly { at: Pt; crown: number; trunk: number }[];
+  hill: { from: number; to: number; up: boolean } | null;
+  basket: Pt | null;
+}) {
+  const { box, trees, hill, basket } = props;
+  const [from, to] = hill ? [Math.max(box.left, hill.from), Math.min(box.right, hill.to)] : [0, 0];
+  return (
+    // crowns reach over the edge of the map
+    <svg
+      class="stands"
+      aria-hidden="true"
+      x={box.left}
+      y={box.top}
+      width={box.right - box.left}
+      height={box.bottom - box.top}
+      viewBox={`${box.left} ${box.top} ${box.right - box.left} ${box.bottom - box.top}`}
+    >
+      {hill && to > from && (
+        <>
+          <rect x={from} width={to - from} y={box.top} height={box.bottom - box.top} />
+          <text class="middle" x={(from + to) / 2} y={box.bottom - 8}>
+            {hill.up ? "Hill" : "Valley"}
+          </text>
+        </>
+      )}
+      {trees.map(({ at: [cx, cy], crown }, i) => (
+        <circle key={i} class="crown" cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={crown.toFixed(1)} />
+      ))}
+      {trees.map(({ at: [cx, cy], trunk }, i) => (
+        <circle
+          key={i}
+          class="trunk"
+          cx={cx.toFixed(1)}
+          cy={cy.toFixed(1)}
+          r={Math.max(1.2, trunk).toFixed(1)}
+        />
+      ))}
+      {basket && <Basket at={basket} above />}
     </svg>
   );
 }

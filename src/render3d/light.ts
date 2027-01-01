@@ -10,14 +10,7 @@ export const EXPOSURE = 0.54;
 /** the photo of the sky goes this far up from the horizon, degrees */
 const SKY_TOP = 72;
 
-/** Small seeded generator, so the field looks the same on every load and in every exported video. */
-export function random(seed: number): () => number {
-  let s = seed;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+export { random } from "../physics/trees";
 
 export function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");

@@ -3,6 +3,7 @@ import type { FlightSummary } from "../physics";
 import type { Settings } from "../state/codec";
 import { difference } from "../state/difference";
 import { coverName, DEFAULT_AIR, fieldOf, PLACES, placeOf, THROW_FIELDS } from "../state/fields";
+import { basketWords, treeWords } from "../state/place";
 import {
   activeRun,
   isOpen,
@@ -22,7 +23,7 @@ import { phone } from "./layout";
 /** Name and text of each number, rounded like the box where it was typed. */
 type Numbers = Map<string, string>;
 
-/** Only what is not level. */
+/** Only what is not level, and what stands on it. */
 function slopes({ ground: { uphillPct, sidePct, teeM } }: Settings, u: Units): Numbers {
   const list: Numbers = new Map();
   const steep = (pct: number) => show("slope", u, Math.abs(pct));
@@ -31,18 +32,33 @@ function slopes({ ground: { uphillPct, sidePct, teeM } }: Settings, u: Units): N
   if (teeM !== 0) list.set("Tee", `${show("height", u, teeM)} up`);
   return list;
 }
+/** What stands on it: "hill 6 m at 50 m", "basket 95 m", "6 m gap in the trees". */
+function stands({ ground }: Settings, u: Units): string[] {
+  const { hillM, hillAtM, basketM, basketSideM, gapM } = ground;
+  const far = (m: number) => show("distance", u, m);
+  const parts: string[] = [];
+  if (hillM !== 0)
+    parts.push(`${hillM > 0 ? "hill" : "valley"} ${show("height", u, Math.abs(hillM))} at ${far(hillAtM)}`);
+  if (basketM > 0)
+    parts.push(`basket ${far(basketM)}${basketSideM === 0 ? "" : ` and ${showSide(u, -basketSideM)}`}`);
+  if (gapM > 0) parts.push(`${far(gapM)} gap in the trees`);
+  return parts;
+}
+/** how a slope reads in a line: "tee 15 m up" */
+const NAMED = new Set(["Tee", "Falls"]);
 /** Ground and air in a few words, for a strip that has no room for more numbers. Nothing that is not normal is left out. */
 function where(s: Settings, u: Units): string {
   const parts = [...slopes(s, u)].map(([name, text]) =>
-    name === "Tee" ? `tee ${text}` : name === "Falls" ? `falls ${text}` : text,
+    NAMED.has(name) ? `${name.toLowerCase()} ${text}` : text,
   );
   if (s.ground.cover !== "grass") parts.push(coverName(s.ground.cover).split(",")[0]!.toLowerCase());
-  return [...parts, ...airWords(s, u)].join(", ");
+  return [...stands(s, u), ...parts, ...airWords(s, u)].join(", ");
 }
 /** Height above the sea and temperature, only when they are not the normal ones. */
 function airWords({ air }: Settings, u: Units): string[] {
   const parts: string[] = [];
-  if (air.elevationM !== DEFAULT_AIR.elevationM) parts.push(`${show("height", u, air.elevationM)} above sea level`);
+  if (air.elevationM !== DEFAULT_AIR.elevationM)
+    parts.push(`${show("height", u, air.elevationM)} above sea level`);
   if (air.temperatureC !== DEFAULT_AIR.temperatureC) parts.push(show("temperature", u, air.temperatureC));
   return parts;
 }
@@ -76,11 +92,11 @@ const result = (s: FlightSummary, u: Units): Numbers =>
     ["In the air", show("time", u, s.airTimeS, 1)],
   ]);
 
-/** "Right-hand backhand". Thin or cold air is named only when it is not the normal one. */
+/** "Right-hand backhand, basket 95 m". Thin or cold air is named only when it is not the normal one. */
 function about(s: Settings, u: Units): string {
   const parts = [`${s.throw.hand === "right" ? "Right" : "Left"}-hand ${s.throw.throwType}`];
   if (s.ground.cover !== "grass") parts.push(coverName(s.ground.cover).toLowerCase());
-  return [...parts, ...airWords(s, u)].join(", ");
+  return [...parts, ...stands(s, u), ...airWords(s, u)].join(", ");
 }
 
 /** numbers that are left out while the ground is level */
@@ -98,7 +114,8 @@ interface ListProps {
 }
 function List({ now, before, windFrom, likely }: ListProps) {
   return (
-    <dl>
+    // wind and slopes add numbers, and the card must not grow over the buttons below it
+    <dl class={now.size > 10 ? "many" : undefined}>
       {[...now].map(([name, text]) => {
         const old = before.get(name) ?? (LEVEL_NAMES.has(name) ? "level" : text);
         return (
@@ -141,6 +158,20 @@ function Outcome({ run }: { run: Run }) {
   );
 }
 
+/** What the throw did in words: the tree, the basket, and what the changes brought. */
+function Said({ run }: { run: Run }) {
+  if (!isOpen(run)) return null;
+  const { entry, flight, start } = run;
+  const u = units.value;
+  const place = [treeWords(flight, u), basketWords(entry.ground, flight, u)].filter((w) => w !== null);
+  return (
+    <div class="said">
+      {place.length > 0 && <p class="met">{place.join(". ")}</p>}
+      {start && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
+    </div>
+  );
+}
+
 function Picks() {
   if (runs.value.length < 2) return null;
   const { entry } = activeRun.value;
@@ -172,7 +203,7 @@ export function ThrowCard() {
 
 function WideCard() {
   const run = activeRun.value;
-  const { entry, flight, start, style } = run;
+  const { entry, style } = run;
   const u = units.value;
   const { windMs, windFromDeg } = entry.air;
   return (
@@ -195,8 +226,8 @@ function WideCard() {
           </p>
           <p class="where">{where(entry, u)}</p>
           <p class="about">{about(entry, u)}</p>
-          {start && isOpen(run) && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
         </header>
+        <Said run={run} />
         <List
           now={release(entry, u)}
           before={release(entry.start, u)}
@@ -219,7 +250,7 @@ const Opener = ({ to, says }: { to: Tab; says: string }) => (
 /** On a phone the picture has the whole screen. The numbers are one line on it, everything else is a tap away. */
 function PhoneCard() {
   const run = activeRun.value;
-  const { entry, flight, start, style } = run;
+  const { entry, style } = run;
   const u = units.value;
   const all = release(entry, u);
   const strip = new Map(STRIP.map((name) => [name, all.get(name)!]));
@@ -232,7 +263,12 @@ function PhoneCard() {
     >
       <div class="bar">
         <Picks />
-        <button type="button" class="chip glass" aria-label="Disc and place" onClick={() => openTab(place ? "place" : "disc")}>
+        <button
+          type="button"
+          class="chip glass"
+          aria-label="Disc and place"
+          onClick={() => openTab(place ? "place" : "disc")}
+        >
           <b>{shortName(DISCS[entry.discId]!)}</b>
           {place && <span>{place}</span>}
         </button>
@@ -255,9 +291,13 @@ function PhoneCard() {
       </button>
       <AimPad />
       <div class="numbers">
-        {start && isOpen(run) && <p class="versus">{difference(start.summary, flight.summary, u)}</p>}
+        <Said run={run} />
         <div class="release">
-          <List now={strip} before={strip} windFrom={entry.air.windMs > 0 ? entry.air.windFromDeg : undefined} />
+          <List
+            now={strip}
+            before={strip}
+            windFrom={entry.air.windMs > 0 ? entry.air.windFromDeg : undefined}
+          />
           <Opener to="throw" says="Change the release" />
         </div>
         <div class="outcome">

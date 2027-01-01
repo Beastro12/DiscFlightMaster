@@ -19,5 +19,5 @@ export function difference(from: FlightSummary, to: FlightSummary, units: Units)
   const later = to.airTimeS - from.airTimeS;
   const time = size(later, 1);
   if (time) parts.push(`${time}\u00a0s ${later > 0 ? "longer" : "shorter"}`);
-  return parts.length ? parts.join(", ") : `Lands within 1\u00a0${q.unit} of the start`;
+  return parts.length ? parts.join(", ") : `Lands on the same spot, within 1\u00a0${q.unit}`;
 }

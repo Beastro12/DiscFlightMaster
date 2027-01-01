@@ -1,3 +1,5 @@
+import type { Wood } from "./trees";
+
 /** Where a number comes from. VER checked at source, INF own calculation, UNV not confirmed, P project decision. */
 export type SourceTag = "VER" | "INF" | "UNV" | "P";
 export interface Source {
@@ -102,9 +104,33 @@ export interface GroundInput {
   sidePct: number;
   /** how far the tee stands above the start of the field */
   teeM: number;
+  /** one hill across the field: height of its top, negative is a valley, 0 is none. Then its middle and its length */
+  hillM: number;
+  hillAtM: number;
+  hillLongM: number;
+  /** the basket: metres along the target line, 0 is none, and metres to the right of it */
+  basketM: number;
+  basketSideM: number;
+  /** width of the open lane between real trees. 0: the trees only stand where nothing flies */
+  gapM: number;
+}
+
+/** A place where the disc met a tree. */
+export interface TreeHit {
+  t: number;
+  part: "trunk" | "leaves";
+  /** straight line from the tee */
+  distanceM: number;
+  /** height above the ground there */
+  heightM: number;
+  /** ground speed before and after. Leaves: on the way in and out */
+  before: number;
+  after: number;
 }
 
 export interface SimOptions {
+  /** these trees in place of the ones that belong to the ground, for tests */
+  wood?: Wood;
   /** default: level short grass */
   ground?: GroundInput;
   /** where in its cone the disc axis starts, degrees; 0 is sideways in the disc plane */
@@ -169,5 +195,7 @@ export interface Flight {
   /** false when the disc was still in the air at maxTimeS */
   landed: boolean;
   contacts: number;
+  /** trees it met, in order */
+  trees: TreeHit[];
   summary: FlightSummary;
 }

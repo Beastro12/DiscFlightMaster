@@ -125,7 +125,7 @@ export interface Extent {
   z1: number;
 }
 
-export function extentOf(flights: readonly { samples: readonly Sample[] }[]): Extent {
+export function extentOf(flights: readonly { samples: readonly Pick<Sample, "x" | "y" | "z">[] }[]): Extent {
   const e: Extent = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0 };
   for (const f of flights)
     for (const s of f.samples) {
@@ -193,7 +193,13 @@ export function sideScale(
   const fits = Math.floor(h / (z * s) + 1e-9);
   const wanted = Math.ceil((0.5 * h) / (z * s) - 1e-9);
   const stretch = Math.max(1, Math.min(wanted, fits, MAX_STRETCH));
-  return { ox: box.left + pad.x0 + behind * s, oy: box.bottom + e.z0 * s * stretch, sx: s, sv: s * stretch, stretch };
+  return {
+    ox: box.left + pad.x0 + behind * s,
+    oy: box.bottom + e.z0 * s * stretch,
+    sx: s,
+    sv: s * stretch,
+    stretch,
+  };
 }
 
 // --- label placement ---

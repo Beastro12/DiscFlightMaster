@@ -1,4 +1,13 @@
-import { type AirInput, type Disc, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
+import {
+  type AirInput,
+  type Disc,
+  type Flight,
+  type GroundInput,
+  LEVEL,
+  simulate,
+  type ThrowInput,
+} from "../physics";
+import { fromBasket, treeMet } from "./place";
 
 /**
  * How sure a distance is. Every disc has versions: other settings that follow the same filmed flights equally well. They
@@ -16,6 +25,11 @@ export interface Range {
   side: Between;
   /** metres on the ground, from the first touch to the end */
   ground: Between;
+  /** metres from the basket when it has come to rest. null when there is none to throw at */
+  left: Between | null;
+  /** how many of the versions meet a tree, and how many there are */
+  hit: number;
+  of: number;
 }
 
 /** Coarser than the drawn flight: carry within 2 m of it, a fraction of the ranges. */
@@ -26,36 +40,56 @@ interface Landing {
   carry: number;
   side: number;
   ground: number;
+  left: number | null;
+  hit: boolean;
 }
-export function landingOf({ samples, landIndex, summary }: Flight): Landing {
+export function landingOf(flight: Flight, place: GroundInput = LEVEL): Landing {
+  const { samples, landIndex, summary } = flight;
   const touch = samples[landIndex]!;
   const end = samples[samples.length - 1]!;
-  return { carry: summary.carryM, side: summary.landingY, ground: Math.hypot(end.x - touch.x, end.y - touch.y) };
+  return {
+    carry: summary.carryM,
+    side: summary.landingY,
+    ground: Math.hypot(end.x - touch.x, end.y - touch.y),
+    left: fromBasket(place, end)?.away ?? null,
+    hit: treeMet(flight) !== null,
+  };
 }
 
-/** The middle eight of ten: the highest and the lowest one in ten are left out. */
+/**
+ * The middle eight of ten: the highest and the lowest one in ten are left out. The first value is the throw that is
+ * shown, and a range that does not hold it would contradict the number beside it, as when only that one meets a tree.
+ */
 function middle(values: number[]): Between {
   const sorted = [...values].sort((a, b) => a - b);
   const out = Math.round(sorted.length / 10);
-  return { low: sorted[out]!, high: sorted[sorted.length - 1 - out]! };
+  const shown = values[0]!;
+  return { low: Math.min(shown, sorted[out]!), high: Math.max(shown, sorted[sorted.length - 1 - out]!) };
 }
 
-/** Flies the versions one by one, so a screen stays quick in between. The last value is the answer. */
+/**
+ * Flies the versions one by one, so a screen stays quick in between. The last value is the answer. `shown` is the
+ * flight of the disc itself when it has been flown already.
+ */
 export function* flyVersions(
   disc: Disc,
   t: ThrowInput,
   air: AirInput,
   ground: GroundInput,
+  shown: Flight = simulate(t, disc, air, { ground }),
 ): Generator<undefined, Range> {
-  const all: Landing[] = [];
-  for (const version of [{}, ...disc.versions]) {
-    all.push(landingOf(simulate(t, { ...disc, ...version }, air, { ...ROUGH, ground })));
+  const all = [landingOf(shown, ground)];
+  for (const version of disc.versions) {
+    all.push(landingOf(simulate(t, { ...disc, ...version }, air, { ...ROUGH, ground }), ground));
     yield undefined;
   }
   return {
     carry: middle(all.map((l) => l.carry)),
     side: middle(all.map((l) => l.side)),
     ground: middle(all.map((l) => l.ground)),
+    left: ground.basketM > 0 ? middle(all.map((l) => l.left!)) : null,
+    hit: all.filter((l) => l.hit).length,
+    of: all.length,
   };
 }
 
@@ -73,8 +107,16 @@ const WIDE = 0.25;
  * Why the versions disagree. Tried on 260 mixed throws: of the 50 with a wide range all but two stayed under 3.5 m or
  * turned over.
  */
-export function whyWide({ carry }: Range, { summary: s }: Flight, throwsRight: boolean): string | null {
+export function whyWide(
+  { carry, hit, of }: Range,
+  { summary: s }: Flight,
+  throwsRight: boolean,
+): string | null {
   if (carry.high - carry.low <= WIDE * s.carryM) return null;
+  if (hit > 0)
+    return hit < of
+      ? "Close to the trees: a small change decides if it meets one"
+      : "Flies into the trees: a small change decides which one it meets";
   if (s.apexM < 3.5) return "Very low: a small change moves this throw a lot";
   const turned = throwsRight ? -s.landingY : s.landingY;
   if (turned > 0.12 * s.carryM) return "Turns over: a small change moves this throw a lot";

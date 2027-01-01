@@ -1,6 +1,7 @@
 import { useMemo } from "preact/hooks";
-import { terrain } from "../physics";
-import { activeRun, framed, type Run, sameLand, shownRuns, units } from "../state/store";
+import { basketSpot, terrain } from "../physics";
+import { sameLand } from "../state/fields";
+import { activeRun, framed, type Run, shownRuns, units } from "../state/store";
 import { quantity, show, type Units } from "../state/units";
 import {
   type Box,
@@ -16,9 +17,11 @@ import {
 } from "./geometry";
 import {
   activeLast,
+  Basket,
   Figure,
   Ghost,
   ghostOf,
+  held,
   MAP_MARGIN,
   MAP_PAD,
   mapHeight,
@@ -52,7 +55,8 @@ function groundUnder({ entry, flight: { samples } }: Run): [number, number][] {
     last = x;
     out.push([x, land.height(x, y)]);
   }
-  for (let x = Math.max(0, last) + 2; x < Math.max(0, last) + 200; x += 4) out.push([x, land.height(x, end.y)]);
+  for (let x = Math.max(0, last) + 2; x < Math.max(0, last) + 200; x += 4)
+    out.push([x, land.height(x, end.y)]);
   return out;
 }
 
@@ -64,7 +68,7 @@ export function SideView() {
 
 function Side({ list, active }: { list: Run[]; active: Run }) {
   const extent = useMemo(() => {
-    const e = extentOf(framed(list, active));
+    const e = extentOf(held(framed(list, active), active.entry));
     for (const run of list)
       for (const [x, z] of groundUnder(run))
         if (x >= e.x0 && x <= e.x1) {
@@ -123,9 +127,12 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
     const own = soil(active);
     const x = (shown: number) => scale.ox + q.toSi(shown) * scale.sx;
     const y = (shown: number) => scale.oy - q.toSi(shown) * scale.sv;
+    const { ground } = active.entry;
+    const [bx, by] = basketSpot(ground);
     return {
       box,
       stretch: scale.stretch,
+      basket: ground.basketM > 0 ? toPx(scale, bx, terrain(ground).height(bx, by)) : null,
       traces,
       ghost,
       soil: level ? null : `${own}L${box.right} ${box.bottom}L${box.left} ${box.bottom}Z`,
@@ -183,6 +190,7 @@ function SideMap(props: { width: number; extent: Extent; list: Run[]; active: Ru
       {m.others.map(({ run, d }) => (
         <path key={run.entry.id} class="other-soil" d={d} stroke={run.style.color} />
       ))}
+      {m.basket && <Basket at={m.basket} above={false} />}
       {m.ghost && <Ghost {...m.ghost} color={active.style.color} />}
       {m.traces.map((t) => (
         <Path key={t.run.entry.id} trace={t} active={t.run === active} />

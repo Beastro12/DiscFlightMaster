@@ -62,6 +62,38 @@ export function distanceLabel(text: string, order: number): ScreenSprite {
   return s;
 }
 
+/** Marker over the basket: its picture and how far it is, in the yellow of its band. Points down at it. */
+export function basketFlag(text: string, order: number): ScreenSprite {
+  const k = 3;
+  const [probe, measure] = makeCanvas(8, 8);
+  const font = `700 ${17 * k}px ${FONT}`;
+  measure.font = font;
+  const width = Math.ceil(measure.measureText(text).width / k) + 33;
+  probe.width = 0;
+  const height = 30;
+  const [canvas, ctx] = makeCanvas(width * k, height * k);
+  ctx.scale(k, k);
+  ctx.fillStyle = "#ffd233";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width, 24, 4);
+  ctx.moveTo(width / 2 - 6, 23.5);
+  ctx.lineTo(width / 2, height);
+  ctx.lineTo(width / 2 + 6, 23.5);
+  ctx.fill();
+  ctx.fillStyle = "#16241f";
+  ctx.strokeStyle = "#16241f";
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = "round";
+  ctx.translate(14, 21);
+  ctx.stroke(new Path2D("M0 0V-17M-5.5 -7h11l-1.5 3.5h-8zM-5 -17h10M-4 -16.5L-1 -7.5M4 -16.5L1 -7.5"));
+  ctx.font = `700 17px ${FONT}`;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(text, 11, -3);
+  const s = screenSprite(canvas, width, height, order);
+  s.sprite.center.set(0.5, 0);
+  return s;
+}
+
 /** Landing marker: the throw's number in its colour, pointing up at the spot from below so it never hides the disc. */
 export function landingBadge(text: string, color: string, order: number): ScreenSprite {
   const k = 4;

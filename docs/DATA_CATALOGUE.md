@@ -52,6 +52,7 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 |---|---|---|---|
 | PDGA course design pages, UNV (read as summaries) | A hole plays three times its climb longer, more above 10 % | B, from many throws, no data shown | Check of the slopes |
 | Record of 2012, 255 m with 6.5 m/s behind, UNV (Wikipedia) | One throw, release not published | C | Check of fast throws in a tail wind |
+| ASCE 7-10 section 26.8, building code, UNV (its numbers read in an extract of a [copy](https://design.medeek.com/resources/DOCUMENTS/ASCE7-10_SEC26.8.pdf)) | Wind over a ridge: 1.45 times height over half-length faster at the top, fading over 1.5 half-lengths and with height | B, made for gusts on buildings | Wind over a hill or through a valley |
 | Belcher and Hunt 1998, wind over hills, UNV (read as a summary) | Wind follows gentle hills, simple theory holds below 10° | A | Wind follows the slope |
 
 ## Film

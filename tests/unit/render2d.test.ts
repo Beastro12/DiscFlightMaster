@@ -131,7 +131,9 @@ describe("a slope in the side view", () => {
   const pad = { x0: 16, x1: 34, top: 34 };
   it("fits throws that land far below or above the tee", () => {
     for (const g of [{ teeM: 25 }, { uphillPct: -15 }, { uphillPct: 10 }]) {
-      const f = simulate({ ...DEFAULT_THROW, launchDeg: 8 }, DISCS.destroyer!, DEFAULT_AIR, { ground: { ...LEVEL, ...g } });
+      const f = simulate({ ...DEFAULT_THROW, launchDeg: 8 }, DISCS.destroyer!, DEFAULT_AIR, {
+        ground: { ...LEVEL, ...g },
+      });
       const s = sideScale(extentOf([f]), box, pad);
       for (const p of f.samples) {
         const [, y] = toPx(s, p.x, p.z);

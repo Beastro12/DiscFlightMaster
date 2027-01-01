@@ -12,6 +12,7 @@ import {
   ForIt,
   Ground,
   NoPutter,
+  Parts,
   PlacePick,
   Release,
   Styles,
@@ -113,6 +114,7 @@ function Part({ of }: { of: Tab }) {
       <>
         <PlacePick />
         <ForIt />
+        <Parts />
         <Air />
         <Ground />
       </>

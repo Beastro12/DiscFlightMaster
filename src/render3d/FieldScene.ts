@@ -16,18 +16,19 @@ import {
   WebGLRenderer,
 } from "three";
 import { DISCS } from "../data/discs";
-import type { Flight, GroundInput } from "../physics";
-import { type CameraMode, type Run, sameLand } from "../state/store";
-import type { Units } from "../state/units";
+import { basketSpot, type Flight, type GroundInput, isWinter } from "../physics";
+import { sameLand } from "../state/fields";
+import type { CameraMode, Run } from "../state/store";
+import { show, type Units } from "../state/units";
 import { type Box, CameraRig, type Covered, type Place } from "./CameraRig";
 import { type DiscGeometry, discGeometry, forgetStamps } from "./disc";
-import { addEnvironment, HAZE, Land, reflections, skyTexture } from "./environment";
+import { addEnvironment, HAZE, Land, ORDER, reflections, skyTexture } from "./environment";
 import { enlarge } from "./film";
 import { Grid } from "./Grid";
 import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
 import { basket, plant } from "./props";
 import { RunVisual } from "./RunVisual";
-import type { ScreenSprite } from "./sprites";
+import { basketFlag, type ScreenSprite } from "./sprites";
 import { HOLES } from "./Trail";
 import { SHADE_AREA, type Sight, Trees } from "./trees";
 
@@ -57,8 +58,8 @@ export interface FieldOptions {
 
 /** Width of a disc, m, for how large a far one is drawn: the same for all, they differ by 3 %. */
 const LIKE_LIFE = 0.211;
-/** Straight ahead, 400 ft: a long hole. A real target shows how far away things are. */
-const BASKET_AT = 121.9;
+/** metres above the foot of the basket where the point of its marker is */
+const FLAG_M = 1.7;
 
 /**
  * The 3D field. Knows nothing about the page or the store: give it a state and it draws that moment. With
@@ -75,6 +76,8 @@ export class FieldScene {
   private readonly land = new Land();
   private ground: GroundInput | null = null;
   private readonly target = basket();
+  /** says where the basket is and how far, when there is one to throw at */
+  private flag: ScreenSprite | null = null;
   /** one shape per kind of disc, made when it is first thrown */
   private readonly shapes = new Map<string, DiscGeometry>();
   private readonly blobMaterial: MeshBasicMaterial;
@@ -125,7 +128,6 @@ export class FieldScene {
       this.restore();
       options.onChange?.();
     });
-    this.target.position.x = BASKET_AT;
     this.root.add(this.target);
     this.grid = new Grid(this.root, this.paint);
     this.blobMaterial = new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
@@ -246,6 +248,7 @@ export class FieldScene {
     }
     for (; hole < HOLES; hole++) this.holes[hole]!.z = 0;
     this.placeSprites(perPixel, state.mode);
+    if (chased) this.trees.watch(chased.position);
     this.trees.update(this.renderer);
     this.renderer.render(this.scene, camera);
     return easing;
@@ -256,6 +259,7 @@ export class FieldScene {
     this.trees.dispose();
     for (const v of this.visuals.values()) v.dispose();
     this.grid.dispose();
+    this.flag?.dispose();
     for (const s of this.shapes.values()) s.dispose();
     this.reflected.dispose();
     forgetStamps();
@@ -328,6 +332,10 @@ export class FieldScene {
     if (units !== this.units) {
       this.grid.set(units, runs, active, this.land.shape, secret);
       this.units = units;
+      const { basketM } = active.entry.ground;
+      this.flag?.dispose();
+      this.flag = basketM > 0 ? basketFlag(show("distance", units, basketM), ORDER.labels) : null;
+      if (this.flag) this.root.add(this.flag.sprite);
     }
     if (this.rig.setMode(mode, active, time)) this.clearView();
   }
@@ -342,9 +350,11 @@ export class FieldScene {
     const { land, root } = this;
     land.set(ground);
     root.getObjectByName("hill")!.visible = !land.shape.flat;
+    [this.target.position.x, this.target.position.y] = basketSpot(ground);
     plant(this.target, land.shape);
-    this.trees.setWinter(ground.cover === "snow" || ground.cover === "ice");
-    this.rig.setLand(land.shape);
+    this.trees.setWood(ground);
+    this.trees.setWinter(isWinter(ground.cover));
+    this.rig.setLand(land.shape, ground.basketM > 0 ? basketSpot(ground) : null);
   }
 
   private end = 0;
@@ -402,6 +412,20 @@ export class FieldScene {
       }
       taken.push(box);
     }
+    if (this.flag) {
+      const { sprite } = this.flag;
+      const { x, y, z } = this.target.position;
+      const box = place(this.flag, sprite.position.set(x, y, z + FLAG_M));
+      // the disc is what the eye follows: the marker makes room for it
+      const disc = this.holes.find((h) => {
+        if (!box || h.z === 0) return false;
+        const k = this.renderer.getPixelRatio();
+        const at = { x: h.x / k - 6, y: this.height - h.y / k - 6, w: 12, h: 12 };
+        return overlap(at, box, 0);
+      });
+      sprite.visible = box !== null && !disc && !this.buttons.some((b) => overlap(b, box, 0));
+      if (sprite.visible) taken.push(box!);
+    }
     this.placeLabels(place, taken, mode);
   }
 
@@ -418,7 +442,7 @@ export class FieldScene {
     const layouts = (grid.labels[0]?.spots ?? []).map((_, spot) => {
       const used = [...taken];
       return grid.labels.map(({ item, spots }) => {
-        const box = place(item, spots[spot]!);
+        const box = this.inSight(spots[spot]!) ? place(item, spots[spot]!) : null;
         if (!box || box.x < 0 || box.x + box.w > this.width || used.some((t) => overlap(t, box, 3)))
           return false;
         if (paths.some(([x, y]) => x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h))
@@ -435,6 +459,18 @@ export class FieldScene {
       item.sprite.position.copy(spots[grid.spot]!);
       item.sprite.visible = layouts[grid.spot]![i]!;
     });
+  }
+
+  /** False for a place behind a hill, or down in a valley behind its edge. */
+  private inSight(at: Vector3): boolean {
+    const { shape } = this.land;
+    if (shape.flat) return true;
+    const from = this.rig.camera.position;
+    for (let f = 0.04; f < 0.97; f += 0.04) {
+      const [x, y] = [from.x + f * (at.x - from.x), from.y + f * (at.y - from.y)];
+      if (from.z + f * (at.z + 0.3 - from.z) < shape.height(x, y)) return false;
+    }
+    return true;
   }
 
   private pathsOnScreen(): [number, number][] {

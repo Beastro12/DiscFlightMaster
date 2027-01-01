@@ -237,6 +237,23 @@ The owner sees 5 to 10 m on short, dry grass after a full drive (P). The model: 
 
 Two faults found on the way. A disc that rolled to a stop exactly on its edge stood there for ever: now it topples. Loose snow without its own drag let a disc slide 9 m: now it has to push the snow aside.
 
+## Hill, valley and trees (1 Jan 2027)
+`node scripts/run.mjs scripts/places.ts`, all INF, Destroyer, standard throw of 97 km/h unless another is named. The script ends with an error when an expectation does not hold.
+
+| Expected before the run | Result |
+|---|---|
+| A valley in front of a level landing changes the carry by under 2 m in calm air | 0 m, 10 and 15 m deep |
+| A hill higher than the path stops the disc | 3 m high at 60 m: flown over. 6 m: stops at 54 m. 10 m: at 42 m |
+| Hit in the middle of a trunk: comes back | Turned by 145°, from 24 to 10 m/s |
+| Grazed: turned by less than 30° | 11° on one side, 19° on the other. The spin makes the difference |
+| A hit never gives energy | Holds at every place of the trunk |
+| The narrower the gap, the more hits | Of 300 mixed throws a trunk stopped 123 at 4 m, 83 at 8, 38 at 15, 22 at 30 |
+| None through a trunk, none hangs | 0 of 1,200 |
+
+**Leaves.** A fir in the middle of the path takes a throw of 111 m down to 75, a broad tree to 56.
+
+**Wind over a hill was the weak spot.** Left out or not, that was the question. In a headwind the faster air over the top moves the landing by up to tens of metres, because it makes the disc turn over more. In a tail wind it is 1 to 3 m, with wind along the hill nothing. The limit set before the run was 3 m, so the rule of the building code went in, with a note in the app.
+
 ## Tail wind (31 Dec 2026)
 **Known.** With 4 to 5 m/s behind, an own full-power Destroyer goes farther and flies more stable (P). In a tail wind a disc flies as if thrown slower, and drops sooner ([Ultiworld](https://discgolf.ultiworld.com/2022/05/18/tuesday-tips-managing-wind-in-disc-golf/), UNV, read as a summary).
 

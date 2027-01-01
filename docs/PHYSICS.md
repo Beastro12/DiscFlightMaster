@@ -45,10 +45,11 @@ RK4 with a fixed step: 1 ms, and 0.5 ms above 1,400 rpm, where a wobble is faste
 | Side force, roll from spin | 0 | About 0 without spin (VER, Kamaruddin). No driver data with spin. A Frisbee's roll value was tried and does not fit three measured driver throws (INF) |
 
 ## The ground
-**Shape** (`src/physics/terrain.ts`). Height as a function of place: a slope ahead of the tee up to 260 m, a slope to the side up to 100 m either way, a raised tee on a bank about twice as long as it is high. All bends are rounded. The 3D view draws the same function on the graphics chip, and a test compares the two.
+**Shape** (`src/physics/terrain.ts`). Height as a function of place: a slope ahead of the tee up to 260 m, a slope to the side up to 100 m either way, a raised tee on a bank about twice as long as it is high, and one hill or valley across the whole field, a wave from foot to foot. All bends are rounded. The 3D view draws the same function on the graphics chip, and a test compares the two.
 
 - The launch angle stays against the horizon, not against the slope.
 - The wind is given at 2 m above the ground, wherever the disc is. It follows the long slope and has an upward part there. It does not follow the bank of a raised tee: in front of it the wind of tee height counts.
+- **Wind over the hill** is faster at the top and slower in a valley, by the rule of the American building code for ridges ([ASCE 7-10, section 26.8](https://design.medeek.com/resources/DOCUMENTS/ASCE7-10_SEC26.8.pdf), UNV, its numbers read in an extract): 1.45 times height over half-length, less towards the foot and with height above the ground. Near the ground it also follows the slope. The code is made for gusts on gentle hills. Behind a steep hill real air swirls back, and that is not in the model.
 - On a slope the state is turned so that the ground is level, the contact is calculated, and the state is turned back.
 
 **Cover** (`src/physics/ground.ts`). A rigid-body collision at the edge gives tipping, skipping, rolling and loss of spin. **All numbers are estimates**, no measurement of a golf disc on any ground was found:
@@ -60,6 +61,15 @@ RK4 with a fixed step: 1 ms, and 0.5 ms above 1,400 rpm, where a wobble is faste
 | Hard, dry ground | 0.45 | 0.4 | 0.05 | |
 | Loose snow | 0 | 0.5 | 0.8 | 10 cm, drag from pushing snow of 150 kg/m³ aside |
 | Ice, trodden snow | 0.4 | 0.08 | 0.03 | |
+
+**Trees** (`src/physics/trees.ts`). One list of trees, for the flight and for the picture, so a disc hits what the eye sees. Width of crown and trunk at every height are measured in the pictures of the trees.
+
+- **Trunk:** the same collision as with the ground, with the bark as the wall. A graze turns the disc a little, a full hit throws it back or flips it.
+- **Crown:** the disc gets through and loses 20 % of its speed per metre where all is leaves, less in an open crown.
+- **All three numbers are estimates:** bounce 0.35, friction 0.4, loss 20 % per metre. No measurement of a golf disc against a tree was found. The loss is set on what the owner sees: "gets through, much shorter" (P).
+- Single branches, moving leaves and a disc that hangs in a tree are not in the model.
+
+**Basket.** It measures, it does not catch: a disc that flies into the chains is named and flies on. Nothing is known about when chains hold a disc. Size by the [PDGA basket rules](https://www.pdga.com/node/257026).
 
 ## Calibration
 Per disc, on flights of that disc: the standard, the rule and the results are in [DISCS.md](DISCS.md). In short: three numbers per disc (lift, drag, level of turn and fade), set on flights at 40 to 70 mph that The Disc Lab calculated from filmed throws, each flight also predicted from the other three.
@@ -80,4 +90,5 @@ Other checks run in CI: vacuum range, free wobble frequency, gyroscopic precessi
 4. **Wobble.** Damping is calculated for a thin disc. Its rhythm agrees with a filmed drive. How fast it dies out was never measured on a golf disc. The start direction of the wobble is fixed; it moves the landing by about 1 ft at 5° and 5 ft at 10°. Alone it costs hardly any distance. What comes with it in real throws does, see [CALCULATIONS.md](CALCULATIONS.md).
 5. **Spin.** The driver tables are for a disc that does not spin. That spin leaves lift, drag and moment alone was only shown on Frisbees. Side force and rolling moment from spin are left out. The independent review put their possible effect at 20 to 60 ft sideways. The three numbers per disc take up most of it for flat throws. Our own airflow calculation failed its check, and the roll measured on a Frisbee does not carry over to a driver, see [CALCULATIONS.md](CALCULATIONS.md).
 6. **Humidity** is ignored (about 1 ft).
-7. **Terrain** is one even slope. No bumps, no shelter behind trees or hills, no faster wind over a hilltop.
+7. **Terrain** is one even slope with at most one hill or valley across it. No round mounds, no shelter behind trees or hills. The wind over the hill is a rule of thumb.
+8. **Trees.** What a hit does is an estimate, and close to a trunk a centimetre decides. The range next to the distance shows that: some versions of the disc meet the tree and some do not.

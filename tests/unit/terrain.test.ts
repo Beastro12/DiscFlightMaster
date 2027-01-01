@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DISCS, destroyer } from "../../src/data/discs";
-import { type Cover, type GroundInput, LEVEL, simulate, SURFACES, type ThrowInput, terrain } from "../../src/physics";
-import { HEIGHT_GLSL } from "../../src/physics/terrain";
+import {
+  type Cover,
+  type GroundInput,
+  LEVEL,
+  SURFACES,
+  simulate,
+  type ThrowInput,
+  terrain,
+} from "../../src/physics";
+import { HEIGHT_GLSL, hillLong } from "../../src/physics/terrain";
 import { farthest } from "../../src/state/advice";
 import { STARTER_THROW } from "../../src/state/fields";
 import { CALM } from "./helpers";
@@ -15,6 +23,10 @@ const LANDS: Partial<GroundInput>[] = [
   { sidePct: -15, uphillPct: 6 },
   { teeM: 15 },
   { teeM: 30, uphillPct: -8, sidePct: 10 },
+  { hillM: 8, hillAtM: 60, hillLongM: 70 },
+  { hillM: -12, hillAtM: 50, hillLongM: 90, uphillPct: 4 },
+  // longer than the room in front of it: it has to end before the tee
+  { hillM: 10, hillAtM: 20, hillLongM: 150, sidePct: 8 },
 ];
 
 describe("the lie of the land", () => {
@@ -39,13 +51,18 @@ describe("the lie of the land", () => {
 
   it("is drawn by the graphics chip exactly as it is flown over", () => {
     // the few words of GLSL in this function, as JavaScript
-    const body = HEIGHT_GLSL.replace(/uniform vec3 land;/, "")
-      .replace(/^float (\w+)\((.*?)\)/gm, (_, name, args) => `function ${name}(${args.replace(/\b(float|vec2) /g, "")})`)
+    const body = HEIGHT_GLSL.replace(/uniform vec3 \w+;/g, "")
+      .replace(
+        /^float (\w+)\((.*?)\)/gm,
+        (_, name, args) => `function ${name}(${args.replace(/\b(float|vec2) /g, "")})`,
+      )
       .replace(/\bfloat (\w+) =/g, "const $1 =");
     const words = {
       max: Math.max,
       abs: Math.abs,
       sign: Math.sign,
+      cos: Math.cos,
+      clamp: (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)),
       smoothstep: (a: number, b: number, v: number) => {
         const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
         return t * t * (3 - 2 * t);
@@ -54,14 +71,58 @@ describe("the lie of the land", () => {
     for (const g of LANDS) {
       const ground = { ...LEVEL, ...g };
       const land = { x: ground.uphillPct / 100, y: ground.sidePct / 100, z: ground.teeM };
-      const landAt = new Function("land", ...Object.keys(words), `${body}; return landAt;`)(
+      const hill = { x: ground.hillM, y: ground.hillAtM, z: hillLong(ground) };
+      const landAt = new Function("land", "hill", ...Object.keys(words), `${body}; return landAt;`)(
         land,
+        hill,
         ...Object.values(words),
       ) as (p: { x: number; y: number }) => number;
       const flown = terrain(ground);
       for (let x = -60; x < 400; x += 7.3)
         for (let y = -150; y < 150; y += 11.9) expect(landAt({ x, y })).toBeCloseTo(flown.height(x, y), 6);
     }
+  });
+});
+
+describe("a hill or a valley", () => {
+  const MIXED: Partial<ThrowInput>[] = [
+    {},
+    { launchDeg: 10 },
+    { launchDeg: 14, hyzerDeg: 20 },
+    { speedMs: 22 },
+  ];
+
+  it("a valley in front of a level landing changes next to nothing in calm air", () => {
+    for (const t of MIXED) {
+      const level = fly(t, {}).summary.carryM;
+      const over = fly(t, { hillM: -10, hillAtM: 40, hillLongM: 60 }).summary.carryM;
+      expect(Math.abs(over - level)).toBeLessThan(2);
+    }
+  });
+
+  it("a hill higher than the path stops the disc on its near side, and a low one is flown over", () => {
+    const high = fly({}, { hillM: 12, hillAtM: 60, hillLongM: 60 });
+    expect(high.summary.landingZ).toBeGreaterThan(2);
+    expect(high.summary.carryM).toBeLessThan(60);
+    expect(fly({}, { hillM: 2, hillAtM: 60, hillLongM: 60 }).summary.carryM).toBeCloseTo(
+      fly({}, {}).summary.carryM,
+      1,
+    );
+  });
+
+  it("wind is faster over the top and slower in a valley, near the ground only, and the same far away", () => {
+    const top = terrain({ ...LEVEL, hillM: 10, hillAtM: 60, hillLongM: 100 });
+    const [low] = top.over(60, 0);
+    // building code: 1.45 H / L, with half the height reached 25 m from the top
+    expect(low).toBeCloseTo((1.45 * 10) / 25, 6);
+    expect(top.over(60, 15)[0]).toBeLessThan(0.3 * low);
+    expect(top.over(140, 0)[0]).toBe(0);
+    expect(terrain({ ...LEVEL, hillM: -10, hillAtM: 60, hillLongM: 100 }).over(60, 0)[0]).toBeCloseTo(
+      -low,
+      6,
+    );
+    // however steep, never more than H / L = 0.5 gives
+    expect(terrain({ ...LEVEL, hillM: 25, hillAtM: 60, hillLongM: 30 }).over(60, 0)[0]).toBeCloseTo(0.725, 6);
   });
 });
 
@@ -98,7 +159,11 @@ describe("throws over it", () => {
       const level = farthest(disc, from, { air: CALM });
       for (const uphillPct of [-8, 8]) {
         const ground = { ...LEVEL, uphillPct };
-        const b = farthest(disc, { ...from, launchDeg: from.launchDeg + uphillPct / 2 }, { air: CALM, ground });
+        const b = farthest(
+          disc,
+          { ...from, launchDeg: from.launchDeg + uphillPct / 2 },
+          { air: CALM, ground },
+        );
         const t = { ...from, launchDeg: b.launchDeg, hyzerDeg: b.hyzerDeg };
         const { landingZ } = simulate(t, disc, CALM, { ground, skip: false }).summary;
         const factor = (level.carry - b.carry) / landingZ;

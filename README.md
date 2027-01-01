@@ -11,12 +11,15 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 ## What it does
 - Seven discs: Destroyer, Wraith, Firebird, Roadrunner, Teebird, Buzzz, Roc
 - Speed, spin, launch, aim, nose, hyzer, wobble and release height; backhand or forehand, right or left hand
-- Eleven places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
+- Sixteen places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
 - Wind, elevation and temperature
-- "Throw it for this place": launch and hyzer that fly farthest with this slope and wind
+- Put a basket on the field. The app tells how far from it the disc lands
+- Put one hill or valley across the field
+- Put real trees on the field, with a lane through them. The trees stop the disc, and the app tells where it hit one
+- "Throw it for this place": launch and hyzer that fly farthest with this slope and wind. With a basket, aim, launch and hyzer that land at it
 - A bad wobble brings the rest of a bad release along, as in real throws, or comes alone
-- 3D fairway with photographed trees, grass and sky. Four views: behind the throw, from the tee, close to the disc, and free. Slow motion and scrubbing
-- Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then Stay, Look after the disc or Follow it
+- 3D fairway with photographed trees, grass and sky. Ready views: Flight, Tee and Close. Your own: Stay, Look and Follow. Slow motion and scrubbing
+- Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then it can Stay, Look after the disc or Follow it
 - Every distance comes with a range: what the disc versions that fit the same filmed flights say about this throw
 - Hide the path and the result until the disc has landed, with the Path switch
 - Aim with a thumb pad on the picture: sideways turns the throw, up and down changes the launch, a double tap aims straight. Auto mode throws again after every change; switch it off to set up a throw first

@@ -806,6 +806,30 @@ input[type="range"] {
   margin: 0;
   color: var(--disc);
 }
+.card .met {
+  margin: 4px 0 0;
+  font: 600 17px / 1.25 var(--display);
+}
+.sign .met {
+  margin-top: 8px;
+  font: 600 20px / 1.25 var(--display);
+}
+.parts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.parts button {
+  padding: 0 6px;
+}
+.parts .lamp[aria-pressed="true"]::before {
+  border-color: var(--sign);
+  background: var(--sign);
+}
+.part {
+  display: grid;
+  gap: inherit;
+}
 .card dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -813,6 +837,10 @@ input[type="range"] {
   margin: 8px 0 0;
   padding-top: 7px;
   border-top: 1px solid #4a7568;
+}
+.card dl.many {
+  grid-template-columns: repeat(3, auto);
+  column-gap: 10px;
 }
 .card dt {
   color: #cfe0d8;
@@ -965,6 +993,16 @@ input[type="range"] {
   .card [data-name="Tee"],
   .card [data-name="Wind from"] {
     display: none;
+  }
+  .card .said {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card .met {
+    margin: 0;
+    font-size: 16px;
   }
   .card .versus {
     display: block;

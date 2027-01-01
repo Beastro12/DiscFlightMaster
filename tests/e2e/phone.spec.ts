@@ -30,7 +30,17 @@ async function open(page: Page, width: number, height: number, at = START) {
 /** Share of the screen where nothing lies over the field, percent. */
 const free = (page: Page) =>
   page.evaluate(() => {
-    const over = [".numbers", ".playback", ".drawer", ".aim", ".gear", ".bar > *", ".cameras > *", ".versus", ".notices"]
+    const over = [
+      ".numbers",
+      ".playback",
+      ".drawer",
+      ".aim",
+      ".gear",
+      ".bar > *",
+      ".cameras > *",
+      ".versus",
+      ".notices",
+    ]
       .flatMap((s) => [...document.querySelectorAll(s)])
       .filter((e) => getComputedStyle(e).visibility !== "hidden")
       .map((e) => e.getBoundingClientRect());
@@ -72,9 +82,23 @@ for (const [width, height, least] of [
     };
     await inside();
     // every number of the throw in one look, none cut off
-    for (const name of ["Speed", "Spin", "Launch", "Aim", "Nose", "Hyzer", "Wobble", "Wind", "Carry", "Lands", "Peak"]) {
+    for (const name of [
+      "Speed",
+      "Spin",
+      "Launch",
+      "Aim",
+      "Nose",
+      "Hyzer",
+      "Wobble",
+      "Wind",
+      "Carry",
+      "Lands",
+      "Peak",
+    ]) {
       await expect(card(page, name)).toBeInViewport({ ratio: 1 });
-      expect(await card(page, name).evaluate((e) => e.scrollWidth - e.clientWidth), name).toBeLessThanOrEqual(1);
+      expect(await card(page, name).evaluate((e) => e.scrollWidth - e.clientWidth), name).toBeLessThanOrEqual(
+        1,
+      );
     }
     // the settings: every part, no list longer than two and a half screens, nothing to push sideways
     await button(page, "Settings").click();
@@ -86,7 +110,9 @@ for (const [width, height, least] of [
     await expect(page.locator(".phone .playback .play")).toBeInViewport({ ratio: 1 });
     await button(page, "Close the settings").click();
     await expect(page.locator(".drawer")).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(
+      0,
+    );
   });
 
 test("settings change the throw, numbers open the settings they come from", async ({ page }) => {
@@ -146,7 +172,10 @@ test("fingers move the camera: one turns, two move, a double tap goes there", as
   await open(page, 956, 369);
   const cdp = await page.context().newCDPSession(page);
   const touch = (type: "touchStart" | "touchMove" | "touchEnd", at: number[][]) =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at.map(([x, y], id) => ({ x: x!, y: y!, id })) });
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: at.map(([x, y], id) => ({ x: x!, y: y!, id })),
+    });
   const view = page.locator('.cameras > .segmented [aria-pressed="true"]');
   await expect(view).toHaveCount(0);
   await touch("touchStart", [[400, 150]]);
@@ -196,9 +225,29 @@ test("the accuracy page fits a phone, upright and sideways", async ({ page }) =>
     await button(page, "Settings").click();
     await button(page, "More").click();
     await button(page, "How accurate is it?").click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(
+      0,
+    );
     expect(await page.locator(".off").evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth)).toBe(0);
     await button(page, "Simulator").click();
     await expect(page.locator(".phone .numbers")).toBeVisible();
   }
+});
+
+test("a phone held sideways has the basket, hill and trees in reach", async ({ page }) => {
+  await open(page, 956, 369);
+  await button(page, "Settings").click();
+  await page.locator(".drawer nav button", { hasText: "Place" }).click();
+  for (const name of ["Basket", "Hill", "Trees"]) {
+    await expect(button(page, name)).toHaveAttribute("aria-pressed", "false");
+    await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+  }
+  await expect
+    .poll(() => page.locator(".drawer-body").evaluate((e) => e.scrollHeight / e.clientHeight))
+    .toBeLessThanOrEqual(2);
+  await button(page, "Basket").click();
+  await expect(button(page, "Basket")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Close the settings").click();
+  await expect(page.locator(".said .met")).toHaveText(/basket/);
+  await expect(page.locator(".said .met")).toBeInViewport({ ratio: 1 });
 });

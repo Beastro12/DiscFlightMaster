@@ -16,7 +16,11 @@ import { SUN } from "./light";
  * Presses everything flat on the ground, in the direction of the sunlight: the shape of a shadow. The ground is the
  * plane through (0, 0, z) that rises by `lean` metres per metre ahead and to the left.
  */
-export function shadowMatrix(z: number, lean: readonly [number, number] = [0, 0], into = new Matrix4()): Matrix4 {
+export function shadowMatrix(
+  z: number,
+  lean: readonly [number, number] = [0, 0],
+  into = new Matrix4(),
+): Matrix4 {
   const [a, b] = lean;
   const down = SUN.z - a * SUN.x - b * SUN.y;
   const [x, y, h] = [SUN.x / down, SUN.y / down, SUN.z / down];

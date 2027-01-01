@@ -17,7 +17,7 @@ import {
   Vector4,
 } from "three";
 import { type Cover, type GroundInput, terrain } from "../physics";
-import { HEIGHT_GLSL } from "../physics/terrain";
+import { HEIGHT_GLSL, hillLong, LEVEL } from "../physics/terrain";
 import fairwayUrl from "./assets/fairway.webp";
 import roughUrl from "./assets/rough.webp";
 import { HAZE_GLSL, makeCanvas, type Pictures, random, SKY_LIGHT, SKY_URL, SUN, SUN_LIGHT } from "./light";
@@ -41,20 +41,29 @@ export const ORDER = {
 /** The lie of the land and what covers it, for every shader that draws something on it. */
 export class Land {
   readonly land = { value: new Vector3() };
+  /** height, middle and length of the hill */
+  readonly hill = { value: new Vector3(0, 0, 1) };
+  /** width of the lane between real trees, 0 for the open fairway */
+  readonly lane = { value: 0 };
   /** share of long grass, dry earth, loose snow and ice */
   readonly cover = { value: new Vector4() };
-  shape = terrain({ uphillPct: 0, sidePct: 0, teeM: 0 });
-  set({ uphillPct, sidePct, teeM, cover }: GroundInput): void {
+  shape = terrain(LEVEL);
+  set(ground: GroundInput): void {
+    const { uphillPct, sidePct, teeM, hillM, hillAtM, cover } = ground;
     this.land.value.set(uphillPct / 100, sidePct / 100, teeM);
+    this.hill.value.set(hillM, hillAtM, hillLong(ground));
+    this.lane.value = ground.gapM;
     const on = (c: Cover) => Number(cover === c);
     this.cover.value.set(on("long"), on("hard"), on("snow"), on("ice"));
-    this.shape = terrain({ uphillPct, sidePct, teeM });
+    this.shape = terrain(ground);
   }
 }
 
 /** What the ground shaders share: where the sun gets through, and how the field differs from place to place. */
 interface Field {
   land: Land["land"];
+  hill: Land["hill"];
+  lane: Land["lane"];
   cover: Land["cover"];
   sky: { value: Texture };
   shade: { value: Texture };
@@ -87,6 +96,8 @@ export function addEnvironment(
     });
   const field: Field = {
     land: land.land,
+    hill: land.hill,
+    lane: land.lane,
     cover: land.cover,
     sky: { value: sky },
     shade: { value: shade },
@@ -245,7 +256,7 @@ ${HEIGHT_GLSL}
 uniform vec4 cover;
 /** how squarely the sun meets the slope here, 1 on level ground */
 float sunOn(vec2 p) {
-  if (land == vec3(0.0)) return 1.0;
+  if (land == vec3(0.0) && hill.x == 0.0) return 1.0;
   vec2 lean = vec2(landAt(p + vec2(0.3, 0.0)) - landAt(p - vec2(0.3, 0.0)), landAt(p + vec2(0.0, 0.3)) - landAt(p - vec2(0.0, 0.3))) / 0.6;
   return max(0.0, dot(normalize(vec3(-lean, 1.0)), ${vec3({ r: SUN.x, g: SUN.y, b: SUN.z })}) / ${SUN.z.toFixed(4)});
 }
@@ -260,9 +271,17 @@ vec3 lightAt(vec2 p) {
   return ${vec3(SUN_LIGHT, SUN.z)} * (1.0 - s.r) * sunOn(p) + ${vec3(SKY_LIGHT)} * (1.0 - s.g);
 }
 /** 0 on the mown fairway, 1 in the rough */
+uniform float lane;
 float roughAt(vec2 p, vec3 far) {
   float wide = 10.5 + 0.1 * max(0.0, p.x) + 4.0 * smoothstep(6.0, -6.0, p.x);
-  float edge = abs(p.y) - wide + (far.r - 0.5) * 9.0;
+  float waves = 9.0;
+  if (lane > 0.0) {
+    // between real trees the grass is as wide as the lane, and wider round the tee
+    float into = smoothstep(2.0, 16.0, p.x);
+    wide = mix(wide, 0.5 * lane, into);
+    waves = mix(waves, min(9.0, 0.35 * lane), into);
+  }
+  float edge = abs(p.y) - wide + (far.r - 0.5) * waves;
   return max(cover.x, max(smoothstep(-0.6, 1.6, edge), smoothstep(238.0, 244.0, p.x + far.g * 8.0)));
 }
 /** dry earth or snow in place of the grass. Bits of grass come through where there was much of it. */
@@ -393,7 +412,7 @@ function addGround(root: Group, field: Field, paint: Vector4): void {
     new ShaderMaterial({
       vertexShader: GROUND_VERTEX,
       fragmentShader: "void main() {}",
-      uniforms: { land: field.land, sink: { value: 0.35 } },
+      uniforms: { land: field.land, hill: field.hill, sink: { value: 0.35 } },
       colorWrite: false,
     }),
   );

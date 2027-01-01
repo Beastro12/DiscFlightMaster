@@ -46,7 +46,9 @@ export function Sources() {
   return (
     <section aria-labelledby="sources-h">
       <h2 id="sources-h">Where the numbers come from</h2>
-      <p>For the disc you have in hand, the {shortName(disc)}. Choose another in the simulator to see its own.</p>
+      <p>
+        For the disc you have in hand, the {shortName(disc)}. Choose another in the simulator to see its own.
+      </p>
       <Wide label="Sources of the disc’s numbers">
         <table class="sources">
           <thead>
@@ -88,27 +90,33 @@ export function Sources() {
           distance record of 2012, which fits within a tenth.
         </li>
         <li>
-          <b>Tail wind.</b> It carries the disc along, but takes lift away. Here a drive of normal height goes a
-          little farther and wants less hyzer, as players say. One that stays low drops early. Three measured
-          throws went farther than the model says.
+          <b>Tail wind.</b> It carries the disc along, but takes lift away. Here a drive of normal height goes
+          a little farther and wants less hyzer, as players say. One that stays low drops early. Three
+          measured throws went farther than the model says.
         </li>
         <li>
-          <b>Ground.</b> We found no measurement of a golf disc on any ground. The collision is calculated, but
-          bounce, friction and how deep a disc digs into snow or long grass are estimates.
+          <b>Ground.</b> We found no measurement of a golf disc on any ground. The collision is calculated,
+          but bounce, friction and how deep a disc digs into snow or long grass are estimates.
         </li>
         <li>
           <b>Wobble.</b> Its rhythm fits a filmed drive. How fast it settles is calculated and was never
-          measured on a golf disc. Alone it costs next to nothing. In real throws it comes with less speed, the
-          nose up and more hyzer, and those cost the metres: about 20 m from a clean throw to a really bad one.
-          That link comes from 129 drives of one player, few of them really bad.
+          measured on a golf disc. Alone it costs next to nothing. In real throws it comes with less speed,
+          the nose up and more hyzer, and those cost the metres: about 20 m from a clean throw to a really bad
+          one. That link comes from 129 drives of one player, few of them really bad.
         </li>
         <li>
-          <b>Spin.</b> A side force and a rolling push from spin are left out: no golf driver was measured. The
-          settings of each disc take up most of it.
+          <b>Spin.</b> A side force and a rolling push from spin are left out: no golf driver was measured.
+          The settings of each disc take up most of it.
         </li>
         <li>
-          <b>Terrain.</b> One even slope with a rounded start, and wind that follows it. No bumps, no shelter
-          behind trees or hills. Humidity is left out: less than 1 %.
+          <b>Hill and wind.</b> One even slope, and at most one hill or valley across the field. The wind over
+          it follows a rule of thumb from a building code. No round mounds, no shelter from the wind behind
+          hills or trees. Humidity is left out: less than 1 %.
+        </li>
+        <li>
+          <b>Trees.</b> We found no measurement of a golf disc against a tree. The hit on a trunk is
+          calculated, but how much it bounces and how much speed leaves take are estimates. Close to a trunk a
+          centimetre decides, so look at the range and not at the single number.
         </li>
       </ul>
       <p class="links">

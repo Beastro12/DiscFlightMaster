@@ -1,7 +1,8 @@
 import { airDensity } from "./atmosphere";
 import { type Body, clearance, collide, plough, SURFACES } from "./ground";
 import { LEVEL, type Terrain, terrain } from "./terrain";
-import type { AirInput, Disc, Flight, Sample, SimOptions, ThrowInput } from "./types";
+import { hitTrunk, leavesAt, type Tree, woodOf } from "./trees";
+import type { AirInput, Disc, Flight, Sample, SimOptions, ThrowInput, TreeHit } from "./types";
 
 const DEG = Math.PI / 180;
 const RPM = (2 * Math.PI) / 60;
@@ -75,15 +76,19 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     const wz = s[11]!;
     const spin = s[12]!;
     let share: number;
+    let blowX = windX;
     let uz = s[5]!;
     if (land.flat) share = windAt(s[2]!, 0);
     else {
-      share = windAt(s[2]! - land.height(s[0]!, s[1]!), land.below(s[0]!));
+      const above = s[2]! - land.height(s[0]!, s[1]!);
+      share = windAt(above, land.below(s[0]!));
       // near a long slope the air moves along it, so wind up the slope also blows upwards
       const [ahead, left] = land.lie(s[0]!, s[1]!);
-      uz -= share * (windX * ahead + windY * left);
+      const [faster, rises] = land.over(s[0]!, above);
+      blowX *= 1 + faster;
+      uz -= share * (blowX * (ahead + rises) + windY * left);
     }
-    const ux = s[3]! - windX * share;
+    const ux = s[3]! - blowX * share;
     const uy = s[4]! - windY * share;
     const V = Math.sqrt(ux * ux + uy * uy + uz * uz);
 
@@ -228,6 +233,48 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     return push;
   };
 
+  const wood = options.wood ?? woodOf(ground);
+  const trees: TreeHit[] = [];
+  /** the trees whose leaves it has been in, and the one it is in now */
+  const met = new Map<Tree, TreeHit>();
+  /** The trees around the disc after one step: trunks throw it back, leaves slow it down. */
+  const meet = (q: State, now: number): void => {
+    let thick = 0;
+    for (const tree of wood!.near(q[0]!, q[1]!)) {
+      const above = q[2]! - land.height(tree.x, tree.y);
+      const speed = Math.hypot(q[3]!, q[4]!, q[5]!);
+      const note = (part: TreeHit["part"]): TreeHit => ({
+        t: now,
+        part,
+        distanceM: Math.hypot(q[0]!, q[1]!),
+        heightM: q[2]! - land.height(q[0]!, q[1]!),
+        before: speed,
+        after: speed,
+      });
+      if (hitTrunk(q, tree, above, body, tip)) {
+        normalise(q);
+        const after = Math.hypot(q[3]!, q[4]!, q[5]!);
+        const last = trees[trees.length - 1];
+        // the edge can touch several times in a row: that is one hit
+        if (last?.part === "trunk" && now - last.t < 0.1) last.after = after;
+        else trees.push({ ...note("trunk"), before: speed, after });
+      }
+      const loss = leavesAt(q, tree, above);
+      if (!loss) continue;
+      thick = Math.max(thick, loss);
+      let hit = met.get(tree);
+      if (!hit) {
+        hit = note("leaves");
+        met.set(tree, hit);
+        trees.push(hit);
+      }
+      hit.after = speed;
+    }
+    if (!thick) return;
+    const keep = Math.exp(-thick * Math.hypot(q[3]!, q[4]!, q[5]!) * dt);
+    for (const i of [3, 4, 5, 9, 10, 11, 12]) q[i] = q[i]! * keep;
+  };
+
   let state = release(input, side, Iz / It, (options.wobbleStartDeg ?? 0) * DEG);
   let t = 0;
   const samples: Sample[] = [sampleOf(state, 0)];
@@ -237,6 +284,7 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
 
   for (let i = 1; i <= maxSteps; i++) {
     let next = step(state);
+    if (wood) meet(next, t + dt);
     if (landIndex < 0 && gap(next) <= 0) {
       // first touch: find the moment inside this step
       const before = gap(state);
@@ -275,7 +323,7 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
 
   const landed = landIndex >= 0;
   if (!landed) landIndex = samples.length - 1;
-  return { samples, landIndex, landed, contacts, summary: summarise(samples, landIndex, land) };
+  return { samples, landIndex, landed, contacts, trees, summary: summarise(samples, landIndex, land) };
 }
 
 /** Release state. The entered angles describe the mean disc axis; wobble is a cone around it. */

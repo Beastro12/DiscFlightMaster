@@ -1,6 +1,16 @@
 import { DISCS, shortName } from "../data/discs";
 import { difference } from "../state/difference";
-import { AIR_FIELDS, DEFAULT_AIR, type Field, GROUND_FIELDS, THROW_FIELDS } from "../state/fields";
+import {
+  AIR_FIELDS,
+  DEFAULT_AIR,
+  DEFAULT_GROUND,
+  type Field,
+  GROUND_FIELDS,
+  PARTS,
+  plain,
+  THROW_FIELDS,
+} from "../state/fields";
+import { basketWords, fromBasket, treeMet, treeWords } from "../state/place";
 import { whyWide } from "../state/range";
 import { activeRun, isOpen, playing, type Run, rangeOfRun, runs, time, units } from "../state/store";
 import { quantity, show, signed, span, spanInWords, type Units } from "../state/units";
@@ -19,9 +29,19 @@ const SHORT: Record<string, string> = {
   temperatureC: "Temp.",
   uphillPct: "Slope",
   sidePct: "Side slope",
+  hillM: "Hill",
+  basketM: "Basket",
+  basketSideM: "Basket aside",
+  gapM: "Tree gap",
 };
 /** one word for the ground */
-const GROUND: Record<string, string> = { grass: "Grass", long: "Long", hard: "Hard", snow: "Snow", ice: "Ice" };
+const GROUND: Record<string, string> = {
+  grass: "Grass",
+  long: "Long",
+  hard: "Hard",
+  snow: "Snow",
+  ice: "Ice",
+};
 
 function releaseRows(list: readonly Run[], u: Units): Row[] {
   const calm = (r: Run) => r.entry.air.windMs === 0;
@@ -49,7 +69,16 @@ function releaseRows(list: readonly Run[], u: Units): Row[] {
     return list.some((r) => r.entry.air[key] !== DEFAULT_AIR[key]);
   });
   // nor is level short grass
-  const ground = GROUND_FIELDS.filter((f) => list.some((r) => r.entry.ground[f.key] !== 0)).map(number);
+  const ground = GROUND_FIELDS.filter((f) =>
+    list.some((r) => plain(r.entry.ground)[f.key] !== DEFAULT_GROUND[f.key]),
+  ).map((f): Row => {
+    const row = number(f);
+    const part = PARTS.find((p) => (p.keys as readonly string[]).includes(f.key));
+    // a throw without the hill, the basket or the trees has no number for them
+    return part
+      ? { ...row, read: (r) => (r.entry.ground[part.keys[0]] === 0 ? "\u2013" : row.read(r)) }
+      : row;
+  });
   if (list.some((r) => r.entry.ground.cover !== "grass"))
     ground.push({ name: "Lands on", unit: "", read: (r) => GROUND[r.entry.ground.cover]! });
   return [
@@ -66,6 +95,36 @@ function releaseRows(list: readonly Run[], u: Units): Row[] {
     ...(new Set(list.map((r) => r.entry.discId)).size > 1
       ? [{ name: "Disc", unit: "", read: (r: Run) => shortName(DISCS[r.entry.discId]!) }]
       : []),
+  ];
+}
+
+/** Where it came down as seen from the tee, and what is left when it has come to rest. */
+function basketRows(u: Units): Row[] {
+  const q = quantity("distance", u);
+  const to = (r: Run) => fromBasket(r.entry.ground, r.flight.samples[r.flight.landIndex]!);
+  const row = (name: string, read: (r: Run) => string | undefined): Row => ({
+    name,
+    unit: q.unit,
+    read: (r) => read(r) ?? "\u2013",
+  });
+  const size = (v: number, [one, other]: readonly [string, string]) => {
+    const n = Math.round(q.toShown(Math.abs(v)));
+    return n === 0 ? "0" : `${n} ${v > 0 ? one : other}`;
+  };
+  return [
+    row("To the basket", (r) => {
+      const p = to(r);
+      return p ? size(p.short, ["short", "past"]) : undefined;
+    }),
+    row("Beside it", (r) => {
+      const p = to(r);
+      return p ? size(p.left, ["L", "R"]) : undefined;
+    }),
+    row("Left over", (r) => {
+      const range = rangeOfRun(r);
+      if (!range) return to(r) ? "\u2026" : undefined;
+      return range.left ? span("distance", u, range.left) : undefined;
+    }),
   ];
 }
 
@@ -104,6 +163,19 @@ function resultRows(list: readonly Run[], u: Units): Row[] {
         ]
       : []),
     { name: "In the air", unit: "s", read: (r) => r.flight.summary.airTimeS.toFixed(1) },
+    ...(list.some((r) => r.entry.ground.basketM > 0) ? basketRows(u) : []),
+    ...(list.some((r) => treeMet(r.flight))
+      ? [
+          {
+            name: "Tree after",
+            unit: d.unit,
+            read: ({ flight }: Run) => {
+              const hit = treeMet(flight);
+              return hit ? `${whole(hit.distanceM)}${hit.part === "leaves" ? " leaves" : ""}` : "\u2013";
+            },
+          },
+        ]
+      : []),
   ];
   return rows.map((row) => ({ ...row, read: (r) => (isOpen(r) ? row.read(r) : "\u2013") }));
 }
@@ -154,6 +226,19 @@ function Table({ title, rows, list, active }: { title: string; rows: Row[]; list
 /** What stands in place of a result that is still secret. */
 export const secret = () => (playing.value || time.value > 0 ? "In the air" : "Not thrown yet");
 
+/** What happened at the basket and in the trees. Nothing when there is neither. */
+export function PlaceWords({ run: { entry, flight } }: { run: Run }) {
+  const u = units.value;
+  const tree = treeWords(flight, u);
+  const basket = basketWords(entry.ground, flight, u);
+  return (
+    <>
+      {tree && <p class="met">{tree}</p>}
+      {basket && <p class="met">{basket}</p>}
+    </>
+  );
+}
+
 /** How sure the distance is, and why when it is not. */
 export function Likely({ run }: { run: Run }) {
   const range = rangeOfRun(run);
@@ -169,6 +254,9 @@ export function Likely({ run }: { run: Run }) {
       </p>
       {why && <p class="why">{why}.</p>}
       <p>{range ? `Then ${spanInWords("distance", u, range.ground)} on the ground` : "\u00a0"}</p>
+      {entry.ground.basketM > 0 && (
+        <p>{range?.left ? `At rest ${spanInWords("distance", u, range.left)} from the basket` : "\u00a0"}</p>
+      )}
     </div>
   );
 }
@@ -191,6 +279,7 @@ export function Sign() {
             {show("distance", u, s.carryM)}
             <small>carry to first ground contact</small>
           </p>
+          <PlaceWords run={active} />
           <Likely run={active} />
           {start && <p class="versus">{difference(start.summary, s, u)}</p>}
           {!flight.landed && (

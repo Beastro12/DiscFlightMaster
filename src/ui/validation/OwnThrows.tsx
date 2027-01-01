@@ -65,8 +65,8 @@ export function OwnThrows() {
         </li>
         <li>Distances from a tracking device are calculated, not measured. They do not count here.</li>
         <li>
-          The model flies the Destroyer from {show("height", units.value, 1, 1)} up, on flat ground
-          at sea level and {show("temperature", units.value, 15)}. Other discs will not match.
+          The model flies the Destroyer from {show("height", units.value, 1, 1)} up, on flat ground at sea
+          level and {show("temperature", units.value, 15)}. Other discs will not match.
         </li>
         <li>Your throws stay in this browser. Nothing is sent anywhere.</li>
       </ul>
@@ -260,7 +260,9 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
   const openInSimulator = () => {
     const launch = toLaunch(t);
     if (!launch) return;
-    if (!addFlight({ name: cleanName(t.label), discId: DEFAULT_DISC_ID, ground: DEFAULT_GROUND, ...launch })) {
+    if (
+      !addFlight({ name: cleanName(t.label), discId: DEFAULT_DISC_ID, ground: DEFAULT_GROUND, ...launch })
+    ) {
       setFull(true);
       return;
     }

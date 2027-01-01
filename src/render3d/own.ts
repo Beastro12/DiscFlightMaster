@@ -13,6 +13,11 @@ const [UP, DOWN] = [-60 * DEG, 86 * DEG];
 const FIELD = { x: [-90, 380], y: [-130, 130] } as const;
 /** how far a double tap goes in: this far from the spot, looking down at this angle */
 const SPOT = { far: 11, low: 14 * DEG, high: 38 * DEG } as const;
+/**
+ * A camera that is told to follow from farther away than `most` comes to `far` and looks down at least this much. After a
+ * throw the picture is back at the tee and the disc lies 120 m off: at that distance nobody sees it fly.
+ */
+const CHASE = { most: 15, far: 7, low: 14 * DEG } as const;
 /** up to this distance the lens stays wide. Farther away a camera that looks after a disc zooms in, as on television */
 const TV_FROM = 18;
 
@@ -48,7 +53,8 @@ export class OwnCamera {
     }
     const way = towards.clone().sub(eye).normalize();
     let far = 6;
-    while (far < 90 && eye.z + way.z * far > this.land.height(eye.x + way.x * far, eye.y + way.y * far)) far += 1;
+    while (far < 90 && eye.z + way.z * far > this.land.height(eye.x + way.x * far, eye.y + way.y * far))
+      far += 1;
     this.at.copy(eye).addScaledVector(way, far);
   }
 
@@ -61,6 +67,21 @@ export class OwnCamera {
       this.at.add(this.arm);
     } else if (mode === "look") this.at.copy(disc);
     this.disc.copy(disc);
+  }
+  /** Follow begins near the disc, from the side it was seen from. Farther away is a choice: pinch or wheel. */
+  comeNear(): void {
+    const { eye, at, arm } = this;
+    arm.copy(eye).sub(at);
+    const r = arm.length();
+    if (r <= CHASE.most) return;
+    const az = Math.atan2(arm.y, arm.x);
+    const el = clamp(Math.asin(clamp(arm.z / r, -1, 1)), CHASE.low, DOWN);
+    eye.set(
+      at.x + CHASE.far * Math.cos(el) * Math.cos(az),
+      at.y + CHASE.far * Math.cos(el) * Math.sin(az),
+      at.z + CHASE.far * Math.sin(el),
+    );
+    this.stayAbove();
   }
   /** Look and follow turn round the disc. */
   aimAtDisc(): void {
@@ -75,7 +96,11 @@ export class OwnCamera {
     const az = Math.atan2(arm.y, arm.x) + around;
     let el = clamp(Math.asin(clamp(arm.z / r, -1, 1)) + up, UP, DOWN);
     const put = () =>
-      eye.set(at.x + r * Math.cos(el) * Math.cos(az), at.y + r * Math.cos(el) * Math.sin(az), at.z + r * Math.sin(el));
+      eye.set(
+        at.x + r * Math.cos(el) * Math.cos(az),
+        at.y + r * Math.cos(el) * Math.sin(az),
+        at.z + r * Math.sin(el),
+      );
     put();
     // it comes to rest on the grass instead of going under it
     while (el < DOWN && eye.z < this.land.height(eye.x, eye.y) + OVER_GROUND) {

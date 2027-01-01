@@ -88,7 +88,11 @@ body:has(.sim.phone) {
   font-size: 18px;
   line-height: 40px;
 }
+.phone .chip b {
+  flex: none;
+}
 .phone .chip span {
+  min-width: 0;
   overflow: hidden;
   color: #cfe0d8;
   font-weight: 600;
@@ -206,17 +210,26 @@ body:has(.sim.phone) {
 .phone .outcome .between {
   font-size: 14px;
 }
-.phone .versus {
+.phone .said {
   position: absolute;
   bottom: calc(100% + 6px);
   left: var(--l);
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.phone .card .met,
+.phone .versus {
   display: block;
+  margin: 0;
   padding: 3px 10px 4px;
   border-radius: 6px;
   background: rgb(13 49 41 / 0.78);
   color: var(--disc);
   font: 600 16px / 1.25 var(--display);
-  white-space: nowrap;
+}
+.phone .card .met {
+  color: #fff;
 }
 .phone .aim {
   position: absolute;
@@ -437,7 +450,7 @@ body:has(.sim.phone) {
 }
 /* one row for each value: name, slider, number; its meaning below */
 .drawer .number {
-  grid-template-columns: 78px minmax(0, 1fr) 88px;
+  grid-template-columns: 84px minmax(0, 1fr) 88px;
   gap: 0 8px;
 }
 .drawer .what,

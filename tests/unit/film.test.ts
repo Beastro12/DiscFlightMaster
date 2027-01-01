@@ -28,13 +28,15 @@ const odd = {
   aimedLeft: throwIt({ aimDeg: -60 }),
 };
 /** Slopes to fly over, each with a throw aimed along it */
-const slopes = ([
-  ["uphill", { uphillPct: 12 }, { launchDeg: 12 }],
-  ["downhill", { uphillPct: -15 }, { launchDeg: 0 }],
-  ["raisedTee", { teeM: 20 }, {}],
-  ["hillside", { sidePct: 15 }, {}],
-  ["hillsideLeft", { sidePct: -15, uphillPct: 8 }, { launchDeg: 9 }],
-] as const).map(([name, g, t]) => {
+const slopes = (
+  [
+    ["uphill", { uphillPct: 12 }, { launchDeg: 12 }],
+    ["downhill", { uphillPct: -15 }, { launchDeg: 0 }],
+    ["raisedTee", { teeM: 20 }, {}],
+    ["hillside", { sidePct: 15 }, {}],
+    ["hillsideLeft", { sidePct: -15, uphillPct: 8 }, { launchDeg: 9 }],
+  ] as const
+).map(([name, g, t]) => {
   const ground: GroundInput = { ...LEVEL, ...g };
   return {
     name,

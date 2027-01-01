@@ -1,7 +1,7 @@
 import { computed } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { Sample } from "../physics";
+import { basketSpot, type Sample, terrain } from "../physics";
 import { type Run, time } from "../state/store";
 import { type Line, makeLine, type Pt, pathUntil, pointAt, thin } from "./geometry";
 import "./render2d.css";
@@ -38,7 +38,9 @@ export function Figure(props: {
 /** In place of a figure while the path is off and the disc has not landed: a map would give the result away. */
 export function Waiting({ title }: { title: string }) {
   return (
-    <Figure title={title}>{() => <p class="waiting">Shows when the disc has landed. The path before the throw is off.</p>}</Figure>
+    <Figure title={title}>
+      {() => <p class="waiting">Shows when the disc has landed. The path before the throw is off.</p>}
+    </Figure>
   );
 }
 
@@ -117,6 +119,28 @@ export function ghostOf(run: Run, project: (s: Sample) => Pt): { d: string; at: 
   if (!run.start) return null;
   const { air } = traceOf({ ...run, flight: run.start }, project);
   return { d: air.d, at: air.pts[air.pts.length - 1]! };
+}
+/** What the picture has to hold: the flights, and the basket of the selected throw. */
+export function held(flights: readonly { samples: readonly Spot[] }[], { ground }: Run["entry"]) {
+  if (ground.basketM === 0) return flights;
+  const [x, y] = basketSpot(ground);
+  return [...flights, { samples: [{ x, y, z: terrain(ground).height(x, y) }] }];
+}
+type Spot = Pick<Sample, "x" | "y" | "z">;
+/** The basket of a map: pole, tray and chains, as large on every scale. */
+export function Basket({ at: [x, y], above }: { at: Pt; above: boolean }) {
+  return (
+    <g class="basket" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+      {above ? (
+        <>
+          <circle r={6} />
+          <circle class="pole" r={1.5} />
+        </>
+      ) : (
+        <path d="M0 0V-17M-5.5 -7h11l-1.5 3.5h-8zM-5 -17h10M-4 -16.5L-1 -7.5M4 -16.5L1 -7.5" />
+      )}
+    </g>
+  );
 }
 /** The throw's number in a ring of its colour. */
 export function Tag({ run, at }: { run: Run; at: Pt }) {

@@ -67,6 +67,33 @@
   stroke-width: 1.5;
 }
 
+.plot .stands {
+  overflow: hidden;
+}
+.stands rect {
+  fill: #e9e3d2;
+}
+.stands .crown {
+  fill: #7fa35a;
+  opacity: 0.22;
+}
+.stands .trunk {
+  fill: #5b4a35;
+}
+.basket {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.basket circle {
+  fill: #ffd233;
+}
+.basket .pole {
+  fill: var(--ink);
+  stroke: none;
+}
+
 .trace path {
   fill: none;
   stroke-linejoin: round;

@@ -1,14 +1,19 @@
 import { Fragment } from "preact";
+import { useState } from "preact/hooks";
 import { DISC_TYPES, DISCS, flightNumbers, shortName } from "../data/discs";
+import type { GroundInput } from "../physics";
 import { difference } from "../state/difference";
 import {
   AIR_FIELDS,
   aimReading,
   COVERS,
   fieldOf,
-  GROUND_FIELDS,
   type GroundKey,
+  gapReading,
+  hillReading,
+  LIE_KEYS,
   noseReading,
+  PARTS,
   PLACES,
   placeOf,
   sideReading,
@@ -22,6 +27,7 @@ import {
   activeRun,
   isOpen,
   isThrownForIt,
+  rangeOfRun,
   replay,
   resetActive,
   setAir,
@@ -32,7 +38,6 @@ import {
   setThrow,
   setThrowType,
   setWobble,
-  rangeOfRun,
   throwForIt,
   units,
   wholeRelease,
@@ -66,7 +71,9 @@ export function Change() {
   const { start, flight } = run;
   const says = () => {
     if (!start) return "Nothing changed yet";
-    return isOpen(run) ? difference(start.summary, flight.summary, units.value) : "Shows when the disc has landed";
+    return isOpen(run)
+      ? difference(start.summary, flight.summary, units.value)
+      : "Shows when the disc has landed";
   };
   return (
     <div class="change">
@@ -112,17 +119,19 @@ export function DiscPick() {
           replay();
         }}
       >
-        {DISC_TYPES.filter(([type]) => Object.values(DISCS).some((d) => d.type === type)).map(([type, title]) => (
-          <optgroup key={type} label={title}>
-            {Object.values(DISCS)
-              .filter((d) => d.type === type)
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {`${shortName(d)}  ${flightNumbers(d)}`}
-                </option>
-              ))}
-          </optgroup>
-        ))}
+        {DISC_TYPES.filter(([type]) => Object.values(DISCS).some((d) => d.type === type)).map(
+          ([type, title]) => (
+            <optgroup key={type} label={title}>
+              {Object.values(DISCS)
+                .filter((d) => d.type === type)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {`${shortName(d)}  ${flightNumbers(d)}`}
+                  </option>
+                ))}
+            </optgroup>
+          ),
+        )}
       </select>
     </label>
   );
@@ -160,19 +169,37 @@ export function PlacePick() {
 }
 
 export function ForIt() {
+  const aimed = activeRun.value.entry.ground.basketM > 0;
+  // through trees it tries a few hundred throws: a second or two on an older phone
+  const [busy, setBusy] = useState(false);
   return (
     <div class="for-it">
       <button
         type="button"
-        disabled={isThrownForIt.value}
+        disabled={isThrownForIt.value || busy}
         onClick={() => {
-          throwForIt();
-          replay();
+          setBusy(true);
+          // the word has to be on the screen before the work begins
+          requestAnimationFrame(() =>
+            setTimeout(() => {
+              throwForIt();
+              setBusy(false);
+              replay();
+            }),
+          );
         }}
       >
-        {isThrownForIt.value ? "Thrown for this place" : "Throw it for this place"}
+        {busy
+          ? "Trying throws\u2026"
+          : isThrownForIt.value
+            ? "Thrown for this place"
+            : "Throw it for this place"}
       </button>
-      <p class="hint">Sets launch and hyzer to fly farthest with this slope and wind</p>
+      <p class="hint">
+        {aimed
+          ? "Sets aim, launch and hyzer to land at the basket, with your speed"
+          : "Sets launch and hyzer to fly farthest with this slope and wind"}
+      </p>
     </div>
   );
 }
@@ -262,17 +289,72 @@ function slides(): string {
   const run = activeRun.value;
   const range = rangeOfRun(run);
   const far =
-    range && isOpen(run) ? `. This throw: ${spanInWords("distance", units.value, range.ground)} on the ground` : "";
+    range && isOpen(run)
+      ? `. This throw: ${spanInWords("distance", units.value, range.ground)} on the ground`
+      : "";
   return run.entry.ground.cover === "grass" ? far : `. Estimated, not measured${far}`;
+}
+
+const groundReadings = (ground: GroundInput): Partial<Record<GroundKey, string | undefined>> => ({
+  uphillPct: uphillReading(ground.uphillPct),
+  sidePct: sideReading(ground.sidePct),
+  hillM: hillReading(ground),
+  gapM: gapReading(ground.gapM),
+});
+
+/** Basket, hill and trees: a switch for each, and its numbers only while it is on. */
+export function Parts() {
+  const { ground, start, air } = activeRun.value.entry;
+  // a hill that is dragged or typed through 0 to a valley must not take its slider away
+  const [held, setHeld] = useState("");
+  const readings = groundReadings(ground);
+  return (
+    <fieldset>
+      <legend>On the field</legend>
+      <div class="parts">
+        {PARTS.map(({ name, says, keys: [main], first }) => (
+          <button
+            key={name}
+            type="button"
+            class="lamp"
+            title={says}
+            aria-pressed={ground[main] !== 0}
+            onClick={() => {
+              setHeld("");
+              setGround(ground[main] === 0 ? first : { [main]: 0 });
+              replay();
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {PARTS.filter(({ name, keys: [main] }) => ground[main] !== 0 || held === name).map(({ name, keys }) => (
+        <div key={name} class="part" onFocusIn={() => setHeld(name)} onFocusOut={() => setHeld("")}>
+          {keys.map((key) => (
+            <NumberField
+              key={key}
+              field={fieldOf(key)}
+              value={ground[key]}
+              start={start.ground[keys[0]] === 0 ? ground[key] : start.ground[key]}
+              reading={readings[key]}
+              onChange={(v) => setGround({ [key]: v })}
+            />
+          ))}
+          {name === "Hill" && air.windMs > 0 && (
+            <p class="hint">
+              Wind over a hill follows a rule of thumb from building codes. Real wind swirls behind it.
+            </p>
+          )}
+        </div>
+      ))}
+    </fieldset>
+  );
 }
 
 export function Ground() {
   const { ground, start } = activeRun.value.entry;
-  const readings: Record<GroundKey, string | undefined> = {
-    uphillPct: uphillReading(ground.uphillPct),
-    sidePct: sideReading(ground.sidePct),
-    teeM: undefined,
-  };
+  const readings = groundReadings(ground);
   return (
     <fieldset>
       <legend>Ground</legend>
@@ -298,14 +380,14 @@ export function Ground() {
           ))}
         </select>
       </label>
-      {GROUND_FIELDS.map((f) => (
+      {LIE_KEYS.map((key) => (
         <NumberField
-          key={f.key}
-          field={f}
-          value={ground[f.key]}
-          start={start.ground[f.key]}
-          reading={readings[f.key]}
-          onChange={(v) => setGround({ [f.key]: v })}
+          key={key}
+          field={fieldOf(key)}
+          value={ground[key]}
+          start={start.ground[key]}
+          reading={readings[key]}
+          onChange={(v) => setGround({ [key]: v })}
         />
       ))}
     </fieldset>
@@ -317,13 +399,13 @@ export function Air() {
   return (
     <fieldset>
       <legend>Wind and air</legend>
-      {AIR_FIELDS.map((f) => (
+      {AIR_FIELDS.filter((f) => f.key !== "windFromDeg" || air.windMs > 0).map((f) => (
         <NumberField
           key={f.key}
           field={f}
           value={air[f.key]}
           start={start.air[f.key]}
-          reading={f.key === "windFromDeg" ? windReading(air.windMs || 1, air.windFromDeg) : undefined}
+          reading={f.key === "windFromDeg" ? windReading(air.windMs, air.windFromDeg) : undefined}
           onChange={(v) => setAir({ [f.key]: v })}
         />
       ))}
@@ -348,9 +430,7 @@ export function AboutDisc({ open = false }: { open?: boolean }) {
 /** Said openly: players look for one. */
 export function NoPutter() {
   return (
-    <p class="hint">
-      No putter yet: the wind tunnel data of the Aviar do not match its filmed flights.
-    </p>
+    <p class="hint">No putter yet: the wind tunnel data of the Aviar do not match its filmed flights.</p>
   );
 }
 
@@ -371,6 +451,7 @@ export function Controls() {
       <ForIt />
       <Styles />
       <Release />
+      <Parts />
       <Ground />
       <Air />
       <label class="check">

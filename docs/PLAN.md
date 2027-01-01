@@ -218,7 +218,7 @@ Standard throw, slowest moment in the air, calculated from the camera path (INF)
 
 - The goal for the ground was 3 rad/s while the camera stayed low. It flew **under** the disc for 85 % of the standard throw, up to 3.6 m, and showed its underside against the sky. The owner wants to look down on the disc (P), so the camera is higher and the ground passes more slowly. To make up for it the camera stays closer, 6 to 12 m instead of up to 33 m, and the disc needs no enlarging.
 - `tests/unit/film.test.ts` holds these goals for six ordinary throws on a desktop and a phone picture, and for ten throws that the camera is above the disc at every moment.
-- **Trees** make room for every flight shown. The simulator has no collisions, so no disc may pass through one.
+- **Trees** are out of the way by default: they make room for every flight shown. Switched on, they stand still and stop the disc.
 - **Known limits:** in the Flight view the disc flies straight away from you for the first 2 s and hardly moves across the picture. That is what a thrower sees. The ground and trees carry the speed. The still Tee view has to draw a disc at the far end larger than it is, as a dot of 4 pixels.
 - **Other works read:** three open browser games (SeanHazley/disc-golf, Bynzski/disc-it, Zabonkybro/disc-golf, VER). All follow 5 to 9 m behind, low, with a 48 to 58 degree lens and trees close by. None states a licence, so ideas only, no code.
 
@@ -261,4 +261,5 @@ Asked for by the owner (P):
 - **Sky** is a photo. Its sun, the light, the shadows and the haze all agree.
 - **Size:** 2.4 MB of pictures. The first throw waits for them, at most 4 s.
 - **Speed:** without a graphics card one desktop picture takes about 0.28 s, against 0.17 s before (VER here). On a real graphics chip it is not measured (UNV). The app lowers sharpness by itself when pictures come too slowly, and draws a still picture sharp again.
-- **Not in it:** moving leaves, single hills, a person who throws. The field is one even slope.
+- **Hill:** one hill or valley can lie across the whole field.
+- **Not in it:** round mounds, single branches, moving leaves, a person who throws, and a basket that catches the disc.

@@ -116,7 +116,7 @@ describe("the difference in words", () => {
     expect(difference(from, to(110, 10, 6), "imperial")).toBe("+33\u00a0ft");
   });
   it("says so when a change does next to nothing", () => {
-    expect(difference(from, to(100.3, 9.8, 6.02), "metric")).toBe("Lands within 1\u00a0m of the start");
+    expect(difference(from, to(100.3, 9.8, 6.02), "metric")).toBe("Lands on the same spot, within 1\u00a0m");
   });
 });
 
@@ -168,7 +168,12 @@ describe("thrown for this place", () => {
       for (let launchDeg = -10; launchDeg <= 24; launchDeg += 2)
         for (let hyzerDeg = -16; hyzerDeg <= 24; hyzerDeg += 4) {
           const o = { dt: 4e-3, skip: false, sampleEvery: 1000, ground: entry.ground };
-          const s = simulate({ ...entry.throw, launchDeg, hyzerDeg }, DISCS[entry.discId]!, entry.air, o).summary;
+          const s = simulate(
+            { ...entry.throw, launchDeg, hyzerDeg },
+            DISCS[entry.discId]!,
+            entry.air,
+            o,
+          ).summary;
           if (s.landingY >= 0) best = Math.max(best, s.carryM);
         }
       expect(got.carryM).toBeGreaterThan(best - 1.5);

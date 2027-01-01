@@ -8,8 +8,10 @@ import {
   DEFAULT_AIR,
   DEFAULT_GROUND,
   DEFAULT_THROW,
+  PARTS,
   PLACES,
   placeOf,
+  sameLand,
   THROW_FIELDS,
   wobbleReading,
 } from "../../src/state/fields";
@@ -28,7 +30,18 @@ const flight = (name: string) => ({
     wobbleDeg: 4,
   },
   air: { ...DEFAULT_AIR, windMs: 3.2, windFromDeg: 135 },
-  ground: { cover: "snow" as const, uphillPct: -7.5, sidePct: 12, teeM: 3 },
+  ground: {
+    cover: "snow" as const,
+    uphillPct: -7.5,
+    sidePct: 12,
+    teeM: 3,
+    hillM: -6,
+    hillAtM: 45,
+    hillLongM: 55,
+    basketM: 92,
+    basketSideM: -8,
+    gapM: 14,
+  },
 });
 
 describe("share link", () => {
@@ -70,6 +83,26 @@ describe("share link", () => {
     }
     for (const p of PLACES) expect(placeOf(p.air, p.ground)?.name).toBe(p.name);
     expect(new Set(PLACES.map((p) => p.name)).size).toBe(PLACES.length);
+  });
+
+  it("still reads links from before hill, basket and trees: none of them, and nothing to complain about", () => {
+    const d = decode("v=1&u=m&f=Old~destroyer~BRl~26.8224~1100~9~0~4~2~1~3~90~100~20~5~-6~12~3")!;
+    expect(d.problems).toEqual([]);
+    expect(d.flights[0]!.ground).toEqual({
+      ...DEFAULT_GROUND,
+      cover: "long",
+      uphillPct: -6,
+      sidePct: 12,
+      teeM: 3,
+    });
+  });
+
+  it("knows a place again whatever is set for a part that is switched off", () => {
+    const off = { ...DEFAULT_GROUND, hillAtM: 99, hillLongM: 33, basketSideM: 12 };
+    expect(placeOf(DEFAULT_AIR, off)?.name).toBe(PLACES[0]!.name);
+    expect(sameLand(off, DEFAULT_GROUND)).toBe(true);
+    for (const part of PARTS)
+      expect(sameLand({ ...DEFAULT_GROUND, ...part.first }, DEFAULT_GROUND)).toBe(false);
   });
 
   it("still reads links from before the slopes: level grass, and nothing to complain about", () => {

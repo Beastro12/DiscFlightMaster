@@ -44,8 +44,33 @@ describe("your own camera", () => {
       expect(cam.eye.clone().sub(p).distanceTo(arm)).toBeLessThan(1e-9);
     }
   });
+  it("comes near when it is told to follow a disc that lies far away", () => {
+    const end = places.at(-1)!;
+    const cam = new OwnCamera(flat);
+    // as it is after a throw: the picture is back behind the tee
+    cam.take("follow", new Vector3(-7, 0, 3), end, end);
+    cam.comeNear();
+    cam.watch("follow", places[0]!);
+    for (const p of places) {
+      cam.watch("follow", p);
+      expect(cam.eye.distanceTo(p)).toBeCloseTo(7, 6);
+      // from behind and above, as it was seen
+      expect(cam.eye.x).toBeLessThan(p.x - 5);
+      expect(cam.eye.z).toBeGreaterThan(p.z + 1.6);
+    }
+    // a place near the disc is a choice and stays
+    const close = placed();
+    close.aimAtDisc();
+    const eye = close.eye.clone();
+    close.comeNear();
+    expect(close.eye).toEqual(eye);
+  });
   it("never goes under the ground, whatever the fingers do, on any slope", () => {
-    for (const ground of [LEVEL, { ...LEVEL, uphillPct: 20 }, { ...LEVEL, uphillPct: -15, sidePct: 15, teeM: 4 }]) {
+    for (const ground of [
+      LEVEL,
+      { ...LEVEL, uphillPct: 20 },
+      { ...LEVEL, uphillPct: -15, sidePct: 15, teeM: 4 },
+    ]) {
       const land = terrain(ground);
       const cam = placed(land);
       let seed = 7;

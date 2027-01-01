@@ -83,4 +83,7 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | Sizes of the phone layout checked at the bare screen, never with a browser bar and the camera island. The field got 27 % of the owner's screen | Measure at the size that is left where it is used |
 | Two parts of the app shared one style name, and the accuracy page could not scroll any more | A name for one screen has to say which screen, and every page gets opened after a change of styles |
 | "Keep pushing" read as a git push, and unfinished work went up | A word with two meanings gets the reading that changes the least, or a question |
+| A range beside a number did not hold that number: 89 m next to "90 to 103", because only the drawn flight met a tree | Two numbers on one screen have to agree. Check them together, also at the edges |
+| New lines of words made the card over the field grow until it covered the buttons | After every new line of text: look at the longest case, at every size of screen |
+| Follow pressed after a throw, the usual moment, put the camera 130 m behind the tee. Tested only from a place near the disc | Try a button in every state it can be pressed in: before, during and after a throw |
 | The cost of a bad wobble searched for in the wobble. It was in the owner's own drives: a bad wobble comes with less speed and the nose up | Ask what else changes with an input in real throws |

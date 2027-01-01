@@ -47,7 +47,9 @@ const words = () => {
 export function AimPad() {
   const knob = useRef<HTMLSpanElement>(null);
   const timers = useRef({ fly: 0, hide: 0, frame: 0 });
-  const touch = useRef<{ x: number; y: number; at: number; gone: number; dx: number; dy: number } | null>(null);
+  const touch = useRef<{ x: number; y: number; at: number; gone: number; dx: number; dy: number } | null>(
+    null,
+  );
   /** the exact angles while the finger moves, without the rounding */
   const exact = useRef({ aimDeg: 0, launchDeg: 0 });
   const lastTap = useRef(-1e9);

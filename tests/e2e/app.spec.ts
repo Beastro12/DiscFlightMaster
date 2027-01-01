@@ -111,21 +111,28 @@ test("a machine that needs over a second per picture still shows real time", asy
   expect(flown).toBeGreaterThan(2);
 });
 
-test("compares five throws, keeps them after a reload and in a share link", async ({ page, browser }) => {
+/** Five throws with different hyzer, the last one with a name. Their numbers, to compare with. */
+async function fiveThrows(page: Page): Promise<string[]> {
   for (let i = 0; i < 4; i++) {
     await page.getByRole("button", { name: "Copy to a new throw" }).click();
     await set(page, "Hyzer", String((i + 1) * 5));
   }
+  await page.getByRole("textbox", { name: "Name of this throw" }).fill("Big hyzer");
+  return tables(page);
+}
+test("compares five throws and keeps them after a reload", async ({ page }) => {
+  const table = await fiveThrows(page);
   await expect(page.getByRole("button", { name: "Five throws is the limit" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "5 of 5" })).toBeDisabled();
-  await page.getByRole("textbox", { name: "Name of this throw" }).fill("Big hyzer");
-  const table = await tables(page);
   await page.reload();
   await expect(throwsShown(page)).toHaveCount(5);
   expect(await tables(page)).toEqual(table);
-
+});
+test("a share link holds all five throws", async ({ page, browser }) => {
+  const table = await fiveThrows(page);
   await page.getByRole("button", { name: "Share link" }).click();
   const link = await page.locator(".popover input").inputValue();
+  await page.close();
   // at rest: while the disc flies, drawing comes before measuring the ranges
   const other = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await other.goto(link);
@@ -214,7 +221,10 @@ test("aim turns the flight against the target line", async ({ page }) => {
   await expect(number(page, "Aim")).toHaveValue("0");
 });
 
-test("another place changes the flight, the ground and the numbers, and is shared", async ({ page, browser }) => {
+test("another place changes the flight, the ground and the numbers, and is shared", async ({
+  page,
+  browser,
+}) => {
   const place = page.getByRole("combobox", { name: "Place" });
   const before = await carry(page).innerText();
   await expect(place).toHaveValue("Open field, calm");
@@ -246,20 +256,20 @@ test("another place changes the flight, the ground and the numbers, and is share
 test("a throw can be thrown for the place", async ({ page }) => {
   await page.getByRole("combobox", { name: "Place" }).selectOption("Uphill");
   await set(page, "Launch", "3"); // too low for a slope of 4.6 degrees
-  const same = Number.parseInt(await carry(page).innerText());
+  const same = Number.parseInt(await carry(page).innerText(), 10);
   await page.getByRole("button", { name: "Throw it for this place" }).click();
   await expect(page.getByRole("button", { name: "Thrown for this place" })).toBeDisabled();
-  expect(Number.parseInt(await carry(page).innerText())).toBeGreaterThan(same + 5);
+  expect(Number.parseInt(await carry(page).innerText(), 10)).toBeGreaterThan(same + 5);
   await set(page, "Wind speed", "20");
   await expect(page.getByRole("button", { name: "Throw it for this place" })).toBeEnabled();
 });
 
 test("a bad wobble brings a bad release along, or comes alone", async ({ page }) => {
-  const before = Number.parseInt(await carry(page).innerText());
+  const before = Number.parseInt(await carry(page).innerText(), 10);
   const nose = await number(page, "Nose").inputValue();
   await set(page, "Wobble", "10");
   await expect(number(page, "Nose")).not.toHaveValue(nose);
-  expect(Number.parseInt(await carry(page).innerText())).toBeLessThan(before - 8);
+  expect(Number.parseInt(await carry(page).innerText(), 10)).toBeLessThan(before - 8);
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(number(page, "Nose")).toHaveValue(nose);
   await page.getByRole("checkbox", { name: /rest of a bad release/ }).uncheck();
@@ -471,7 +481,8 @@ test("path off: nothing gives the result away until the disc has landed", async 
   const far = /\d\s(m|ft)/;
   const secret = async () => {
     await expect(carry(page)).not.toContainText(far);
-    for (const name of ["Carry", "Lands", "Peak", "In the air"]) await expect(card(page, name)).toHaveText("\u2013");
+    for (const name of ["Carry", "Lands", "Peak", "In the air"])
+      await expect(card(page, name)).toHaveText("\u2013");
     expect(await cell(page, 0, "Likely")).toBe("\u2013");
     await expect(page.locator(".flights .carry")).toHaveText("\u2013");
     await expect(page.locator(".change p")).not.toContainText(far);
@@ -544,4 +555,110 @@ test("another disc for the same throw: compared, reset and kept", async ({ page 
 
   await page.reload();
   await expect(disc).toHaveValue("roc");
+});
+
+const toggle = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+/** A line of words about the basket or the trees. */
+const met = (page: Page, words: RegExp) => page.locator(".sign .met", { hasText: words });
+const rowNamed = (page: Page, name: string) =>
+  page.locator(".sign tbody").getByRole("rowheader", { name: new RegExp(`^${name}( \\S+)?$`) });
+
+test("a basket has its own numbers, and the app says how far from it the disc lands", async ({ page }) => {
+  const basket = toggle(page, "Basket");
+  await expect(basket).toHaveAttribute("aria-pressed", "false");
+  await expect(number(page, "Basket at")).toHaveCount(0);
+  await expect(rowNamed(page, "To the basket")).toHaveCount(0);
+  await basket.click();
+  await expect(basket).toHaveAttribute("aria-pressed", "true");
+  await expect(number(page, "Basket at")).toBeVisible();
+  await expect(number(page, "Basket aside")).toBeVisible();
+  for (const name of ["To the basket", "Beside it", "Left over"])
+    await expect(rowNamed(page, name)).toHaveCount(1);
+  const words = met(page, /basket/);
+  await expect(words).toHaveText(/past.*basket/);
+  const before = await words.innerText();
+  await set(page, "Basket at", "150");
+  await expect(words).toHaveText(/short.*basket/);
+  await expect(words).not.toHaveText(before);
+  await basket.click();
+  await expect(number(page, "Basket at")).toHaveCount(0);
+  await expect(number(page, "Basket aside")).toHaveCount(0);
+  await expect(words).toHaveCount(0);
+  for (const name of ["To the basket", "Beside it", "Left over"])
+    await expect(rowNamed(page, name)).toHaveCount(0);
+});
+
+test("a hill shortens the throw and can be typed through zero to a valley", async ({ page }) => {
+  const level = Number.parseInt(await carry(page).innerText(), 10);
+  await toggle(page, "Hill").click();
+  const height = number(page, "Hill height");
+  await set(page, "Hill height", "12");
+  await expect.poll(async () => Number.parseInt(await carry(page).innerText(), 10)).toBeLessThan(level - 20);
+  await expect(height).toHaveAccessibleDescription(/^Hill, \d+° where it is steepest/);
+  await set(page, "Hill height", "0");
+  await expect(toggle(page, "Hill")).toHaveAttribute("aria-pressed", "false");
+  await expect(height).toBeFocused();
+  await expect(height).toHaveValue("0");
+  await set(page, "Hill height", "-8");
+  await expect(height).toHaveAccessibleDescription(/^Valley, \d+° where it is steepest/);
+  await expect(height).toHaveValue("-8");
+  await expect(toggle(page, "Hill")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("trees stop a disc, and switched off they are out of the way", async ({ page }) => {
+  await page.getByRole("combobox", { name: "Place" }).selectOption("Tunnel shot");
+  await expect(number(page, "Gap in the trees")).toHaveValue("6");
+  // started left of the lane, into the wood
+  await set(page, "Aim", "-15");
+  const hit = met(page, /Hit a tree after \d+\sm/);
+  await expect(hit).toHaveCount(1);
+  await expect(rowNamed(page, "Tree after")).toHaveCount(1);
+  await toggle(page, "Trees").click();
+  await expect(number(page, "Gap in the trees")).toHaveCount(0);
+  await expect(hit).toHaveCount(0);
+  await expect(rowNamed(page, "Tree after")).toHaveCount(0);
+});
+
+test("thrown for a place with a basket, the disc lands at it", async ({ page }) => {
+  // a few hundred flights are tried
+  test.slow();
+  await page.getByRole("combobox", { name: "Place" }).selectOption("Over a valley");
+  await expect(number(page, "Basket at")).toHaveValue("105");
+  /** metres from the basket, from the words */
+  const away = async () => {
+    const words = await met(page, /basket/).innerText();
+    if (/^(Hits the basket|Lands at the basket)$/.test(words)) return 0;
+    return Math.hypot(...[...words.matchAll(/(\d+)\sm/g)].map((m) => Number(m[1])));
+  };
+  await expect.poll(away).toBeGreaterThan(10);
+  await page.getByRole("button", { name: "Throw it for this place" }).click();
+  await expect(page.getByRole("button", { name: "Thrown for this place" })).toBeDisabled({ timeout: 60_000 });
+  await expect.poll(away).toBeLessThanOrEqual(5);
+});
+
+test("a link keeps hill, basket and trees, and asks for the wind direction only with wind", async ({
+  page,
+}) => {
+  const six = {
+    "Hill height": "6",
+    "Hill at": "60",
+    "Hill length": "80",
+    "Basket at": "95",
+    "Basket aside": "-4",
+    "Gap in the trees": "14",
+  };
+  const shown = async () => {
+    for (const [name, value] of Object.entries(six)) await expect(number(page, name)).toHaveValue(value);
+  };
+  await page.goto("about:blank");
+  await page.goto("./#v=1&u=m&f=Wood~destroyer~BR~26.8224~1100~9~0~0~0~1~0~0~0~15~0~0~0~0~6~60~80~95~-4~14");
+  await expect(page.getByRole("textbox", { name: "Name of this throw" })).toHaveValue("Wood");
+  await shown();
+  await page.reload();
+  await shown();
+  await expect(number(page, "Wind from")).toHaveCount(0);
+  await set(page, "Wind speed", "10");
+  await expect(number(page, "Wind from")).toBeVisible();
+  await set(page, "Wind speed", "0");
+  await expect(number(page, "Wind from")).toHaveCount(0);
 });

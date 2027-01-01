@@ -1,4 +1,4 @@
-import { type AirInput, type Cover, type GroundInput, LEVEL, type ThrowInput } from "../physics";
+import { type AirInput, type Cover, type GroundInput, hillLong, LEVEL, type ThrowInput } from "../physics";
 import type { Kind } from "./units";
 
 /** Every number a user can set. SI units. `min` and `max` are what is allowed: controls, links and storage use them. */
@@ -166,7 +166,8 @@ export const AIR_FIELDS = [
 
 /**
  * Slopes: 10 % is already steep for a hole (PDGA course design), ski hills reach 25 to 30 %. A raised tee: about
- * three times a house at most.
+ * three times a house at most. Basket: a putt to the longest holes, about 250 m and more. Gap: wooded fairways are 4.6
+ * to 12 m wide (PDGA course design).
  */
 export const GROUND_FIELDS = [
   {
@@ -199,6 +200,72 @@ export const GROUND_FIELDS = [
     min: 0,
     max: 60,
     slide: [0, 30],
+    step: 1,
+    digits: 0,
+  },
+  {
+    key: "hillM",
+    label: "Hill height",
+    hint: "From its foot to the top. A valley is negative",
+    kind: "height",
+    min: -30,
+    max: 30,
+    slide: [-15, 15],
+    step: 1,
+    digits: 0,
+  },
+  {
+    key: "hillAtM",
+    label: "Hill at",
+    hint: "From the tee to the middle of it",
+    kind: "distance",
+    min: 10,
+    max: 250,
+    slide: [20, 150],
+    step: 5,
+    digits: 0,
+  },
+  {
+    key: "hillLongM",
+    label: "Hill length",
+    hint: "From foot to foot",
+    kind: "distance",
+    min: 15,
+    max: 250,
+    slide: [20, 150],
+    step: 5,
+    digits: 0,
+  },
+  {
+    key: "basketM",
+    label: "Basket at",
+    hint: "From the tee, along the target line",
+    kind: "distance",
+    min: 0,
+    max: 300,
+    slide: [10, 200],
+    step: 1,
+    digits: 0,
+  },
+  {
+    key: "basketSideM",
+    label: "Basket aside",
+    hint: "Right of the target line is positive",
+    kind: "distance",
+    min: -80,
+    max: 80,
+    slide: [-40, 40],
+    step: 1,
+    digits: 0,
+  },
+  {
+    key: "gapM",
+    label: "Gap in the trees",
+    hint: "From trunk to trunk",
+    kind: "distance",
+    min: 0,
+    max: 60,
+    slide: [4, 30],
     step: 1,
     digits: 0,
   },
@@ -271,6 +338,11 @@ export const PLACES: readonly Place[] = [
   place("Uphill", { uphillPct: 8 }),
   place("Downhill", { uphillPct: -8 }),
   place("Raised tee", { teeM: 15 }),
+  place("Over a valley", { hillM: -10, hillAtM: 55, hillLongM: 80, basketM: 105 }),
+  place("Over a hill", { hillM: 5, hillAtM: 50, hillLongM: 60, basketM: 100 }),
+  place("Uphill basket", { uphillPct: 10, basketM: 85 }),
+  place("Tunnel shot", { gapM: 6, basketM: 80 }),
+  place("Wooded hole", { gapM: 12, basketM: 105 }),
   place("Along a hillside", { sidePct: 12, cover: "long" }),
   place("High mountains", { uphillPct: -8, cover: "hard" }, { elevationM: 2500, temperatureC: 12 }),
   place("Hot, dry summer", { cover: "hard" }, { temperatureC: 35 }),
@@ -278,10 +350,52 @@ export const PLACES: readonly Place[] = [
   place("Winter, trodden snow", { cover: "ice" }, { temperatureC: -8 }),
 ];
 const like = <T extends object>(a: T, b: T) => (Object.keys(a) as (keyof T)[]).every((k) => a[k] === b[k]);
+/**
+ * The same ground with what is switched off at its normal value: where a hill would be says nothing when there is none.
+ */
+export const plain = (g: GroundInput): GroundInput => ({
+  ...g,
+  ...(g.hillM === 0 ? { hillAtM: LEVEL.hillAtM, hillLongM: LEVEL.hillLongM } : {}),
+  ...(g.basketM === 0 ? { basketSideM: 0 } : {}),
+});
+/** True when nothing but the cover differs: the same field holds both throws. */
+export const sameLand = (a: GroundInput, b: GroundInput): boolean =>
+  like({ ...plain(a), cover: "grass" }, { ...plain(b), cover: "grass" });
+/**
+ * What can stand on the ground. Each is there when its first number is not 0, `first` is what it starts with when it is
+ * switched on.
+ */
+export const PARTS = [
+  {
+    name: "Basket",
+    says: "A basket to throw at. Tells how far from it you land",
+    keys: ["basketM", "basketSideM"],
+    first: { basketM: 90, basketSideM: 0 },
+  },
+  {
+    name: "Hill",
+    says: "A hill or a valley across the whole field",
+    keys: ["hillM", "hillAtM", "hillLongM"],
+    first: { hillM: 5, hillAtM: 50, hillLongM: 60 },
+  },
+  {
+    name: "Trees",
+    says: "A lane through a wood. The trees stop the disc",
+    keys: ["gapM"],
+    first: { gapM: 10 },
+  },
+] as const satisfies readonly {
+  name: string;
+  says: string;
+  keys: readonly GroundKey[];
+  first: Partial<GroundInput>;
+}[];
+/** The lie of the whole field: always asked for. */
+export const LIE_KEYS = ["uphillPct", "sidePct", "teeM"] as const satisfies readonly GroundKey[];
 /** The place with exactly this air and ground, if there is one. Without wind its direction means nothing. */
 export const placeOf = (air: AirInput, ground: GroundInput): Place | undefined => {
   const same = air.windMs === 0 ? { ...air, windFromDeg: 0 } : air;
-  return PLACES.find((p) => like(p.air, same) && like(p.ground, ground));
+  return PLACES.find((p) => like(p.air, same) && like(p.ground, plain(ground)));
 };
 
 /** A slope as an angle, degrees. */
@@ -293,8 +407,27 @@ export function uphillReading(pct: number): string | undefined {
   const word = size < 4 ? "Gentle" : size <= 10 ? "Clear" : size <= 18 ? "Steep" : "Like a ski hill";
   return `${word}, ${slopeDeg(size).toFixed(1)}° ${pct > 0 ? "up" : "down"}`;
 }
+/** How steep the steepest part of the hill is, in words and degrees. */
+export function hillReading(g: GroundInput): string | undefined {
+  if (g.hillM === 0) return undefined;
+  const pct = (Math.PI * Math.abs(g.hillM) * 100) / hillLong(g);
+  return `${g.hillM > 0 ? "Hill" : "Valley"}, ${slopeDeg(pct).toFixed(0)}° where it is steepest`;
+}
+/** Wooded fairways are 4.6 to 12 m wide (PDGA course design). */
+export function gapReading(m: number): string | undefined {
+  if (m === 0) return undefined;
+  return m < 6
+    ? "Tight tunnel"
+    : m <= 12
+      ? "Usual for a wooded hole"
+      : m <= 20
+        ? "Wide for a wooded hole"
+        : "Open";
+}
 export function sideReading(pct: number): string | undefined {
-  return pct === 0 ? undefined : `Falls to the ${pct > 0 ? "right" : "left"}, ${slopeDeg(Math.abs(pct)).toFixed(1)}°`;
+  return pct === 0
+    ? undefined
+    : `Falls to the ${pct > 0 ? "right" : "left"}, ${slopeDeg(Math.abs(pct)).toFixed(1)}°`;
 }
 
 /**

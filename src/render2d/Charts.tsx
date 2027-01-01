@@ -2,17 +2,7 @@ import { computed } from "@preact/signals";
 import { useEffect, useMemo, useRef } from "preact/hooks";
 import type { Sample } from "../physics";
 import { sampleAt } from "../state/sampling";
-import {
-  activeRun,
-  duration,
-  framed,
-  playing,
-  type Run,
-  seek,
-  shownRuns,
-  time,
-  units,
-} from "../state/store";
+import { activeRun, duration, framed, playing, type Run, seek, shownRuns, time, units } from "../state/store";
 import { quantity, show, type Units } from "../state/units";
 import { type Box, niceStep, type Pt, placeOnLines, ticks, tickText, zeroAxis } from "./geometry";
 import { activeLast, Figure, Ghost, ghostOf, nameOf, numberOf, Path, Tag, traceOf, Waiting } from "./parts";

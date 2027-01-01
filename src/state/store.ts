@@ -1,7 +1,7 @@
 import { batch, computed, effect, signal } from "@preact/signals";
 import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
 import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
-import { thrownFor } from "./advice";
+import { atBasket, thrownFor } from "./advice";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
 import {
   clampTo,
@@ -9,6 +9,7 @@ import {
   DEFAULT_GROUND,
   fieldOf,
   type Place,
+  plain,
   STARTER_THROW,
   TYPICAL_SPIN,
   WITH_WOBBLE,
@@ -116,10 +117,7 @@ export const isChanged = ({ throw: t, air, ground, discId, start }: Entry): bool
   discId !== start.discId ||
   !same(t, start.throw) ||
   !same(air, start.air) ||
-  !same(ground, start.ground);
-/** True when two throws fly over the same lie of the land, so that one field can hold both. */
-export const sameLand = (a: GroundInput, b: GroundInput): boolean =>
-  a.uphillPct === b.uphillPct && a.sidePct === b.sidePct && a.teeM === b.teeM;
+  !same(plain(ground), plain(start.ground));
 /** Kept with the values it was flown with, so that a new name or a hidden throw does not fly again. */
 const flown = new WeakMap<ThrowInput, Omit<Setup, "throw"> & { flight: Flight }>();
 function fly({ throw: t, air, ground, discId }: Setup): Flight {
@@ -211,9 +209,7 @@ export function isOpen(run: Run): boolean {
   return preview.value || seen.has(run.flight);
 }
 /** The throws that the maps and curves may show, or null while the selected one has not landed yet. */
-export const shownRuns = computed(() =>
-  isOpen(activeRun.value) ? visibleRuns.value.filter(isOpen) : null,
-);
+export const shownRuns = computed(() => (isOpen(activeRun.value) ? visibleRuns.value.filter(isOpen) : null));
 /** Landed while it was watched. A throw that is changed goes back to the tee first, see `change`. */
 effect(() => {
   if (preview.value || adjusting.value) return;
@@ -247,7 +243,7 @@ function measureRanges(): () => void {
     list.sort((a, b) => Number(b.entry.id === activeId.peek()) - Number(a.entry.id === activeId.peek()));
     const flying = list.map((run) => {
       const { throw: t, air, ground, discId } = run.entry;
-      return { run, versions: flyVersions(DISCS[discId]!, t, air, ground) };
+      return { run, versions: flyVersions(DISCS[discId]!, t, air, ground, run.flight) };
     });
     let timer = 0;
     const work = () => {
@@ -328,11 +324,13 @@ export function setWobble(wobbleDeg: number): void {
 const thrown = signal("");
 const situation = ({ throw: t, air, ground, discId }: Entry) => JSON.stringify([t, air, ground, discId]);
 export const isThrownForIt = computed(() => thrown.value === situation(ownRun.value.entry));
-/** Launch and hyzer that fly farthest in this place, as a player would throw it. */
+/** Launch and hyzer that fly farthest in this place, as a player would throw it. With a basket: what lands nearest to it. */
 export function throwForIt(): void {
   const { throw: t, air, ground, discId } = ownRun.value.entry;
-  const { launchDeg, hyzerDeg } = thrownFor(DISCS[discId]!, t, air, ground);
-  setThrow({ launchDeg, hyzerDeg });
+  const disc = DISCS[discId]!;
+  const aimed = ground.basketM > 0 ? atBasket(disc, t, air, ground) : null;
+  const { launchDeg, hyzerDeg } = aimed ?? thrownFor(disc, t, air, ground);
+  setThrow({ launchDeg, hyzerDeg, ...(aimed ? { aimDeg: aimed.aimDeg } : {}) });
   thrown.value = situation(ownRun.value.entry);
 }
 

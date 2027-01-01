@@ -41,15 +41,16 @@ export interface Decoded extends Shared {
 }
 
 /**
- * In the order of the link. What came later stands last: links from before the aim and from before the ground are
- * read as straight ahead over level short grass.
+ * In the order of the link. What came later stands last: links from before the aim, before the ground and before hill,
+ * basket and trees are read as straight ahead over level short grass, with nothing on it.
  */
 const FIRST = [...THROW_FIELDS.filter((f) => f.key !== "aimDeg"), ...AIR_FIELDS];
 const NUMBERS = [...FIRST, ...THROW_FIELDS.filter((f) => f.key === "aimDeg"), ...GROUND_FIELDS];
-const LENGTHS = [FIRST.length, FIRST.length + 1, NUMBERS.length];
+const HILL = GROUND_FIELDS.findIndex((f) => f.key === "hillM");
+const LENGTHS = [FIRST.length, FIRST.length + 1, FIRST.length + 1 + HILL, NUMBERS.length];
 const short = (v: number) => String(Number(v.toFixed(4)));
 
-/** `v=1&u=m&f=name~disc~BR~speed~spin~launch~nose~hyzer~wobble~height~wind~from~elevation~temperature~aim~uphill~side~tee&f=...` The third letter of BRg is the ground. */
+/** `v=1&u=m&f=name~disc~BR~speed~spin~launch~nose~hyzer~wobble~height~wind~from~elevation~temperature~aim~uphill~side~tee~hill~hill at~hill long~basket~basket side~gap&f=...` The third letter of BRg is the ground. */
 export function encode(data: Shared): string {
   const parts = [`v=${VERSION}`, `u=${data.units === "metric" ? "m" : "i"}`];
   for (const f of data.flights.slice(0, MAX_FLIGHTS)) {
@@ -172,7 +173,13 @@ export function sanitise(input: unknown, index: number, problems: string[]): Sha
     problems.push(`${label}: that disc is not known here, so the Destroyer is used.`);
     discId = DEFAULT_DISC_ID;
   }
-  return { name: cleanName(typeof f.name === "string" ? f.name : "") || label, discId, throw: t, air, ground };
+  return {
+    name: cleanName(typeof f.name === "string" ? f.name : "") || label,
+    discId,
+    throw: t,
+    air,
+    ground,
+  };
 }
 
 export function cleanName(name: string): string {

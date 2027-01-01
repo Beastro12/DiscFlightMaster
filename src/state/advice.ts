@@ -1,4 +1,12 @@
-import { type AirInput, type Disc, type GroundInput, LEVEL, simulate, type ThrowInput } from "../physics";
+import {
+  type AirInput,
+  basketSpot,
+  type Disc,
+  type GroundInput,
+  LEVEL,
+  simulate,
+  type ThrowInput,
+} from "../physics";
 
 /**
  * "I throw like this. Which one thing should I work on, and what will it do to my shots?"
@@ -128,7 +136,16 @@ export function farthest(
   let at: Angles = { launchDeg: from.launchDeg, hyzerDeg: from.hyzerDeg };
   for (let step = first; step >= 0.5; ) {
     let next = at;
-    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const) {
+    for (const [i, j] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+    ] as const) {
       const launchDeg = at.launchDeg + i * step;
       const hyzerDeg = at.hyzerDeg + 2 * j * step;
       if (launchDeg < LIMIT.launchDeg[0] || launchDeg > LIMIT.launchDeg[1]) continue;
@@ -145,7 +162,12 @@ export function farthest(
  * The same throw, thrown for this place: launch and hyzer that carry farthest here. A throw can have more than one good
  * pair, a low one and a high one, so the search starts from several and the farthest one counts.
  */
-export function thrownFor(disc: Disc, t: ThrowInput, air: AirInput, ground: GroundInput): Angles & { carry: number } {
+export function thrownFor(
+  disc: Disc,
+  t: ThrowInput,
+  air: AirInput,
+  ground: GroundInput,
+): Angles & { carry: number } {
   const half = (v: number) => Math.round(2 * v) / 2;
   const slope = half((Math.atan(ground.uphillPct / 100) * 180) / Math.PI);
   const starts: Angles[] = [
@@ -154,7 +176,92 @@ export function thrownFor(disc: Disc, t: ThrowInput, air: AirInput, ground: Grou
     { launchDeg: slope + 12, hyzerDeg: 0 },
   ];
   // what ends on the turn side was pushed back by the search already, so the carry alone decides here
-  return starts.map((from) => farthest(disc, t, { air, ground }, from)).reduce((a, b) => (b.carry > a.carry ? b : a));
+  return starts
+    .map((from) => farthest(disc, t, { air, ground }, from))
+    .reduce((a, b) => (b.carry > a.carry ? b : a));
+}
+
+/** launch above the slope and hyzer that are tried first, degrees: trees leave gaps that a search downhill would miss */
+const TRIES = { launch: [-1, 2, 5, 8, 11, 15], hyzer: [-2, 5, 12, 20, 32] } as const;
+/** metres a throw that hits a trunk counts as farther away: it came there by luck */
+const TRUNK = 8;
+
+/**
+ * The same throw at the basket: aim, launch and hyzer that come down nearest to it. For every pair of launch and hyzer
+ * the aim is corrected once by what the first try missed, so the curve of the disc is thrown around.
+ */
+export function atBasket(
+  disc: Disc,
+  t: ThrowInput,
+  air: AirInput,
+  ground: GroundInput,
+): Angles & { aimDeg: number } {
+  const DEG = Math.PI / 180;
+  const [bx, by] = basketSpot(ground);
+  const line = -Math.atan2(by, bx) / DEG;
+  const slope = Math.round(Math.atan(ground.uphillPct / 100) / DEG);
+  const o = { ground, skip: false, dt: DT, sampleEvery: 1000 };
+  const fly = (a: Angles & { aimDeg: number }, d = disc) => {
+    const { samples, landIndex, trees } = simulate({ ...t, ...a }, d, air, o);
+    const { x, y } = samples[landIndex]!;
+    const luck = trees.some((h) => h.part === "trunk") ? TRUNK : 0;
+    return { ...a, away: Math.hypot(x - bx, y - by) + luck, missed: line + Math.atan2(y, x) / DEG };
+  };
+  const seen = new Map<string, ReturnType<typeof fly>>();
+  const best = (a: Angles, aimDeg: number) => {
+    const key = `${a.launchDeg} ${a.hyzerDeg}`;
+    let s = seen.get(key);
+    if (!s) {
+      s = fly({ ...a, aimDeg });
+      if (Math.abs(s.missed) > 0.1) {
+        const turned = Math.min(line + 45, Math.max(line - 45, aimDeg + s.missed));
+        const again = fly({ ...a, aimDeg: Math.round(10 * turned) / 10 });
+        if (again.away < s.away) s = again;
+      }
+      seen.set(key, s);
+    }
+    return s;
+  };
+  const first = TRIES.launch.flatMap((up) =>
+    TRIES.hyzer.map((hyzerDeg) => best({ launchDeg: slope + up, hyzerDeg }, line)),
+  );
+  first.push(best({ launchDeg: Math.round(t.launchDeg), hyzerDeg: Math.round(t.hyzerDeg) }, line));
+  first.sort((a, b) => a.away - b.away);
+  const found = first.slice(0, 4).map((start) => {
+    let at = start;
+    for (let step = 2; step >= 0.5; ) {
+      let next = at;
+      for (const [i, j] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const a = { launchDeg: at.launchDeg + i * step, hyzerDeg: at.hyzerDeg + 2 * j * step };
+        const b = best(a, at.aimDeg);
+        if (b.away < next.away) next = b;
+      }
+      if (next === at) step /= 2;
+      else at = next;
+    }
+    return at;
+  });
+  if (ground.gapM > 0) {
+    // one line between the trees can be luck: the one that is good for most versions of the disc counts
+    const discs = discsOf(disc);
+    const typical = (a: Angles & { aimDeg: number }) =>
+      discs.reduce((sum, d) => sum + Math.min(40, fly(a, d).away), 0) / discs.length;
+    const all = [...found, ...first.slice(0, 10)].map((a) => ({ ...a, away: typical(a) }));
+    const { launchDeg, hyzerDeg, aimDeg } = all.reduce((a, b) => (b.away < a.away ? b : a));
+    return { launchDeg, hyzerDeg, aimDeg };
+  }
+  // near enough is near enough: then the one most like the throw it was
+  const nearest = Math.min(...found.map((f) => f.away));
+  const change = (a: Angles) => Math.abs(a.launchDeg - t.launchDeg) + Math.abs(a.hyzerDeg - t.hyzerDeg);
+  const { launchDeg, hyzerDeg, aimDeg } = found
+    .filter((f) => f.away < nearest + 1.5)
+    .reduce((a, b) => (change(b) < change(a) ? b : a));
+  return { launchDeg, hyzerDeg, aimDeg };
 }
 
 const changed = (t: ThrowInput, key: WorkKey, by: number): Partial<ThrowInput> => ({
@@ -209,7 +316,12 @@ function* gain({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): 
     yield {
       goal,
       effects: effects.map((e) => ({ ...e, alone: [...e.alone], tuned: e.tuned && [...e.tuned] })),
-      best: best && { launchDeg: best.launchDeg, hyzerDeg: best.hyzerDeg, carryM: best.carry, gain: [...gained] },
+      best: best && {
+        launchDeg: best.launchDeg,
+        hyzerDeg: best.hyzerDeg,
+        carryM: best.carry,
+        gain: [...gained],
+      },
       aimDeg,
       cloud: [],
       scatterM: 0,
@@ -262,7 +374,14 @@ function* even({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): 
       return { x, y };
     });
   const effects = WORK_KEYS.map(
-    (key): Effect => ({ key, by: spread(key), patch: {}, alone: [], tuned: null, known: !UNKNOWN.includes(key) }),
+    (key): Effect => ({
+      key,
+      by: spread(key),
+      patch: {},
+      alone: [],
+      tuned: null,
+      known: !UNKNOWN.includes(key),
+    }),
   );
   let cloud: Landing[] = [];
   let scatterM = 0;
