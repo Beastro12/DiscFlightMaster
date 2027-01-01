@@ -1,6 +1,7 @@
 import { Fragment } from "preact";
 import { useState } from "preact/hooks";
 import { DISC_TYPES, DISCS, flightNumbers, shortName } from "../data/discs";
+import { discOf } from "../data/discs/own";
 import type { GroundInput } from "../physics";
 import { difference } from "../state/difference";
 import {
@@ -23,10 +24,11 @@ import {
   uphillReading,
   wobbleReading,
 } from "../state/fields";
+import { ownDiscs, savedDiscs } from "../state/owndiscs";
 import {
-  activeRun,
   isOpen,
   isThrownForIt,
+  ownRun,
   rangeOfRun,
   replay,
   resetActive,
@@ -67,7 +69,7 @@ export function windReading(speed: number, from: number): string {
 
 /** What the changes did, and the way back. On a phone the words stand on the picture, always in sight. */
 export function Change() {
-  const run = activeRun.value;
+  const run = ownRun.value;
   const { start, flight } = run;
   const says = () => {
     if (!start) return "Nothing changed yet";
@@ -103,14 +105,14 @@ export function Change() {
 }
 
 export function DiscPick() {
-  const { entry, style } = activeRun.value;
-  const disc = DISCS[entry.discId]!;
+  const { entry, style } = ownRun.value;
+  const disc = discOf(entry.discId);
   return (
     <label class="pick-disc">
       <DiscFace color={style.color} ink={style.ink} size={44} disc={disc} />
       <span>
         Disc
-        {entry.discId !== entry.start.discId && <small>was {shortName(DISCS[entry.start.discId]!)}</small>}
+        {entry.discId !== entry.start.discId && <small>was {shortName(discOf(entry.start.discId))}</small>}
       </span>
       <select
         value={entry.discId}
@@ -119,6 +121,15 @@ export function DiscPick() {
           replay();
         }}
       >
+        {ownDiscs.value.length > 0 && (
+          <optgroup label="Set on own throws">
+            {ownDiscs.value.map((d) => (
+              <option key={d.id} value={d.id}>
+                {`${shortName(d)}${savedDiscs.value.includes(d.id) ? "" : ", older or shared"}`}
+              </option>
+            ))}
+          </optgroup>
+        )}
         {DISC_TYPES.filter(([type]) => Object.values(DISCS).some((d) => d.type === type)).map(
           ([type, title]) => (
             <optgroup key={type} label={title}>
@@ -138,7 +149,7 @@ export function DiscPick() {
 }
 
 export function PlacePick() {
-  const { air, ground } = activeRun.value.entry;
+  const { air, ground } = ownRun.value.entry;
   const place = placeOf(air, ground);
   return (
     <label class="pick-disc">
@@ -169,7 +180,7 @@ export function PlacePick() {
 }
 
 export function ForIt() {
-  const aimed = activeRun.value.entry.ground.basketM > 0;
+  const aimed = ownRun.value.entry.ground.basketM > 0;
   // through trees it tries a few hundred throws: a second or two on an older phone
   const [busy, setBusy] = useState(false);
   return (
@@ -205,7 +216,7 @@ export function ForIt() {
 }
 
 export function Styles() {
-  const { throw: t } = activeRun.value.entry;
+  const { throw: t } = ownRun.value.entry;
   return (
     <div class="styles">
       <Segmented
@@ -237,7 +248,7 @@ export function Styles() {
 }
 
 export function Release() {
-  const { entry } = activeRun.value;
+  const { entry } = ownRun.value;
   const { throw: t } = entry;
   // Say it where it is felt: these two hardly change the distance, see "What each input does" in docs/CALCULATIONS.md.
   const weak = (key: ThrowKey, reading: string) =>
@@ -286,7 +297,7 @@ export function Release() {
 
 /** What this throw does on this ground: a range, because the metres after the landing vary a lot. */
 function slides(): string {
-  const run = activeRun.value;
+  const run = ownRun.value;
   const range = rangeOfRun(run);
   const far =
     range && isOpen(run)
@@ -304,7 +315,7 @@ const groundReadings = (ground: GroundInput): Partial<Record<GroundKey, string |
 
 /** Basket, hill and trees: a switch for each, and its numbers only while it is on. */
 export function Parts() {
-  const { ground, start, air } = activeRun.value.entry;
+  const { ground, start, air } = ownRun.value.entry;
   // a hill that is dragged or typed through 0 to a valley must not take its slider away
   const [held, setHeld] = useState("");
   const readings = groundReadings(ground);
@@ -353,7 +364,7 @@ export function Parts() {
 }
 
 export function Ground() {
-  const { ground, start } = activeRun.value.entry;
+  const { ground, start } = ownRun.value.entry;
   const readings = groundReadings(ground);
   return (
     <fieldset>
@@ -395,7 +406,7 @@ export function Ground() {
 }
 
 export function Air() {
-  const { air, start } = activeRun.value.entry;
+  const { air, start } = ownRun.value.entry;
   return (
     <fieldset>
       <legend>Wind and air</legend>
@@ -414,8 +425,8 @@ export function Air() {
 }
 
 export function AboutDisc({ open = false }: { open?: boolean }) {
-  const { entry, style } = activeRun.value;
-  const disc = DISCS[entry.discId]!;
+  const { entry, style } = ownRun.value;
+  const disc = discOf(entry.discId);
   return (
     <details class="disc" open={open}>
       <summary>
@@ -440,7 +451,7 @@ export function Controls() {
     <form
       class="panel"
       onSubmit={(e) => e.preventDefault()}
-      aria-label={`Settings for ${activeRun.value.entry.name}`}
+      aria-label={`Settings for ${ownRun.value.entry.name}`}
     >
       <Change />
       <div class="pick-all">

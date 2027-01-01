@@ -102,7 +102,7 @@ for (const [width, height, least] of [
     }
     // the settings: every part, no list longer than two and a half screens, nothing to push sideways
     await button(page, "Settings").click();
-    for (const part of ["Throw", "Disc", "Place", "Result"]) {
+    for (const part of ["Throw", "Disc", "Place", "Work on", "Result"]) {
       await page.locator(".drawer nav button", { hasText: part }).click();
       const body = page.locator(".drawer-body");
       expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth), part).toBeLessThanOrEqual(0);
@@ -134,6 +134,35 @@ test("settings change the throw, numbers open the settings they come from", asyn
   await page.setViewportSize({ width: 440, height: 740 });
   await expect(page.locator(".sim.upright")).toHaveCount(1);
   await expect(card(page, "Carry")).toBeVisible();
+});
+
+test("what to work on has its own tab, and nothing to push sideways", async ({ page }) => {
+  await open(page, 956, 369);
+  await button(page, "Settings").click();
+  await page.locator(".drawer nav button", { hasText: "Work on" }).click();
+  await button(page, "Straighter").click();
+  const step = page.locator(".drawer .step").first();
+  await expect(step).toBeVisible({ timeout: 25_000 });
+  const body = page.locator(".drawer-body");
+  expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await step.click();
+  await expect(step).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a minus for number keypads that have none", async ({ page }) => {
+  await open(page, 956, 369);
+  await button(page, "Change the release").click();
+  const nose = page.getByRole("textbox", { name: "Nose", exact: true });
+  const flip = button(page, "Plus or minus: nose");
+  await expect(flip).toBeHidden();
+  await nose.fill("3");
+  await flip.click();
+  await expect(nose).toHaveValue("-3");
+  await nose.press("Enter");
+  await expect(nose).toHaveValue("-3");
+  // a speed cannot go below zero
+  await page.getByRole("textbox", { name: "Speed", exact: true }).focus();
+  await expect(button(page, "Plus or minus: speed")).toHaveCount(0);
 });
 
 test("the thumb pad aims to a tenth of a degree", async ({ page }) => {

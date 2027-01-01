@@ -11,7 +11,8 @@ import {
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
-import { DISCS, flightNumbers } from "../data/discs";
+import { flightNumbers } from "../data/discs";
+import { discOf } from "../data/discs/own";
 import type { Flight, Terrain } from "../physics";
 import { sameLand } from "../state/fields";
 import { sampleAt } from "../state/sampling";
@@ -130,7 +131,7 @@ export class RunVisual {
     const number = String(run.entry.slot + 1);
     // sun and sky wash the colour out, so the plastic is deeper than the line
     const plastic = `#${new Color(color).lerp(new Color(run.style.color), 0.55).getHexString()}`;
-    this.disc = discModel(shape, plastic, ink, flightNumbers(DISCS[run.entry.discId]!));
+    this.disc = discModel(shape, plastic, ink, flightNumbers(discOf(run.entry.discId)));
     this.badge = landingBadge(number, color, ORDER.badges);
     // a flight over another slope would hang in the air here. The side view shows it over its own ground
     const { ground, start } = run.entry;

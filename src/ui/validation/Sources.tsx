@@ -1,4 +1,5 @@
-import { DISCS, shortName } from "../../data/discs";
+import { shortName } from "../../data/discs";
+import { discOf } from "../../data/discs/own";
 import type { Disc, SourceTag } from "../../physics";
 import { activeRun } from "../../state/store";
 import { Wide } from "./bits";
@@ -17,11 +18,13 @@ const small = (v: number) => {
 };
 
 /** Name and value for every entry in the disc's list of sources. */
-const VALUES: Record<string, [string, (d: Disc) => string]> = {
+export const VALUES: Record<string, [string, (d: Disc) => string]> = {
   flightNumbers: ["Flight numbers", (d) => `${d.flightNumbers.join(" / ")}, a label the model never uses`],
-  massKg: ["Weight", (d) => `${d.massKg * 1000} g`],
+  massKg: ["Weight", (d) => `${Number((d.massKg * 1000).toFixed(1))} g`],
   diameterM: ["Diameter", (d) => `${(d.diameterM * 100).toFixed(1)} cm`],
   heightM: ["Height", (d) => `${(d.heightM * 100).toFixed(1)} cm`],
+  rimWidthM: ["Rim width", (d) => `${(d.rimWidthM * 100).toFixed(1)} cm`],
+  rimDepthM: ["Rim depth", (d) => `${(d.rimDepthM * 100).toFixed(1)} cm`],
   inertiaPerMass: [
     "Resistance to turning, per kg",
     (d) =>
@@ -42,7 +45,7 @@ const VALUES: Record<string, [string, (d: Disc) => string]> = {
 };
 
 export function Sources() {
-  const disc = DISCS[activeRun.value.entry.discId]!;
+  const disc = discOf(activeRun.value.entry.discId);
   return (
     <section aria-labelledby="sources-h">
       <h2 id="sources-h">Where the numbers come from</h2>

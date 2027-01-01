@@ -37,7 +37,7 @@ export type DiscType = "distance" | "fairway" | "midrange" | "putter";
 export interface Disc {
   id: string;
   name: string;
-  kind: "estimated" | "reference";
+  kind: "estimated" | "reference" | "own";
   type: DiscType;
   note: string;
   /** speed, glide, turn, fade: shown as a label only, never used by the engine */

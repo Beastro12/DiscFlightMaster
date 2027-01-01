@@ -24,12 +24,14 @@ import { go, Share, Units } from "./Header";
 import { phone } from "./layout";
 import { Sign, Tables } from "./Results";
 import { Segmented } from "./Segmented";
+import { WorkOn } from "./WorkOn";
 
 const NAMES: readonly (readonly [Tab, string])[] = [
   ["throw", "Throw"],
   ["disc", "Disc"],
   ["place", "Place"],
   ["result", "Result"],
+  ["work", "Work on"],
 ];
 
 /** The settings of a phone: they slide over the picture, in parts, so nobody scrolls through everything. */
@@ -119,6 +121,7 @@ function Part({ of }: { of: Tab }) {
         <Ground />
       </>
     );
+  if (of === "work") return <WorkOn />;
   return of === "result" ? <Outcome /> : <More />;
 }
 

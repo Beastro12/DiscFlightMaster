@@ -1,5 +1,5 @@
 import { computed, effect, signal } from "@preact/signals";
-import { destroyer } from "../../data/discs";
+import { DISCS } from "../../data/discs";
 import {
   type FieldThrow,
   type FitThrow,
@@ -81,7 +81,7 @@ effect(() => {
     const until = performance.now() + SLICE_MS;
     while (todo.length && performance.now() < until) {
       const [key, launch] = todo.shift()!;
-      next.set(key, predict(launch, destroyer));
+      next.set(key, predict(launch, DISCS[launch.discId]!));
     }
     landings.value = new Map(next);
     if (todo.length) setTimeout(work);

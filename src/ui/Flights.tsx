@@ -4,10 +4,10 @@ import {
   entries,
   isOpen,
   newThrow,
+  ownRuns,
   pick,
   removeFlight,
   rename,
-  runs,
   setVisible,
   units,
 } from "../state/store";
@@ -23,7 +23,7 @@ export function Flights() {
   return (
     <section class="flights" aria-label="Throws">
       <ul>
-        {runs.value.map((run) => {
+        {ownRuns.value.map((run) => {
           const { entry, flight, style } = run;
           const active = entry.id === activeId.value;
           return (

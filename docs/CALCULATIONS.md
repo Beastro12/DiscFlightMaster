@@ -276,6 +276,33 @@ At launch 10° every version of the disc gains, 2 to 13 m. So the owner's "farth
 
 **What is known at the far end.** The record of 2012 was 255 m with 6.5 m/s behind (UNV, [Simon Lizotte, Wikipedia](https://en.wikipedia.org/wiki/Simon_Lizotte)). The release was not published. For 40 m/s, about what the fastest arms reach, the best throw of the model carries about 246 m in that wind and 219 without. Nothing was set on it (INF).
 
+## What to work on (1 Jan 2027)
+"I throw like this. Which one thing brings me the most?" `src/state/advice.ts` changes one value of the throw at a time, flies it with the ten versions of the disc that fit the same filmed flights, and compares.
+
+- **A step** is what one in four throws already does better: two thirds of the standard deviation of 81 drives of one experienced player (P). 1.5 km/h more speed, 1° less nose, 2° less hyzer, 1° less launch, 25 rpm more spin. So all steps are about equally hard (INF, from one player).
+- **Farther:** after every step launch and hyzer are set anew, as a player would. These two are not ranked: a better angle costs no training, so it stands above the list.
+- **Straighter:** metres nearer to the line, with the aim held. A better aim stands above the list for the same reason.
+- **More even:** 32 throws with the normal spread of everything, and again with one thing spread half as much.
+- **One answer** when the same thing is on top in at least 8 of 10 tries, two when they are close, none when a step helps one version of the disc and harms another.
+
+**Speed to distance is open.** Players report 5.5 to 8 ft per mph (UNV, [radar event of 2000](https://bestdiscgolfdiscs.com/using-science-to-increase-your-drive-distance/), [old forum](https://www.pdga.com/files/discussion/archive/t-24370.html)). The model says 9 to 12 when launch and hyzer are best each time (INF). No measurement with golf discs was found. So speed is tried twice in the ranking, with 5.5 ft per mph and with the model, and its gain is always shown as that range.
+
+**Wobble is shown and not ranked:** the model shows less of it than players see.
+
+Seven typical players, `node scripts/run.mjs scripts/advice.ts`. What was expected is written at the top of that file, and nothing missed it:
+
+| Player | Farther | Straighter | More even |
+|---|---|---|---|
+| Beginner, 40 mph, nose +4°, Teebird | Speed, 2 m. First better angles: 7 to 9 m | Nose lower or less hyzer, under 1 m | Speed |
+| Beginner, 45 mph, nose +3°, Destroyer | Speed, 2 to 3 m. First better angles: 12 to 16 m | Nose lower, 1 m | Speed |
+| Club player, 52 mph, Wraith | Speed, 2 to 3 m. First better angles: 13 to 16 m | Nose lower, 2 m | Speed or nose |
+| 60 mph, nose +0.5°, Destroyer (the app's first throw) | Speed, 2 to 3 m. First better angles: 3 to 8 m | Nose lower or less hyzer, up to 7 m | Nose, 2 to 3 m |
+| 60 mph, nose −2°, Destroyer | Speed, 2 to 4 m. First better angles: 7 to 12 m | Nose lower or less hyzer, 2 to 8 m | Nose, 2 to 3 m |
+| Forehand, 55 mph, Firebird | Speed, 2 m. First better angles: 13 to 19 m | Nose lower or a lower throw, 2 to 3 m | Launch or nose |
+| 70 mph, nose −2°, Destroyer | Speed, 2 to 3 m. Other angles are not sure to help | Nothing is sure: a small change decides if it turns over | Nose, 3 to 4 m |
+
+What it leaves out: hill, trees and basket, pain and technique, and that a player who throws faster may also wobble more.
+
 ## Realistic ranges
 | Input | Found | Grade |
 |---|---|---|

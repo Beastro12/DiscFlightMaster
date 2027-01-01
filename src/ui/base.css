@@ -429,6 +429,27 @@ legend {
 .number input[type="range"] {
   grid-column: 1 / -1;
 }
+/* in place of the unit while a box that can go below zero is typed in */
+.flip-sign {
+  display: none;
+}
+@media (pointer: coarse) {
+  :focus-within > .flip-sign {
+    display: block;
+    flex: none;
+    width: 40px;
+    min-height: 36px;
+    margin-right: -8px;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--control);
+    border-radius: 0 5px 5px 0;
+    font-size: 20px;
+  }
+  :focus-within > .flip-sign + span {
+    display: none;
+  }
+}
 .popover :focus-visible {
   outline-color: var(--focus) !important;
 }
@@ -1151,4 +1172,99 @@ input[type="range"] {
   width: 20px;
   height: 20px;
   accent-color: var(--sign);
+}
+
+/* what to work on */
+.work-part {
+  padding-top: 8px;
+}
+.work-part h2 {
+  margin: 0;
+}
+.work-part h2 button {
+  width: 100%;
+  font: 600 16px / 1.2 var(--body);
+}
+.work-part .work {
+  padding: 12px 0 8px;
+}
+.work {
+  max-width: 620px;
+  padding-top: 12px;
+}
+.work {
+  display: grid;
+  gap: 12px;
+}
+.work section {
+  display: grid;
+  gap: 6px;
+}
+.work h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.work .hint {
+  margin: 0;
+}
+/* one step: what to do and what it brings, from where to where below */
+.work .step {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 7px 12px;
+  text-align: left;
+  line-height: 1.2;
+}
+.work .step b {
+  font: 700 19px / 1.1 var(--display);
+}
+.work .step .gain {
+  text-align: right;
+}
+.work .step small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.work .step[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.work .step[aria-pressed="true"] small {
+  color: inherit;
+}
+.work .busy p {
+  margin: 0 0 6px;
+}
+.work progress {
+  width: 100%;
+  accent-color: var(--sign);
+}
+.spread {
+  margin: 0;
+}
+.spread svg {
+  display: block;
+  width: 100%;
+  height: 150px;
+  background: var(--wash);
+}
+.spread line {
+  stroke: var(--control);
+}
+.spread .all-throws {
+  fill: var(--control);
+  opacity: 0.55;
+}
+.spread .steadier {
+  fill: var(--run);
+}
+.spread figcaption {
+  padding-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.3;
 }

@@ -1,4 +1,4 @@
-import { effect } from "@preact/signals";
+import { effect, signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { Charts } from "../render2d/Charts";
 import { SideView } from "../render2d/SideView";
@@ -17,6 +17,8 @@ import {
   rewind,
   time,
   togglePlay,
+  trial,
+  tryStep,
   view,
 } from "../state/store";
 import { Controls } from "./Controls";
@@ -29,6 +31,7 @@ import { Results } from "./Results";
 import { Sheet } from "./Sheet";
 import { ThrowCard } from "./ThrowCard";
 import { ValidationPage } from "./ValidationPage";
+import { WorkOn } from "./WorkOn";
 
 const FIRST_THROW_MS = 4000;
 
@@ -90,6 +93,8 @@ export function App() {
           <>
             <div class="controls">
               <Flights />
+              {/* beside the picture, so a step can be watched while the list is read */}
+              <WorkOnPart />
               <Controls />
             </div>
             <div class="results">
@@ -105,6 +110,29 @@ export function App() {
       </main>
       {!held && <Foot />}
     </>
+  );
+}
+
+/** Closed at first: an answer takes a few thousand throws. */
+const working = signal(false);
+function WorkOnPart() {
+  const open = working.value;
+  return (
+    <section class="work-part">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            if (open && trial.value) tryStep(null);
+            working.value = !open;
+          }}
+        >
+          What should I work on?
+        </button>
+      </h2>
+      {open && <WorkOn />}
+    </section>
   );
 }
 

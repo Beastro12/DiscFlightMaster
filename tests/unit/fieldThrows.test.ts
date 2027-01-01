@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { destroyer } from "../../src/data/discs";
+import { DISCS, destroyer } from "../../src/data/discs";
+import { isDisc, ownId } from "../../src/data/discs/own";
 import { type CsvTable, guessColumns, parseCsv } from "../../src/data/validation/csv";
 import {
-  adjustJson,
   type FieldThrow,
   type FitThrow,
   fitNow,
@@ -11,24 +11,28 @@ import {
   missOf,
   predict,
   problemsOf,
+  readDisc,
   readRow,
   restore,
   split,
   summarise,
   toLaunch,
 } from "../../src/data/validation/fieldThrows";
-import type { Disc } from "../../src/physics";
+import { toOwnCsv } from "../../src/data/validation/ownFile";
+import { type Disc, LEVEL } from "../../src/physics";
 import { CALM, fly, REF } from "./helpers";
 
 // All throws here are made up. The "measured" landings come from the engine with known settings.
 const map = (t: CsvTable, extra: Partial<Mapping> = {}): Mapping => ({
   columns: guessColumns(t.headers),
+  discId: "destroyer",
   throwType: "backhand",
   hand: "right",
   speedUnit: "mph",
   anhyzerPositive: false,
   ...extra,
 });
+const HERE = { discId: "destroyer", air: CALM, ground: LEVEL };
 const read = (text: string, extra: Partial<Mapping> = {}): FieldThrow[] => {
   const t = parseCsv(text) as CsvTable;
   return t.rows.map((_, i) => readRow(t, i, map(t, extra), i + 1));
@@ -75,7 +79,7 @@ describe("rows of a file", () => {
 
 describe("prediction and errors", () => {
   it("lands where the simulator lands, within a centimetre", () => {
-    const p = predict({ throw: REF, air: CALM }, destroyer);
+    const p = predict({ ...HERE, throw: REF }, destroyer);
     const s = fly(destroyer).summary;
     expect(Math.abs(p.carryM - s.carryM)).toBeLessThan(0.01);
     expect(Math.abs(p.sideM - s.landingY)).toBeLessThan(0.01);
@@ -106,10 +110,12 @@ describe("prediction and errors", () => {
 });
 
 /** Ten varied throws, landed by the engine with the given settings. */
-function madeUp(adjust: Disc["adjust"], shift = 0): FitThrow[] {
-  const disc = { ...destroyer, adjust };
+function madeUp(adjust: Disc["adjust"], of: Disc = destroyer): FitThrow[] {
+  const disc = { ...of, adjust };
   return Array.from({ length: 10 }, (_, i) => {
     const launch = {
+      ...HERE,
+      discId: of.id,
       throw: {
         ...REF,
         speedMs: 20 + ((i * 7) % 10) * 0.8,
@@ -118,10 +124,9 @@ function madeUp(adjust: Disc["adjust"], shift = 0): FitThrow[] {
         noseDeg: (i % 4) - 1,
         hyzerDeg: ((i * 3) % 5) * 5 - 5,
       },
-      air: CALM,
     };
     const p = predict(launch, disc);
-    return { ...launch, distanceM: p.carryM + shift, sideM: p.sideM };
+    return { ...launch, distanceM: p.carryM, sideM: p.sideM };
   });
 }
 
@@ -142,7 +147,16 @@ describe("fitting the model", () => {
     expect(r.heldBack.afterM).toBeLessThan(0.5);
     expect(r.heldBack.afterM).toBeLessThan(r.heldBack.beforeM);
     expect(r).toMatchObject({ verdict: "better", atEdge: [], fitted: { count: 7 }, heldBack: { count: 3 } });
-    expect(JSON.parse(adjustJson(r)).adjust).toEqual(r.adjust);
+  });
+
+  it("finds the settings of another disc, and names that disc", () => {
+    const wraith = DISCS.wraith!;
+    const truth = { cmShift: 0.009, cdScale: 1.02, clScale: wraith.adjust.clScale };
+    const r = fitNow(madeUp(truth, wraith), wraith);
+    expect(Math.abs(r.adjust.cmShift - truth.cmShift)).toBeLessThan(0.001);
+    expect(Math.abs(r.adjust.cdScale - truth.cdScale)).toBeLessThan(0.01);
+    expect(r.heldBack.afterM).toBeLessThan(0.5);
+    expect(r.verdict).toBe("better");
   });
 
   it("changes lift only when the throws ask for it", () => {
@@ -152,8 +166,19 @@ describe("fitting the model", () => {
     expect(r.heldBack.afterM).toBeLessThan(1);
   });
 
-  it("allows the settings in use, with room on both sides", () => {
-    expect(fitNow(madeUp(destroyer.adjust), destroyer).atEdge).toEqual([]);
+  it("has room on both sides of every disc, also of those far from the published airflow", () => {
+    // the Teebird is set close to zero, the Roc high: limits made for one disc would stop both
+    for (const [id, by] of [
+      ["teebird", -0.006],
+      ["roc", 0.006],
+    ] as const) {
+      const disc = DISCS[id]!;
+      const truth = { ...disc.adjust, cmShift: disc.adjust.cmShift + by };
+      const r = fitNow(madeUp(truth, disc), disc);
+      expect(r.atEdge, id).toEqual([]);
+      expect(Math.abs(r.adjust.cmShift - truth.cmShift), id).toBeLessThan(0.001);
+      expect(isDisc(ownId(disc, r.adjust)), id).toBe(true);
+    }
   });
 
   it("keeps the current settings when they are already right, and says so", () => {
@@ -195,5 +220,139 @@ describe("saved throws", () => {
     expect(t).toMatchObject({ distanceM: null, windFromDeg: 0, windMs: null, hand: null });
     expect(problemsOf(t!, "metric")).toContain("Speed is missing.");
     expect(toLaunch(t!)).toBeNull();
+  });
+});
+
+const ONE = "speed,spin,launch,nose,hyzer\n60,1100,9,0,0\n";
+
+describe("disc, temperature and slope", () => {
+  it("reads the disc by name, without maker and plastic", () => {
+    expect(
+      ["Destroyer", "Star Destroyer", "INNOVA STAR DESTROYER", "Champion Firebird (175 g)", "Z Buzzz"].map(
+        readDisc,
+      ),
+    ).toEqual(["destroyer", "destroyer", "destroyer", "firebird", "buzzz"]);
+    expect(["Zone", "Buzzz SS", "Roc3", "Teebird3", "Aviar", ""].map(readDisc)).toEqual(Array(6).fill(null));
+  });
+
+  it("flags a disc that is not ours and does not replace it", () => {
+    const rows = read("speed,spin,launch,nose,hyzer,Mold\n60,1100,9,0,0,Zone\n60,1100,9,0,0,\n");
+    expect(rows[0]).toMatchObject({ discId: null, unread: { disc: "Zone" } });
+    expect(problemsOf(rows[0]!, "metric")[0]).toContain("Disc says “Zone”.");
+    expect(problemsOf(rows[1]!, "metric")).toEqual(["Disc is missing."]);
+    expect(rows.map(toLaunch)).toEqual([null, null]);
+  });
+
+  it("uses one disc for all rows when the file has no column for it", () => {
+    expect(read(ONE, { discId: "roc" })[0]!.discId).toBe("roc");
+  });
+
+  it("flies the disc, temperature and slope of the throw", () => {
+    const t = read(ONE)[0]!;
+    const carry = (patch: Partial<FieldThrow>) => {
+      const launch = toLaunch({ ...t, ...patch })!;
+      return predict(launch, DISCS[launch.discId]!).carryM;
+    };
+    const flat = carry({});
+    expect(carry({ uphillPct: 8 })).toBeLessThan(flat - 1);
+    expect(carry({ uphillPct: -8 })).toBeGreaterThan(flat + 1);
+    expect(carry({ temperatureC: 35 })).not.toBeCloseTo(flat, 1);
+    expect(carry({ discId: "roc" })).not.toBeCloseTo(flat, 0);
+    expect(problemsOf({ ...t, uphillPct: 50 }, "metric")).toEqual([
+      "Slope ahead is 50%. The model takes -40 to 40%.",
+    ]);
+    expect(problemsOf({ ...t, temperatureC: null }, "metric")).toEqual(["Temperature needs correcting."]);
+  });
+
+  it("reads a throw saved before there was a choice as a Destroyer at 15 °C on flat ground", () => {
+    const old =
+      '[{"id":1,"label":"Old","release":{"speedMs":26,"spinRpm":1100,"launchDeg":9,"noseDeg":0,"hyzerDeg":0,' +
+      '"wobbleDeg":0},"throwType":"backhand","hand":"right","unread":{},"windMs":0,"windFromDeg":0,' +
+      '"distanceM":90,"sideM":null}]';
+    const [t] = restore(old);
+    expect(t).toMatchObject({ discId: "destroyer", temperatureC: 15, uphillPct: 0, distanceM: 90 });
+    expect(problemsOf(t!, "metric")).toEqual([]);
+    expect(restore('[{"discId":"zone"}]')[0]).toMatchObject({ discId: null, unread: { disc: "zone" } });
+    expect(restore('[{"discId":"toString"}]')[0]!.discId).toBeNull();
+  });
+});
+
+describe("saving to a file", () => {
+  const plain = read(ONE)[0]!;
+  const full: FieldThrow[] = [
+    {
+      ...plain,
+      label: 'Hole 3, "long"; windy',
+      discId: "wraith",
+      throwType: "forehand",
+      hand: "left",
+      release: { speedMs: 24.123, spinRpm: 987, launchDeg: -2.5, noseDeg: 1.25, hyzerDeg: -11, wobbleDeg: 3 },
+      windMs: 4.2,
+      windFromDeg: 225,
+      temperatureC: -1.111111,
+      uphillPct: -7,
+      distanceM: 91.44,
+      sideM: -6.5,
+    },
+    { ...plain, id: 2, label: "=SUM(A1)", distanceM: 80 },
+    { ...plain, id: 3, label: "-'quoted", sideM: 3 },
+    { ...plain, id: 4, label: "'=already", windMs: 20 },
+  ];
+  const back = (text: string) => read(text, { speedUnit: "km/h" });
+  const same = (got: FieldThrow[], want: FieldThrow[]) => {
+    const round = (t: FieldThrow[]) =>
+      JSON.parse(JSON.stringify(t, (_, v) => (typeof v === "number" ? Number(v.toFixed(4)) : v)));
+    expect(round(got)).toEqual(round(want));
+  };
+
+  it("gives the same throws back", () => {
+    same(back(toOwnCsv(full)), full);
+  });
+
+  it("guards names that a spreadsheet would run as a formula", () => {
+    const text = toOwnCsv(full);
+    expect(text).toContain("\r\n'=SUM(A1),");
+    expect(text).toContain("\r\n'-'quoted,");
+    for (const first of ["+1", "@x", "\tx"])
+      expect(toOwnCsv([{ ...plain, label: first }])).toContain(`'${first}`);
+  });
+
+  it("is also read after a spreadsheet saved it with semicolons and decimal commas", () => {
+    const text = toOwnCsv([full[0]!, full[1]!]).replace(/"(?:[^"]|"")*"|,|(?<=\d)\.(?=\d)/g, (m) =>
+      m === "," ? ";" : m === "." ? "," : m,
+    );
+    same(back(text), [full[0]!, full[1]!]);
+  });
+
+  it("keeps what could not be used as unusable", () => {
+    const bad = read("speed,spin,launch,nose,hyzer,disc,type\nfast,,9,0,0,Zone,overhead\n")[0]!;
+    const broken: FieldThrow = { ...bad, windMs: null, temperatureC: null, uphillPct: null };
+    const [got] = back(toOwnCsv([broken]));
+    expect(got).toMatchObject({
+      discId: null,
+      windMs: null,
+      temperatureC: null,
+      uphillPct: null,
+      release: { speedMs: null, spinRpm: null },
+      unread: { disc: "Zone", speedMs: "fast", throwType: "overhead" },
+    });
+    expect(toLaunch(got!)).toBeNull();
+  });
+
+  it("takes a distance only under its own column name", () => {
+    for (const header of ["Distance (m)", "Measured distance", "measured distance (m)", "Carry (m)"]) {
+      const [t] = read(`speed,spin,launch,nose,hyzer,${header}\n60,1100,9,0,0,90\n`);
+      expect(t!.distanceM, header).toBeNull();
+    }
+  });
+
+  it("says what it could not read from the measured columns and the wind", () => {
+    const [t] = read(
+      "speed,spin,launch,nose,hyzer,Measured distance (m),Wind from (°)\n60,1100,9,0,0,far,100\n",
+    );
+    expect(t).toMatchObject({ distanceM: null, windMs: null, unread: { distanceM: "far" } });
+    expect(problemsOf(t!, "metric")).toEqual([
+      "Wind direction says “100”. Set the wind speed and direction again.",
+    ]);
   });
 });

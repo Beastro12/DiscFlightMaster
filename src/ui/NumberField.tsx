@@ -3,6 +3,7 @@ import { parseNumber } from "../data/validation/csv";
 import { clampTo, type Field } from "../state/fields";
 import { adjusting, holdForChange, replay, units } from "../state/store";
 import { quantity } from "../state/units";
+import { flipped, SignButton } from "./SignButton";
 
 interface Props {
   field: Field;
@@ -115,6 +116,12 @@ export function NumberField({ field, value, start, onChange, reading }: Props) {
             }
           }}
         />
+        {field.min < 0 && (
+          <SignButton
+            label={field.label}
+            onClick={() => (draft === null ? commit(flipped(String(shown))) : setDraft(flipped(draft)))}
+          />
+        )}
         <span aria-hidden="true">{q.unit}</span>
       </span>
       <input

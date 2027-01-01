@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { DEFAULT_DISC_ID } from "../../data/discs";
 import {
+  discName,
   type FieldThrow,
   MAX_DISTANCE,
   MAX_THROWS,
@@ -9,10 +9,11 @@ import {
   toLaunch,
   windField,
 } from "../../data/validation/fieldThrows";
+import { toOwnCsv } from "../../data/validation/ownFile";
 import { cleanName, MAX_FLIGHTS } from "../../state/codec";
-import { DEFAULT_GROUND } from "../../state/fields";
-import { addFlight, rewind, units, view } from "../../state/store";
+import { addFlight, rewind, units } from "../../state/store";
 import { show, showSide, type Units } from "../../state/units";
+import { go } from "../Header";
 import { NumInput, Pick } from "./bits";
 import {
   addThrows,
@@ -43,7 +44,7 @@ export function OwnThrows() {
     wasOpen.current = panel !== null;
   }, [panel]);
   const full = n >= MAX_THROWS;
-  const go = (p: Panel) => {
+  const openPanel = (p: Panel) => {
     setMessage(null);
     setPanel(p);
   };
@@ -65,8 +66,11 @@ export function OwnThrows() {
         </li>
         <li>Distances from a tracking device are calculated, not measured. They do not count here.</li>
         <li>
-          The model flies the Destroyer from {show("height", units.value, 1, 1)} up, on flat ground at sea
-          level and {show("temperature", units.value, 15)}. Other discs will not match.
+          The model flies the disc of each throw, from {show("height", units.value, 1, 1)} up, at sea level.
+        </li>
+        <li>
+          It takes {show("temperature", units.value, 15)} and flat ground. If it was different, say so under
+          “Temperature and slope” when you add or edit a throw.
         </li>
         <li>Your throws stay in this browser. Nothing is sent anywhere.</li>
       </ul>
@@ -77,14 +81,30 @@ export function OwnThrows() {
       )}
       {panel === null && (
         <div class="row" ref={actions}>
-          <button type="button" class={n === 0 ? "primary" : ""} disabled={full} onClick={() => go("import")}>
+          <button
+            type="button"
+            class={n === 0 ? "primary" : ""}
+            disabled={full}
+            onClick={() => openPanel("import")}
+          >
             Import a CSV file
           </button>
-          <button type="button" disabled={full} onClick={() => go("add")}>
+          <button type="button" disabled={full} onClick={() => openPanel("add")}>
             Add a throw by hand
           </button>
           {n > 0 && (
-            <button type="button" onClick={() => go("clear")}>
+            <button
+              type="button"
+              onClick={() => {
+                download("my-throws.csv", toOwnCsv(fieldThrows.value));
+                setMessage("Your throws are saved in my-throws.csv, in your downloads.");
+              }}
+            >
+              Save to a file
+            </button>
+          )}
+          {n > 0 && (
+            <button type="button" onClick={() => openPanel("clear")}>
               Remove all
             </button>
           )}
@@ -133,6 +153,19 @@ export function OwnThrows() {
     </section>
   );
 }
+
+function download(name: string, text: string): void {
+  // the byte order mark makes Excel read ° and names with accents right
+  const url = URL.createObjectURL(new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** More than one disc in the list: then every place that shows a throw says which. */
+const severalDiscs = () => new Set(fieldThrows.value.map((t) => t.discId)).size > 1;
 
 function ConfirmClear({ count, onYes, onNo }: { count: number; onYes: () => void; onNo: () => void }) {
   const keep = useRef<HTMLButtonElement>(null);
@@ -184,6 +217,10 @@ function Errors() {
         {broken > 0 && ` ${broken} of ${all} throws cannot be used until a value is corrected.`}
       </p>
     );
+  const several = severalDiscs();
+  const perDisc = [...new Set(used.map((x) => x.t.discId))].map(
+    (id) => `${used.filter((x) => x.t.discId === id).length} ${discName(id)}`,
+  );
   return (
     <div class="errors">
       <div>
@@ -216,6 +253,7 @@ function Errors() {
         </dl>
         <p>
           “Mean error” lets long and short misses cancel out. “Mean absolute error” does not.
+          {several && ` Counted together: ${perDisc.join(", ")}.`}
           {s.sideCount > 0 && s.sideCount < s.count && ` ${s.sideCount} throws have a side offset.`}
           {left.length > 0 && ` Not counted: ${left.join(", ")}.`}
           {s.count < 10 && " With fewer than 10 throws, treat these numbers as a hint."}
@@ -224,7 +262,7 @@ function Errors() {
       <Scatter
         points={used.map((x) => ({
           id: x.t.id,
-          name: x.t.label,
+          name: several ? `${x.t.label}, ${discName(x.t.discId)}` : x.t.label,
           measured: x.measured.distanceM,
           model: x.predicted.carryM,
         }))}
@@ -260,19 +298,12 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
   const openInSimulator = () => {
     const launch = toLaunch(t);
     if (!launch) return;
-    if (
-      !addFlight({ name: cleanName(t.label), discId: DEFAULT_DISC_ID, ground: DEFAULT_GROUND, ...launch })
-    ) {
+    if (!addFlight({ name: cleanName(t.label), ...launch })) {
       setFull(true);
       return;
     }
     rewind();
-    view.value = "simulator";
-    try {
-      history.replaceState(null, "", location.pathname + location.search);
-    } catch {
-      // some embedded frames refuse history changes; the view still switches
-    }
+    go("simulator");
     scrollTo(0, 0);
   };
 
@@ -301,10 +332,14 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
       <div class="who">
         <h4>{t.label}</h4>
         <p>
+          {severalDiscs() && `${discName(t.discId)}: `}
           {v("speed", r.speedMs, kmh)}, {v("spin", r.spinRpm)}, launch {v("angle", r.launchDeg, 1)}, nose{" "}
           {v("angle", r.noseDeg, 1)}, hyzer {v("angle", r.hyzerDeg, 1)}
           {r.wobbleDeg ? `, wobble ${v("angle", r.wobbleDeg, 1)}` : ""}, {t.hand ?? "?"}-hand{" "}
           {t.throwType ?? "?"}
+          {t.temperatureC !== 15 &&
+            `, ${t.temperatureC === null ? "?" : show("temperature", u, t.temperatureC)}`}
+          {t.uphillPct !== 0 && `, slope ${t.uphillPct === null ? "?" : show("slope", u, t.uphillPct)}`}
         </p>
       </div>
       <fieldset class="landing">
@@ -316,7 +351,12 @@ function Row({ c: { t, predicted } }: { c: Checked }) {
           min={1}
           max={MAX_DISTANCE}
           digits={1}
-          onChange={(distanceM) => change({ distanceM })}
+          {...(t.distanceM === null && t.unread.distanceM ? { unread: t.unread.distanceM } : {})}
+          onChange={(distanceM) => {
+            const unread = { ...t.unread };
+            delete unread.distanceM;
+            change({ distanceM, unread });
+          }}
         />
         <Side value={t.sideM} onChange={(sideM) => change({ sideM })} />
         <NumInput

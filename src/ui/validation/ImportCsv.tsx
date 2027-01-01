@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { DEFAULT_DISC_ID, DISCS } from "../../data/discs";
 import {
   type ColumnKey,
   type CsvTable,
@@ -8,10 +9,12 @@ import {
   findSpeedUnit,
   guessColumns,
   MAX_BYTES,
+  OWN_HEADERS,
   parseCsv,
   type SpeedUnit,
 } from "../../data/validation/csv";
 import {
+  discName,
   type FieldThrow,
   MAX_THROWS,
   type Mapping,
@@ -36,6 +39,7 @@ const guess = (table: CsvTable): Mapping => {
   const s = columns.speedMs;
   return {
     columns,
+    discId: DEFAULT_DISC_ID,
     throwType: "backhand",
     hand: "right",
     speedUnit:
@@ -154,7 +158,11 @@ function Columns({ table, map, onMap, onDone }: ColumnsProps) {
     ? Array.from({ length: count }, (_, i) => readRow(table, i, map, i + 1))
     : [];
   const flagged = rows.filter((r) => problemsOf(r, u).length > 0).length;
-  const distances = distanceHeaders(table.headers);
+  const distances = distanceHeaders(table.headers).filter((h) => h !== OWN_HEADERS.distanceM);
+  const own = (["windMs", "windFromDeg", "temperatureC", "uphillPct", "distanceM", "sideM"] as const).some(
+    (k) => table.headers.includes(OWN_HEADERS[k]),
+  );
+  const lost = rows.filter((r) => r.unread.distanceM || r.unread.sideM).length;
 
   const add = () => {
     const n = addThrows(rows);
@@ -162,7 +170,7 @@ function Columns({ table, map, onMap, onDone }: ColumnsProps) {
     if (n < table.rows.length)
       parts.push(`The file has ${table.rows.length}. The list holds ${MAX_THROWS} at most.`);
     if (flagged > 0) parts.push(`${flagged} cannot be used yet. The reason is shown with each.`);
-    parts.push("Now type in where each one really landed.");
+    if (rows.some((r) => r.distanceM === null)) parts.push("Now type in where each one really landed.");
     onDone(parts.join(" "));
   };
 
@@ -191,6 +199,18 @@ function Columns({ table, map, onMap, onDone }: ColumnsProps) {
             onChange={(v) => setColumn(key, v)}
           />
         ))}
+        <Pick
+          label="Disc (optional)"
+          value={c.disc === null ? map.discId : String(c.disc)}
+          options={[...Object.keys(DISCS).map((id) => [id, `All are ${discName(id)}`] as const), ...names]}
+          onChange={(v) =>
+            onMap(
+              Object.hasOwn(DISCS, v)
+                ? { ...map, discId: v, columns: { ...c, disc: null } }
+                : { ...map, columns: { ...c, disc: Number(v) } },
+            )
+          }
+        />
         <Pick
           label="Speed unit"
           value={map.speedUnit ?? ""}
@@ -261,6 +281,18 @@ function Columns({ table, map, onMap, onDone }: ColumnsProps) {
           its distances, so they are simulated, not measured.
         </p>
       )}
+      {own && (
+        <p>
+          Also taken: wind, temperature, slope and measured landing, where the file has them under the names
+          this page saves them with.
+        </p>
+      )}
+      {lost > 0 && (
+        <p class="bad">
+          {lost} {lost === 1 ? "row has" : "rows have"} a measured landing that cannot be read. It is left
+          empty.
+        </p>
+      )}
       {ready && rows.length > 0 && (
         <>
           <h4>The first rows as we read them</h4>
@@ -268,13 +300,22 @@ function Columns({ table, map, onMap, onDone }: ColumnsProps) {
             <table>
               <thead>
                 <tr>
-                  {["Throw", "Speed", "Spin", "Launch", "Nose", "Hyzer", "Wobble", "Type", "Hand"].map(
-                    (h) => (
-                      <th key={h} scope="col">
-                        {h}
-                      </th>
-                    ),
-                  )}
+                  {[
+                    "Throw",
+                    "Disc",
+                    "Speed",
+                    "Spin",
+                    "Launch",
+                    "Nose",
+                    "Hyzer",
+                    "Wobble",
+                    "Type",
+                    "Hand",
+                  ].map((h) => (
+                    <th key={h} scope="col">
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -284,6 +325,7 @@ function Columns({ table, map, onMap, onDone }: ColumnsProps) {
                   return (
                     <tr key={r.id}>
                       <th scope="row">{r.label}</th>
+                      <td>{r.discId === null ? "?" : discName(r.discId)}</td>
                       <td>{v(r.release.speedMs, "speed", 1)}</td>
                       <td>{v(r.release.spinRpm, "spin", 0)}</td>
                       <td>{v(r.release.launchDeg, "angle", 1)}</td>

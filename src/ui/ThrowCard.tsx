@@ -1,4 +1,5 @@
-import { DISCS, shortName } from "../data/discs";
+import { shortName } from "../data/discs";
+import { discOf } from "../data/discs/own";
 import type { FlightSummary } from "../physics";
 import type { Settings } from "../state/codec";
 import { difference } from "../state/difference";
@@ -219,9 +220,9 @@ function WideCard() {
           <span class="badge">{entry.slot + 1}</span>
           <h2>{entry.name}</h2>
           <p class="held">
-            {shortName(DISCS[entry.discId]!)}
+            {shortName(discOf(entry.discId))}
             {entry.discId !== entry.start.discId && (
-              <small>was {shortName(DISCS[entry.start.discId]!)}</small>
+              <small>was {shortName(discOf(entry.start.discId))}</small>
             )}
           </p>
           <p class="where">{where(entry, u)}</p>
@@ -269,7 +270,7 @@ function PhoneCard() {
           aria-label="Disc and place"
           onClick={() => openTab(place ? "place" : "disc")}
         >
-          <b>{shortName(DISCS[entry.discId]!)}</b>
+          <b>{shortName(discOf(entry.discId))}</b>
           {place && <span>{place}</span>}
         </button>
       </div>

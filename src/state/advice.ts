@@ -36,7 +36,10 @@ export const TYPICAL_STEP: PerKey = {
 /** One of four throws is 0.674 standard deviations above the middle of a normal distribution. */
 export const QUARTILE = 0.674;
 
-/** These two are set by aiming the throw, not by training a body: the other steps are also flown with them adjusted. */
+/**
+ * These two are set by aiming the throw, not by training a body. For a farther throw they are not ranked: `best` says
+ * what they should be, and the other steps are also flown with them adjusted.
+ */
 const ANGLES: readonly WorkKey[] = ["launchDeg", "hyzerDeg"];
 /** Both ways are tried. More speed, more spin and less wobble are what players train. */
 const BOTH_WAYS: readonly WorkKey[] = ["noseDeg", "launchDeg", "hyzerDeg"];
@@ -55,6 +58,8 @@ export interface Effect {
   alone: number[];
   /** the same when launch and hyzer are best for both the throw before and after. null where that says nothing */
   tuned: number[] | null;
+  /** more even: where the same throws land when this one varies half as much */
+  calm: Landing[];
   /** false: the model cannot tell */
   known: boolean;
 }
@@ -69,7 +74,7 @@ export interface Advice {
   effects: Effect[];
   /** farther: launch and hyzer that carry farthest without ending on the turn side, and that carry */
   best: { launchDeg: number; hyzerDeg: number; carryM: number; gain: number[] } | null;
-  /** straighter: aim that makes this throw land on the line, degrees. null with wind */
+  /** straighter: aim that makes this throw land on the line, degrees. null when that is what it does, and with wind */
   aimDeg: number | null;
   /** more even: where throws land with this spread, and how far from their middle on average */
   cloud: Landing[];
@@ -264,18 +269,30 @@ export function atBasket(
   return { launchDeg, hyzerDeg, aimDeg };
 }
 
+/**
+ * What more speed brings at the least: 5.5 ft per mph, the lowest number players report (UNV). The model gives 9 to 12
+ * when launch and hyzer are best each time. Nobody has measured it on golf discs, so both count.
+ */
+export const FIELD_SPEED = (5.5 * 0.3048) / 0.44704;
+
 const changed = (t: ThrowInput, key: WorkKey, by: number): Partial<ThrowInput> => ({
   [key]: key === "wobbleDeg" ? Math.max(0, t[key] + by) : t[key] + by,
 });
 
-/** Yields after every disc version, so a screen can show the first answer early. */
-export function* advise(q: Question, disc: Disc): Generator<Advice, void> {
+/**
+ * Yields an answer after every disc version, so a screen can show the first one early, and null in between, so that
+ * the screen can be drawn.
+ */
+export function* advise(q: Question, disc: Disc): Generator<Advice | null, void> {
   const discs = discsOf(disc);
   if (q.goal === "even") yield* even(q, discs);
   else yield* gain(q, discs);
 }
 
-function* gain({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): Generator<Advice, void> {
+function* gain(
+  { goal, throw: t, air, ground, step }: Question,
+  discs: Disc[],
+): Generator<Advice | null, void> {
   const here = { air, ground };
   const farther = goal === "farther";
   /** what counts: metres of carry, or metres nearer to the line */
@@ -287,22 +304,32 @@ function* gain({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): 
   const first = discs[0]!;
   const now = land(first, t, here);
   const best = farther ? farthest(first, t, here, own, 4) : null;
+  yield null;
   const tuned = (d: Disc, patch: Partial<ThrowInput>, from: Angles, by: number) =>
     farthest(d, { ...t, ...patch }, here, from, by);
 
-  const effects = WORK_KEYS.map((key): Effect => {
-    const withAngles = farther && !ANGLES.includes(key);
+  const effects: Effect[] = [];
+  for (const key of WORK_KEYS.filter((k) => !farther || !ANGLES.includes(k))) {
     const size = key === "wobbleDeg" ? -step[key] : step[key];
     const ways = BOTH_WAYS.includes(key) ? [size, -size] : [size];
     const tried = ways.map((by) => {
       const patch = changed(t, key, by);
-      return { by, patch, value: withAngles ? tuned(first, patch, best!, 1).carry : worth(first, patch) };
+      return { by, patch, value: farther ? tuned(first, patch, best!, 1).carry : worth(first, patch) };
     });
     const { by, patch } = tried.reduce((a, b) => (b.value > a.value ? b : a));
-    return { key, by, patch, alone: [], tuned: withAngles ? [] : null, known: !UNKNOWN.includes(key) };
-  });
-  const wind = air.windMs > 0;
-  const aimDeg = farther || wind ? null : t.aimDeg + (Math.atan2(now.y, now.x) * 180) / Math.PI;
+    effects.push({
+      key,
+      by,
+      patch,
+      alone: [],
+      tuned: farther ? [] : null,
+      calm: [],
+      known: !UNKNOWN.includes(key),
+    });
+    yield null;
+  }
+  const off = (Math.atan2(now.y, now.x) * 180) / Math.PI;
+  const aimDeg = farther || air.windMs > 0 || Math.abs(off) < 0.5 ? null : t.aimDeg + off;
   const gained: number[] = [];
   for (const [i, d] of discs.entries()) {
     const before = worth(d, {});
@@ -312,6 +339,7 @@ function* gain({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): 
     for (const e of effects) {
       e.alone.push(worth(d, e.patch) - before);
       if (e.tuned && top) e.tuned.push(tuned(d, e.patch, top, 1).carry - top.carry);
+      yield null;
     }
     yield {
       goal,
@@ -361,7 +389,10 @@ function scatter(p: Landing[]): number {
  * with only that input changed. The inputs vary on their own: within two sessions of the owner, 33 throws, nose and
  * launch went together by 0.16, which is nothing for so few. Aim is left out: no numbers were found for it.
  */
-function* even({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): Generator<Advice, void> {
+function* even(
+  { goal, throw: t, air, ground, step }: Question,
+  discs: Disc[],
+): Generator<Advice | null, void> {
   const here = { air, ground };
   const spread = (key: WorkKey) => step[key] / QUARTILE;
   const group = (d: Disc, calm: WorkKey | null) =>
@@ -380,6 +411,7 @@ function* even({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): 
       patch: {},
       alone: [],
       tuned: null,
+      calm: [],
       known: !UNKNOWN.includes(key),
     }),
   );
@@ -388,7 +420,12 @@ function* even({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): 
   for (const [i, d] of discs.entries()) {
     const now = group(d, null);
     const wide = scatter(now);
-    for (const e of effects) e.alone.push(wide - scatter(group(d, e.key)));
+    for (const e of effects) {
+      const calm = group(d, e.key);
+      e.alone.push(wide - scatter(calm));
+      if (i === 0) e.calm = calm;
+      yield null;
+    }
     if (i === 0) [cloud, scatterM] = [now, wide];
     yield {
       goal,
@@ -403,44 +440,60 @@ function* even({ goal, throw: t, air, ground, step }: Question, discs: Disc[]): 
   }
 }
 
-/** What decides the order: with launch and hyzer adjusted where that was flown, otherwise on its own. */
-export const deciding = (e: Effect): number[] => e.tuned ?? e.alone;
-
-export interface Span {
-  low: number;
-  mid: number;
-  high: number;
+/**
+ * What decides the order, twice for every version of the disc: with launch and hyzer adjusted where that was flown,
+ * otherwise on its own. More speed counts once as players report it and once as the model says.
+ */
+export function deciding(e: Effect, goal: Goal): number[] {
+  const model = e.tuned ?? e.alone;
+  const low =
+    goal === "farther" && e.key === "speedMs" ? model.map((v) => Math.min(v, FIELD_SPEED * e.by)) : model;
+  return [...model, ...low];
 }
-export const spanOf = (v: number[]): Span => ({ low: Math.min(...v), mid: v[0]!, high: Math.max(...v) });
+
+/** The middle eight of ten, as for the distance of a throw. */
+export function middleOf(values: readonly number[]): { low: number; high: number } {
+  const v = [...values].sort((a, b) => a - b);
+  const out = Math.floor(v.length / 10);
+  return { low: v[out]!, high: v[v.length - 1 - out]! };
+}
 
 /** Smaller than this is not worth a line: the scatter of real throws hides it. */
 export const WORTH = 0.5;
+/** True when the range that is shown does not reach into harm: at most one version in ten loses by it. */
+export const holds = (v: readonly number[]): boolean => middleOf(v).low > -WORTH;
+/** One answer has to win this share of what was tried. */
+const MOST = 0.8;
 
-/** Biggest gain first, what the model cannot tell last. */
+/** Biggest gain first, then what can go wrong, and last what the model cannot tell. */
 export function ranked(a: Advice): Effect[] {
-  return [...a.effects].sort(
-    (p, q) => Number(q.known) - Number(p.known) || deciding(q)[0]! - deciding(p)[0]!,
-  );
+  const mean = (e: Effect) => {
+    const v = deciding(e, a.goal);
+    return v.reduce((s, g) => s + g, 0) / v.length;
+  };
+  const sort = (e: Effect) => 2 * Number(e.known) + Number(holds(deciding(e, a.goal)));
+  return [...a.effects].sort((p, q) => sort(q) - sort(p) || mean(q) - mean(p));
 }
 
 export interface Verdict {
-  /** the best thing to work on, and others that come out on top too often to be ruled out */
+  /** the best thing to work on, or the two that come out on top most often. Empty when nothing is sure to help */
   top: Effect[];
-  /** in how many of the discs flown the first of them brings the most */
+  /** how often the first of them brings the most, and how often was tried */
   wins: number;
-  sure: boolean;
+  tries: number;
 }
-/** One answer only when it is the same on at least eight of ten disc versions. */
+/** One answer only when it is the same in at least eight of ten tries. */
 export function verdict(a: Advice): Verdict {
-  const list = ranked(a).filter((e) => e.known);
+  const list = ranked(a).filter((e) => e.known && holds(deciding(e, a.goal)));
+  const gains = new Map(list.map((e) => [e, deciding(e, a.goal)]));
+  const tries = 2 * a.done;
   const wins = new Map<Effect, number>();
-  for (let i = 0; i < a.done; i++) {
-    const winner = list.reduce((p, q) => (deciding(q)[i]! > deciding(p)[i]! ? q : p));
-    if (deciding(winner)[i]! >= WORTH) wins.set(winner, (wins.get(winner) ?? 0) + 1);
+  for (let i = 0; i < tries && list.length; i++) {
+    const winner = list.reduce((p, q) => (gains.get(q)![i]! > gains.get(p)![i]! ? q : p));
+    if (gains.get(winner)![i]! >= WORTH) wins.set(winner, (wins.get(winner) ?? 0) + 1);
   }
   const top = [...wins].sort((p, q) => q[1] - p[1]);
-  if (!top.length) return { top: [], wins: 0, sure: true };
-  const sure = top[0]![1] >= 0.8 * a.done;
-  // the runner-up has to have won at least once
-  return { top: (sure ? top.slice(0, 1) : top.slice(0, 2)).map(([e]) => e), wins: top[0]![1], sure };
+  if (!top.length) return { top: [], wins: 0, tries };
+  const most = top[0]![1];
+  return { top: top.slice(0, most >= MOST * tries ? 1 : 2).map(([e]) => e), wins: most, tries };
 }

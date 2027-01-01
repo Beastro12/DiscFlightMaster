@@ -1,17 +1,30 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { destroyer } from "../../data/discs";
-import { adjustJson, type FitResult, fitSteps, MIN_FOR_FIT, split } from "../../data/validation/fieldThrows";
-import { units } from "../../state/store";
+import { DEFAULT_DISC_ID, DISCS, shortName } from "../../data/discs";
+import { discOf, ownId } from "../../data/discs/own";
+import { discName, type FitResult, fitSteps, MIN_FOR_FIT, split } from "../../data/validation/fieldThrows";
+import type { Disc } from "../../physics";
+import { forgetDisc, saveDisc, savedDiscs } from "../../state/owndiscs";
+import { rewind, setDisc, units } from "../../state/store";
 import { show } from "../../state/units";
-import { Wide } from "./bits";
-import { forFit } from "./fieldStore";
+import { go } from "../Header";
+import { Pick, Wide } from "./bits";
+import { fieldThrows, forFit } from "./fieldStore";
 
 /** ms of work before the page gets a turn */
 const SLICE = 14;
 
 export function Fit() {
-  const throws = forFit.value;
-  const input = JSON.stringify(throws);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const usable = forFit.value;
+  // the discs in the list, the one with most usable throws first
+  const discs = [...new Set(fieldThrows.value.flatMap((t) => (t.discId === null ? [] : [t.discId])))]
+    .map((id) => ({ id, n: usable.filter((t) => t.discId === id).length }))
+    .sort((a, b) => b.n - a.n);
+  const discId = discs.find((d) => d.id === chosen)?.id ?? discs[0]?.id ?? DEFAULT_DISC_ID;
+  const disc = DISCS[discId]!;
+  const several = discs.length > 1;
+  const throws = usable.filter((t) => t.discId === discId);
+  const input = JSON.stringify([discId, throws]);
   const [state, setState] = useState<{ input: string; progress?: string; result?: FitResult } | null>(null);
   const run = useRef(0);
   // changed throws make a running or finished fit worthless
@@ -25,7 +38,7 @@ export function Fit() {
 
   const start = async () => {
     const mine = ++run.current;
-    const steps = fitSteps(throws, destroyer);
+    const steps = fitSteps(throws, disc);
     setState({ input, progress: "Starting." });
     for (;;) {
       const until = performance.now() + SLICE;
@@ -53,14 +66,26 @@ export function Fit() {
     <section aria-labelledby="fit-h">
       <h2 id="fit-h">Fit the model to your throws</h2>
       <p>
-        With {MIN_FOR_FIT} or more measured throws, the model can be tuned to them. Every third throw is held
-        back. The fit never sees those, so they are a check. They cannot reveal an error that all your throws
-        share, such as unnoticed wind: throw on two days or more.
+        With {MIN_FOR_FIT} or more measured throws of one disc, the model can be tuned to them. You can keep
+        the result as a disc of your own and throw it in the simulator. Every third throw is held back. The
+        fit never sees those, so they are a check. They cannot reveal an error that all your throws share,
+        such as unnoticed wind: throw on two days or more.
       </p>
+      {several && (
+        <div class="fields">
+          <Pick
+            label="Disc"
+            value={discId}
+            options={discs.map((d) => [d.id, `${discName(d.id)}, ${d.n} usable`] as const)}
+            hint="One disc is fitted at a time"
+            onChange={setChosen}
+          />
+        </div>
+      )}
       {n < MIN_FOR_FIT ? (
         <p class="box">
-          You have {n} of the {MIN_FOR_FIT} throws needed. A throw counts when it has a measured distance and
-          no value to correct.
+          You have {n} of the {MIN_FOR_FIT} {several ? `${discName(discId)} ` : ""}throws needed. A throw
+          counts when it has a measured distance and no value to correct.
         </p>
       ) : (
         <>
@@ -86,29 +111,20 @@ export function Fit() {
           {now?.progress && <p class="progress">{now.progress}</p>}
           <div role="status">
             {now?.progress && <span class="sr">Fitting</span>}
-            {now?.result && <Result r={now.result} />}
+            {now?.result && <Result r={now.result} disc={disc} />}
           </div>
         </>
       )}
+      <Kept />
     </section>
   );
 }
 
 const NAMES = { cmShift: "Moment shift", cdScale: "Drag", clScale: "Lift" } as const;
 
-function Result({ r }: { r: FitResult }) {
-  const [copied, setCopied] = useState<string | null>(null);
+function Result({ r, disc }: { r: FitResult; disc: Disc }) {
   const u = units.value;
   const m = (v: number) => show("distance", u, v, 1);
-  const json = adjustJson(r);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(json);
-      setCopied("Copied.");
-    } catch {
-      setCopied("The browser did not allow copying. Select the text and copy it yourself.");
-    }
-  };
   const { beforeM, afterM } = r.heldBack;
   return (
     <div class="result">
@@ -185,17 +201,58 @@ function Result({ r }: { r: FitResult }) {
       <p>
         {r.liftUsed
           ? "Lift was changed too, because that clearly lowered the error."
-          : "Lift was left alone: these throws cannot tell lift from drag."}{" "}
-        The disc in the simulator stays as it is. To use these numbers, put them in its file,
-        src/data/discs/destroyer.json.
+          : "Lift was left alone: these throws cannot tell lift from drag."}
       </p>
-      <pre>{json}</pre>
-      <div class="row">
-        <button type="button" onClick={copy}>
-          Copy
-        </button>
-        <span role="status">{copied}</span>
-      </div>
+      {r.verdict !== "not" && <Keep r={r} disc={disc} />}
     </div>
+  );
+}
+
+/** The fitted disc goes into the list of discs of the simulator, as one more. The disc it is made from stays. */
+function Keep({ r, disc }: { r: FitResult; disc: Disc }) {
+  const id = ownId(disc, r.adjust);
+  const name = shortName(discOf(id));
+  const kept = savedDiscs.value.includes(id);
+  const [refused, setRefused] = useState(false);
+  const fly = () => {
+    setDisc(id);
+    rewind();
+    go("simulator");
+  };
+  return (
+    <div class="row">
+      {kept ? (
+        <button type="button" class="primary" onClick={fly}>
+          Fly {name}
+        </button>
+      ) : (
+        <button type="button" class="primary" onClick={() => setRefused(!saveDisc(id))}>
+          Save as “{name}”
+        </button>
+      )}
+      <span role="status">
+        {kept &&
+          (refused
+            ? "It is in the list of discs until you close the page. This browser does not allow saving."
+            : "Saved.")}
+      </span>
+    </div>
+  );
+}
+
+/** What was saved before, and a way to take it out again. */
+function Kept() {
+  if (savedDiscs.value.length === 0) return null;
+  return (
+    <ul class="kept-discs">
+      {savedDiscs.value.map((id) => (
+        <li key={id}>
+          <b>{shortName(discOf(id))}</b> is in the list of discs.
+          <button type="button" onClick={() => forgetDisc(id)}>
+            Remove {shortName(discOf(id))}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

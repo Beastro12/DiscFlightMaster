@@ -2,7 +2,15 @@
 
 **The goal now (P, 31 Dec 2026):** a disc golf simulator where you change the disc, the throw, the surroundings and the ground, and see what happens. Get that right first.
 1. **Simulator:** any disc, throw, wind, air, ground and slope, compared side by side.
-2. **Then "What to work on":** which one thing in my throw brings the most, and how sure that is. The calculation is in `src/state/advice.ts`, the screen is not built.
+2. **Then "What to work on":** which one thing in my throw brings the most, and how sure that is. Built: `src/state/advice.ts` calculates, `src/ui/WorkOn.tsx` shows it. What it answers is in [CALCULATIONS.md](CALCULATIONS.md).
+
+**Open, needs measurements or a decision**
+- **Speed against distance:** nobody has published a controlled measurement with golf discs. The app gives a range. Ten measured throws of one disc would settle it for that disc.
+- **Peak height:** never compared with film. The best throws in the model stay low.
+- **Bounce off a trunk, speed lost in leaves, metres on the ground:** estimates.
+- **Putter:** stays out until there is a second source for one.
+
+**Kept for later:** disc weight and plastic, use without internet, video export, a cloud of landing points, real holes.
 
 What follows is the first plan, kept for its reasons.
 

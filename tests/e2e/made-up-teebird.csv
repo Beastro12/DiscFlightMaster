@@ -1,0 +1,13 @@
+Label,Disc,Throw type,Hand,Speed (km/h),Spin (rpm),Launch angle (°),Nose angle (°),Hyzer angle (°),Wobble (°),Wind speed (km/h),Wind from (°),Temperature (°C),Slope ahead (%),Measured distance (m),Measured side left (m)
+Made up 1,Teebird,backhand,right,78,900,6,-1,-5,0,0,0,15,0,65,2.1
+Made up 2,Teebird,backhand,right,92,1020,11,0,10,0,0,0,15,0,78,25.2
+Made up 3,Teebird,backhand,right,86,1140,9,1,0,0,0,0,15,0,76,17.6
+Made up 4,Teebird,backhand,right,80,1260,7,2,15,0,0,0,15,0,55.8,14.6
+Made up 5,Teebird,backhand,right,94,980,12,-1,5,0,0,0,15,0,82.8,24.1
+Made up 6,Teebird,backhand,right,88,1100,10,0,-5,0,0,0,15,0,81.2,11.8
+Made up 7,Teebird,backhand,right,82,1220,8,1,10,0,0,0,15,0,64.9,17.4
+Made up 8,Teebird,backhand,right,96,940,6,2,0,0,0,0,15,0,88.4,19.5
+Made up 9,Teebird,backhand,right,90,1060,11,-1,15,0,0,0,15,0,72.3,21.7
+Made up 10,Teebird,backhand,right,84,1180,9,0,5,0,0,0,15,0,72.2,18
+Made up 11,Teebird,backhand,right,78,900,7,1,-5,0,0,0,15,0,66.9,7.6
+Made up 12,Teebird,backhand,right,92,1020,12,2,10,0,0,0,15,0,75.1,28.7

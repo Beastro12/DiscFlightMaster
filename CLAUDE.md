@@ -86,4 +86,6 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | A range beside a number did not hold that number: 89 m next to "90 to 103", because only the drawn flight met a tree | Two numbers on one screen have to agree. Check them together, also at the edges |
 | New lines of words made the card over the field grow until it covered the buttons | After every new line of text: look at the longest case, at every size of screen |
 | Follow pressed after a throw, the usual moment, put the camera 130 m behind the tee. Tested only from a place near the disc | Try a button in every state it can be pressed in: before, during and after a throw |
+| A browser test ran out of time twice. First blamed on my other work, it was a new test beside it that checked a million places one by one | Failed twice is not chance. Time it in the old and the new version before running it again |
 | The cost of a bad wobble searched for in the wobble. It was in the owner's own drives: a bad wobble comes with less speed and the nose up | Ask what else changes with an input in real throws |
+| While a suggestion flew, the settings and the list showed it as the player's own throw, and one click into the name renamed that throw | What is only tried out never shows up where something is kept or changed |

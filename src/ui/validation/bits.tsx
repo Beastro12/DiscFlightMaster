@@ -1,8 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
-import { readQuantity } from "../../data/validation/csv";
+import { parseNumber, readQuantity } from "../../data/validation/csv";
 import { units } from "../../state/store";
 import { type Kind, quantity } from "../../state/units";
+import { flipped, SignButton } from "../SignButton";
 
 /** Width of an element in pixels, so drawings keep readable text at every size. */
 export function useWidth(max: number) {
@@ -21,7 +22,7 @@ export function useWidth(max: number) {
 
 interface NumInputProps {
   label: string;
-  kind: "distance" | "speed" | "spin" | "angle";
+  kind: "distance" | "speed" | "spin" | "angle" | "temperature" | "slope";
   /** SI, null shows an empty box */
   value: number | null;
   min: number;
@@ -56,12 +57,21 @@ function Box({ label, kind, value, min, max, digits, empty = null, unread, hint,
       return `Use ${limit(min)} to ${limit(max)}${q.unit === "°" ? "°" : ` ${q.unit}`}.`;
     return null;
   };
-  const read = (text: string): number | null =>
-    text.trim() === "" ? empty : readQuantity(text, kind, q.toSi(1), false);
+  const read = (text: string): number | null => {
+    if (text.trim() === "") return empty;
+    if (kind !== "temperature" && kind !== "slope") return readQuantity(text, kind, q.toSi(1), false);
+    // °F has its zero elsewhere, so a factor is not enough
+    const n = parseNumber(text, false);
+    return n && (n.unit === "" || n.unit === q.unit.toLowerCase()) ? q.toSi(n.value) : null;
+  };
   const errorOf = (text: string) => (text.trim() === "" ? null : check(read(text)));
 
   const error = draft !== null ? errorOf(draft) : value === null ? null : check(value);
   const showError = error !== null && (left || draft === null);
+  const typed = (text: string) => {
+    setDraft(text);
+    onChange(errorOf(text) ? null : read(text));
+  };
   return (
     <div class="fld">
       <label for={id}>{label}</label>
@@ -74,17 +84,14 @@ function Box({ label, kind, value, min, max, digits, empty = null, unread, hint,
           value={draft ?? shown}
           aria-invalid={showError}
           aria-describedby={showError || hint ? `${id}-note` : undefined}
-          onInput={(e) => {
-            const text = e.currentTarget.value;
-            setDraft(text);
-            onChange(errorOf(text) ? null : read(text));
-          }}
+          onInput={(e) => typed(e.currentTarget.value)}
           onFocus={() => setLeft(false)}
           onBlur={() => {
             setLeft(true);
             if (draft !== null && !errorOf(draft)) setDraft(null);
           }}
         />
+        {min < 0 && <SignButton label={label} onClick={() => typed(flipped(draft ?? shown))} />}
         <span aria-hidden="true">{q.unit}</span>
       </span>
       {(showError || hint) && (

@@ -13,6 +13,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Speed, spin, launch, aim, nose, hyzer, wobble and release height; backhand or forehand, right or left hand
 - Sixteen places to start from, or your own: slope ahead and to the side, raised tee, short or long grass, hard ground, snow or ice
 - Wind, elevation and temperature
+- "What should I work on?": farther, straighter or more even. One answer, or two when they are close, and a tap flies it next to your throw
 - Put a basket on the field. The app tells how far from it the disc lands
 - Put one hill or valley across the field
 - Put real trees on the field, with a lane through them. The trees stop the disc, and the app tells where it hit one
@@ -26,7 +27,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Top view, side view, and speed, spin and height over time
 - Up to five throws side by side, saved in your browser, shared as a link
 - Metric or imperial
-- Import your own throws and compare them with distances you measured
+- Your own throws: type them in or import them, compare them with distances you measured, and save them to a file. Ten measured throws of one disc make it "My Destroyer", or whichever disc it is
 
 No account, no server, no tracking.
 

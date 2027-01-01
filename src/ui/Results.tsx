@@ -1,4 +1,5 @@
-import { DISCS, shortName } from "../data/discs";
+import { shortName } from "../data/discs";
+import { discOf } from "../data/discs/own";
 import { difference } from "../state/difference";
 import {
   AIR_FIELDS,
@@ -93,7 +94,7 @@ function releaseRows(list: readonly Run[], u: Units): Row[] {
         `${t.hand === "right" ? "RH" : "LH"}${t.throwType === "backhand" ? "BH" : "FH"}`,
     },
     ...(new Set(list.map((r) => r.entry.discId)).size > 1
-      ? [{ name: "Disc", unit: "", read: (r: Run) => shortName(DISCS[r.entry.discId]!) }]
+      ? [{ name: "Disc", unit: "", read: (r: Run) => shortName(discOf(r.entry.discId)) }]
       : []),
   ];
 }
@@ -292,10 +293,13 @@ export function Sign() {
           <small>{secret()}. The result shows when the disc has landed.</small>
         </p>
       )}
-      {DISCS[entry.discId]!.kind === "estimated" && (
+      {discOf(entry.discId).kind === "estimated" && (
         <p class="est">
-          Set on filmed flights of a {shortName(DISCS[entry.discId]!)}. Yours may fly a little differently.
+          Set on filmed flights of a {shortName(discOf(entry.discId))}. Yours may fly a little differently.
         </p>
+      )}
+      {discOf(entry.discId).kind === "own" && (
+        <p class="est">Set on throws measured by hand, on the page “How accurate is it?”.</p>
       )}
     </div>
   );

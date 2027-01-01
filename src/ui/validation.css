@@ -257,6 +257,22 @@
   gap: 14px 20px;
   margin: 14px 0;
 }
+.kept-discs {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kept-discs button {
+  margin-left: 12px;
+}
+.own-air summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
 .fld {
   display: grid;
   align-content: start;

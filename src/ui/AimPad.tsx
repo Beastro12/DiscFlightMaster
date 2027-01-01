@@ -1,7 +1,7 @@
 import { signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import { clampTo, fieldOf } from "../state/fields";
-import { activeRun, adjusting, holdForChange, playing, replay, setThrow } from "../state/store";
+import { adjusting, holdForChange, ownRun, playing, replay, setThrow } from "../state/store";
 import { signed } from "../state/units";
 
 /** a finger is never quite still, css pixels */
@@ -33,7 +33,7 @@ const tenth = (v: number) => Math.round(v * 10) / 10 + 0;
 const aiming = signal(false);
 
 const words = () => {
-  const { aimDeg, launchDeg } = activeRun.value.entry.throw;
+  const { aimDeg, launchDeg } = ownRun.value.entry.throw;
   return {
     aim: aimDeg === 0 ? "Straight" : `${Math.abs(aimDeg).toFixed(1)}° ${aimDeg > 0 ? "right" : "left"}`,
     launch: `${signed(launchDeg, 1)}°`,
@@ -67,12 +67,12 @@ export function AimPad() {
     [],
   );
   const take = () => {
-    const { aimDeg, launchDeg } = activeRun.peek().entry.throw;
+    const { aimDeg, launchDeg } = ownRun.peek().entry.throw;
     exact.current = { aimDeg, launchDeg };
   };
   const put = () => {
     timers.current.frame = 0;
-    const { throw: t } = activeRun.peek().entry;
+    const { throw: t } = ownRun.peek().entry;
     const now = { aimDeg: tenth(exact.current.aimDeg), launchDeg: tenth(exact.current.launchDeg) };
     if (now.aimDeg !== t.aimDeg || now.launchDeg !== t.launchDeg) setThrow(now);
   };

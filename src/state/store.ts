@@ -1,5 +1,6 @@
 import { batch, computed, effect, signal } from "@preact/signals";
-import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
+import { DEFAULT_DISC_ID } from "../data/discs";
+import { discOf, isDisc } from "../data/discs/own";
 import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
 import { atBasket, thrownFor } from "./advice";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
@@ -84,7 +85,7 @@ export const mine = signal<Decoded | null>(null);
 export const auto = signal(true);
 /** On a phone: true while the settings lie over the picture. */
 export const panel = signal(false);
-export const TABS = ["throw", "disc", "place", "result", "more"] as const;
+export const TABS = ["throw", "disc", "place", "result", "work", "more"] as const;
 export type Tab = (typeof TABS)[number];
 /** On a phone: which part of the settings is open. */
 export const tab = signal<Tab>("throw");
@@ -123,7 +124,7 @@ const flown = new WeakMap<ThrowInput, Omit<Setup, "throw"> & { flight: Flight }>
 function fly({ throw: t, air, ground, discId }: Setup): Flight {
   const had = flown.get(t);
   if (had && had.air === air && had.ground === ground && had.discId === discId) return had.flight;
-  const flight = simulate(t, DISCS[discId]!, air, { ground });
+  const flight = simulate(t, discOf(discId), air, { ground });
   flown.set(t, { air, ground, discId, flight });
   return flight;
 }
@@ -138,7 +139,8 @@ export interface Trial {
 export const trial = signal<Trial | null>(null);
 
 const cache = new WeakMap<Entry, Run>();
-const ownRuns = computed<Run[]>(() =>
+/** Every throw with its own values: what the list and the settings show, also while a trial is flown. */
+export const ownRuns = computed<Run[]>(() =>
   entries.value.map((entry) => {
     let run = cache.get(entry);
     if (!run) {
@@ -243,7 +245,7 @@ function measureRanges(): () => void {
     list.sort((a, b) => Number(b.entry.id === activeId.peek()) - Number(a.entry.id === activeId.peek()));
     const flying = list.map((run) => {
       const { throw: t, air, ground, discId } = run.entry;
-      return { run, versions: flyVersions(DISCS[discId]!, t, air, ground, run.flight) };
+      return { run, versions: flyVersions(discOf(discId), t, air, ground, run.flight) };
     });
     let timer = 0;
     const work = () => {
@@ -327,7 +329,7 @@ export const isThrownForIt = computed(() => thrown.value === situation(ownRun.va
 /** Launch and hyzer that fly farthest in this place, as a player would throw it. With a basket: what lands nearest to it. */
 export function throwForIt(): void {
   const { throw: t, air, ground, discId } = ownRun.value.entry;
-  const disc = DISCS[discId]!;
+  const disc = discOf(discId);
   const aimed = ground.basketM > 0 ? atBasket(disc, t, air, ground) : null;
   const { launchDeg, hyzerDeg } = aimed ?? thrownFor(disc, t, air, ground);
   setThrow({ launchDeg, hyzerDeg, ...(aimed ? { aimDeg: aimed.aimDeg } : {}) });
@@ -342,7 +344,7 @@ export function setThrowType(throwType: ThrowInput["throwType"]): void {
 }
 /** Another disc for the same throw. */
 export function setDisc(discId: string): void {
-  if (Object.hasOwn(DISCS, discId)) change(activeId.value, (e) => ({ ...e, discId }));
+  if (isDisc(discId)) change(activeId.value, (e) => ({ ...e, discId }));
 }
 export function setAir(patch: Partial<AirInput>): void {
   change(activeId.value, (e) => ({ ...e, air: { ...e.air, ...patch } }));

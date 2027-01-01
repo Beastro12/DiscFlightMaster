@@ -193,6 +193,58 @@ test("imports throws, keeps bad values out and compares with typed distances", a
   await expect(page.getByText(/You have 1 of the 10 throws needed/)).toBeVisible();
 });
 
+test("saves own throws to a file, with the disc of each, and reads it back", async ({ page }) => {
+  await page.getByRole("button", { name: "How accurate is it?" }).click();
+  await page.getByRole("button", { name: "Import a CSV file" }).click();
+  // made-up sample, not a real export
+  const csv =
+    "Name,Disc,Speed (mph),Spin (rpm),Launch angle,Nose angle,Hyzer angle\n" +
+    "One,Star Destroyer,60,1100,9,0,0\nTwo,Wraith,58,1000,8,0,0\nThree,Zone,50,900,9,0,0\n";
+  const file = page.locator('input[type="file"]');
+  await file.setInputFiles({ name: "made-up.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("button", { name: "Add 3 throws" }).click();
+  await expect(page.getByText(/Disc says “Zone”/)).toBeVisible();
+  await expect(page.getByText(/^Wraith: /)).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Disc", exact: true })).toContainText("Wraith, 0 usable");
+
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save to a file" }).click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe("my-throws.csv");
+  const path = await download.path();
+
+  await page.getByRole("button", { name: "Remove all" }).click();
+  await page.getByRole("button", { name: "Yes, remove all" }).click();
+  await page.getByRole("button", { name: "Import a CSV file" }).click();
+  await file.setInputFiles(path);
+  await page.getByRole("button", { name: "Add 3 throws" }).click();
+  await expect(page.getByText(/^Wraith: /)).toBeVisible();
+  await expect(page.getByText(/Disc says “Zone”/)).toBeVisible();
+});
+
+test("ten measured throws make a disc of one's own, and it can be thrown", async ({ page }) => {
+  await page.getByRole("button", { name: "How accurate is it?" }).click();
+  await page.getByRole("button", { name: "Import a CSV file" }).click();
+  // made up: flown by the model with other settings for the Teebird, not real throws
+  await page.locator('input[type="file"]').setInputFiles("tests/e2e/made-up-teebird.csv");
+  await page.getByRole("button", { name: "Add 12 throws" }).click();
+  await page.getByRole("button", { name: "Fit the model to my throws" }).click();
+  await page.getByRole("button", { name: "Save as “My Teebird”" }).click({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Fly My Teebird" }).click();
+  // from far down that page to the top of this one
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const disc = page.getByRole("combobox", { name: /^Disc/ });
+  await expect(disc.locator("option:checked")).toHaveText("My Teebird");
+  await expect(page.getByText("Set on throws measured by hand")).toBeVisible();
+  const own = (await carry(page).textContent())!;
+  // another disc and back, and after a reload
+  await disc.selectOption("teebird");
+  await expect(carry(page)).not.toHaveText(own);
+  await page.reload();
+  await disc.selectOption({ label: "My Teebird" });
+  await expect(carry(page)).toHaveText(own);
+});
+
 test("aim turns the flight against the target line", async ({ page }) => {
   await expect(card(page, "Aim")).toHaveText("Straight");
   const far = await cell(page, 0, "Carry");
@@ -500,6 +552,39 @@ test("path off: nothing gives the result away until the disc has landed", async 
   await expect(carry(page)).toContainText(far);
   await page.reload();
   await expect(path).toHaveAttribute("aria-pressed", "false");
+});
+
+test("what to work on: an answer for each wish, and a tap flies it beside the own throw", async ({
+  page,
+}) => {
+  const speed = await number(page, "Speed").inputValue();
+  const card = page.getByRole("region", { name: "Numbers of this throw" });
+  const own = (await card.getByRole("heading").textContent())!;
+  await page.getByRole("button", { name: "What should I work on?" }).click();
+  const more = page.getByRole("button", { name: /^More speed/ });
+  await expect(more).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole("heading", { name: "Work on this" })).toBeVisible();
+  // never one number for speed: nobody has measured it
+  await expect(more).toContainText(/\d+ to \d+\sm farther/);
+  await more.click();
+  await expect(more).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByRole("heading")).toHaveText("More speed");
+  await expect(page.locator(".big .versus")).toContainText(/\+\d+\sm/);
+  // the own throw stays what it was: its values in the settings, its name in the list
+  await expect(number(page, "Speed")).toHaveValue(speed);
+  const name = page.getByRole("textbox", { name: "Name of this throw" });
+  await name.focus();
+  await name.blur();
+  await expect(name).toHaveValue(own);
+  await more.click();
+  await expect(card.getByRole("heading")).toHaveText(own);
+  await page.getByRole("button", { name: "Straighter", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Aim .*Lands on the line/ })).toBeVisible();
+  // a result that is still hidden is not given away here either
+  await page.getByRole("button", { name: "Path", exact: true }).click();
+  await number(page, "Hyzer").fill("7");
+  await number(page, "Hyzer").press("Enter");
+  await expect(page.getByText("The answer shows when this throw has landed.")).toBeVisible();
 });
 
 test("the distance comes with a range, the ground only as one", async ({ page }) => {

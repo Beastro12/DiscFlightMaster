@@ -15,6 +15,7 @@ export interface CsvTable {
 /** Column index of each value, or null when the file does not have it. */
 export interface Columns {
   label: number | null;
+  disc: number | null;
   speedMs: number | null;
   spinRpm: number | null;
   launchDeg: number | null;
@@ -27,6 +28,33 @@ export interface Columns {
 export type ColumnKey = keyof Columns;
 
 export const MAX_BYTES = 5_000_000;
+
+/**
+ * Column names of the file this app saves. Wind, temperature, slope and the measured landing are read only under
+ * exactly these names: a distance in any other file may be a calculated one.
+ */
+export const OWN_HEADERS = {
+  label: "Label",
+  disc: "Disc",
+  throwType: "Throw type",
+  hand: "Hand",
+  speedMs: "Speed (km/h)",
+  spinRpm: "Spin (rpm)",
+  launchDeg: "Launch angle (°)",
+  noseDeg: "Nose angle (°)",
+  hyzerDeg: "Hyzer angle (°)",
+  wobbleDeg: "Wobble (°)",
+  windMs: "Wind speed (km/h)",
+  windFromDeg: "Wind from (°)",
+  temperatureC: "Temperature (°C)",
+  uphillPct: "Slope ahead (%)",
+  distanceM: "Measured distance (m)",
+  sideM: "Measured side left (m)",
+} as const;
+
+// A spreadsheet runs a cell that starts like this as a formula. The apostrophe stops it and is taken off on reading.
+export const guardCell = (text: string): string => (/^'*[=+\-@\t]/.test(text) ? `'${text}` : text);
+export const unguardCell = (text: string): string => (/^'+[=+\-@\t]/.test(text) ? text.slice(1) : text);
 
 /** Bytes to text: UTF-8, UTF-16 with a byte order mark, or the old Windows encoding that Excel still writes. */
 export function decodeBytes(bytes: Uint8Array): string {
@@ -184,6 +212,8 @@ const plain = (header: string) =>
 
 /** For each value: what the name must hold, what rules it out, and what makes it a better match. */
 const NAMES: [ColumnKey, RegExp, RegExp | null, RegExp | null][] = [
+  // before the label, which would take "Disc name"
+  ["disc", /^(disc|mold|mould)( name)?$/, null, null],
   ["wobbleDeg", /wobble|off axis|flutter/, null, null],
   ["speedMs", /speed|velocity|velo\b/, /wind|spin|land|rotation|rating|number/, /release|throw|initial/],
   ["spinRpm", /spin|\brpm\b|rotation|revs/, /loss|decay|direction|axis/, /rate|rpm|speed/],
@@ -199,6 +229,7 @@ const NAMES: [ColumnKey, RegExp, RegExp | null, RegExp | null][] = [
 export function guessColumns(headers: string[]): Columns {
   const out: Columns = {
     label: null,
+    disc: null,
     speedMs: null,
     spinRpm: null,
     launchDeg: null,

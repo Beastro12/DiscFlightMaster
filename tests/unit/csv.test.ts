@@ -4,11 +4,13 @@ import {
   decodeBytes,
   distanceHeaders,
   findSpeedUnit,
+  guardCell,
   guessColumns,
   headerFactor,
   parseCsv,
   parseNumber,
   readQuantity,
+  unguardCell,
 } from "../../src/data/validation/csv";
 
 // Every CSV text here is made up. None is a real export from any device.
@@ -120,6 +122,7 @@ describe("guessing the columns", () => {
     ]);
     expect(a).toEqual({
       label: 0,
+      disc: null,
       speedMs: 2,
       spinRpm: 3,
       launchDeg: 4,
@@ -131,6 +134,23 @@ describe("guessing the columns", () => {
     });
     const b = guessColumns(["id", "speedKmh", "rpm", "launch_deg", "nose_deg", "roll"]);
     expect(b).toMatchObject({ label: 0, speedMs: 1, spinRpm: 2, launchDeg: 3, noseDeg: 4, hyzerDeg: 5 });
+  });
+
+  it("finds the disc column, and does not take it for the name", () => {
+    expect(guessColumns(["Disc name", "Throw name", "Disc speed"])).toMatchObject({
+      disc: 0,
+      label: 1,
+      speedMs: 2,
+    });
+    for (const h of ["Disc", "Mold", "MOULD"]) expect(guessColumns([h]).disc, h).toBe(0);
+  });
+
+  it("guards a cell that a spreadsheet would run, and takes the guard off again", () => {
+    for (const s of ["=1+1", "+a", "-a", "@a", "\ta", "'=a"]) {
+      expect(guardCell(s)).toBe(`'${s}`);
+      expect(unguardCell(guardCell(s))).toBe(s);
+    }
+    for (const s of ["a-b", "'quoted'", ""]) expect([guardCell(s), unguardCell(s)]).toEqual([s, s]);
   });
 
   it("leaves unknown names open and never offers a distance", () => {

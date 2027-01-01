@@ -1,4 +1,5 @@
-import { DEFAULT_DISC_ID, DISCS } from "../data/discs";
+import { DEFAULT_DISC_ID } from "../data/discs";
+import { isDisc } from "../data/discs/own";
 import type { AirInput, GroundInput, ThrowInput } from "../physics";
 import {
   AIR_FIELDS,
@@ -169,7 +170,7 @@ export function sanitise(input: unknown, index: number, problems: string[]): Sha
     if (f.ground?.[field.key] !== undefined)
       ground[field.key] = read(f.ground, field, DEFAULT_GROUND[field.key]);
   let discId = typeof f.discId === "string" ? f.discId : DEFAULT_DISC_ID;
-  if (!Object.hasOwn(DISCS, discId)) {
+  if (!isDisc(discId)) {
     problems.push(`${label}: that disc is not known here, so the Destroyer is used.`);
     discId = DEFAULT_DISC_ID;
   }
