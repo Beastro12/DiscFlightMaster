@@ -14,6 +14,9 @@ export const groundLines = signal(false);
 /** the dashed flight that the selected throw started as */
 export const startLine = signal(true);
 
+/** the chosen throw also shows its disc at every half second, with its true tilt */
+export const frozen = signal(false);
+
 /** everything but the field and the bar is out of sight */
 export const bare = signal(false);
 
@@ -53,6 +56,7 @@ export function rememberLook(): void {
     ["clear", clearLines],
     ["ground", groundLines],
     ["start", startLine],
+    ["frozen", frozen],
   ] as const) {
     const name = `discflightmaster.lines.${key}`;
     const text = readText(name);

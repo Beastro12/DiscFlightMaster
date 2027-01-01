@@ -3,6 +3,7 @@ import { discOf } from "../data/discs/own";
 import type { FlightSummary } from "../physics";
 import type { Settings } from "../state/codec";
 import { difference } from "../state/difference";
+import { fan } from "../state/fanned";
 import { coverName, DEFAULT_AIR, fieldOf, PLACES, placeOf, THROW_FIELDS } from "../state/fields";
 import { basketWords, mandoWords, treeWords } from "../state/place";
 import {
@@ -21,10 +22,8 @@ import {
 } from "../state/store";
 import { show, showSide, span, type Units } from "../state/units";
 import { AimPad } from "./AimPad";
+import { bare, type Numbers, Release } from "./Release";
 import { TheirsLine } from "./Theirs";
-
-/** Name and text of each number, rounded like the box where it was typed. */
-type Numbers = Map<string, string>;
 
 /** Only what is not level, and what stands on it. */
 function slopes({ ground: { uphillPct, sidePct, teeM } }: Settings, u: Units): Numbers {
@@ -106,17 +105,13 @@ const how = ({ throw: t }: Settings, there: string): string =>
 /** numbers that are left out while the ground is level */
 const LEVEL_NAMES = new Set(["Slope", "Falls", "Tee"]);
 
-/** The old value, short: "97.0" for "97.0 km/h", because the unit already stands with the new one. */
-const bare = (text: string) => text.replace(/\u00a0(km\/h|mph|rpm|m|ft|s)$/, "");
-
 interface ListProps {
   now: Numbers;
   before: Numbers;
-  windFrom?: number;
   /** small, after the carry: what is likely */
   likely?: string;
 }
-function List({ now, before, windFrom, likely }: ListProps) {
+function List({ now, before, likely }: ListProps) {
   return (
     // wind and slopes add numbers, and the card must not grow over the buttons below it
     <dl class={now.size > 10 ? "many" : undefined}>
@@ -130,11 +125,6 @@ function List({ now, before, windFrom, likely }: ListProps) {
             </dt>
             <dd>
               {text}
-              {name === "Wind" && windFrom !== undefined && (
-                <span class="arrow" aria-hidden="true" style={{ transform: `rotate(${windFrom}deg)` }}>
-                  ↓
-                </span>
-              )}
               {name === "Carry" && likely && <span class="between">{likely}</span>}
             </dd>
           </div>
@@ -167,6 +157,14 @@ function Said({ run }: { run: Run }) {
   const { entry, flight, start } = run;
   const u = units.value;
   const open = isOpen(run);
+  if (fan.value?.words)
+    return (
+      <div class="said">
+        <p class="met fan" role="status">
+          {fan.value.words}
+        </p>
+      </div>
+    );
   const place = [
     treeWords(flight, u),
     mandoWords(entry.ground, flight, u),
@@ -218,10 +216,7 @@ export function Strip() {
   const u = units.value;
   const [now, before] = [entry, entry.start].map((e) => {
     const all = release(e, u);
-    const list = new Map([...STRIP, "Height"].map((name) => [name, all.get(name)!]));
-    const from = all.get("Wind from");
-    if (from) list.set("Wind", `${list.get("Wind")} ${from}`);
-    return list;
+    return new Map([...STRIP, "Height", "Wind from"].map((name) => [name, all.get(name) ?? ""]));
   }) as [Numbers, Numbers];
   const [disc, was] = [entry, entry.start].map((e) => fullName(discOf(e.discId)));
   return (
@@ -247,8 +242,8 @@ export function Strip() {
         )}
       </button>
       <div class="release">
-        <List now={now} before={before} windFrom={entry.air.windMs > 0 ? entry.air.windFromDeg : undefined} />
         <Opener to="throw" says="Change the release" />
+        <Release now={now} before={before} />
       </div>
       <div class="outcome">
         <Outcome run={run} />
@@ -264,7 +259,7 @@ export function ThrowCard() {
   const { entry, style } = run;
   const u = units.value;
   const all = release(entry, u);
-  const strip = new Map(STRIP.map((name) => [name, all.get(name)!]));
+  const strip = new Map([...STRIP, "Wind from"].map((name) => [name, all.get(name) ?? ""]));
   const place = placeWords(entry, u);
   return (
     <section
@@ -304,12 +299,8 @@ export function ThrowCard() {
       <div class="numbers">
         <Said run={run} />
         <div class="release">
-          <List
-            now={strip}
-            before={strip}
-            windFrom={entry.air.windMs > 0 ? entry.air.windFromDeg : undefined}
-          />
           <Opener to="throw" says="Change the release" />
+          <Release now={strip} before={strip} />
         </div>
         <div class="outcome">
           <Outcome run={run} />

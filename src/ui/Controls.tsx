@@ -341,6 +341,11 @@ export function Release() {
   return (
     <fieldset>
       <legend>Release</legend>
+      <p class="hint">
+        {phone.value
+          ? "Under the field: hold a number to see what it does, then slide to change it"
+          : "Under the field: point at a number to see what it does, drag it to change it"}
+      </p>
       {THROW_FIELDS.map(({ key }) => (
         <Fragment key={key}>
           <NumberField

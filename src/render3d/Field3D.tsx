@@ -1,6 +1,7 @@
 import { effect, untracked } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { asked, bare, clearLines, groundLines, lines, myPlace, startLine } from "../state/look";
+import { fan } from "../state/fanned";
+import { asked, bare, clearLines, frozen, groundLines, lines, myPlace, startLine } from "../state/look";
 import type { OwnMode, Run } from "../state/store";
 import {
   activeRun,
@@ -243,11 +244,13 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
         whole: preview.peek() && (adjusting.peek() || waits()),
         secret: !preview.peek(),
         still: calm.matches,
+        fan: fan.peek(),
         look: {
           lines: lines.peek(),
           clear: clearLines.peek(),
           ground: groundLines.peek(),
           start: startLine.peek(),
+          frozen: frozen.peek(),
         },
       },
       dt,
@@ -284,7 +287,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   const stop = effect(() => {
     void [visibleRuns.value, activeRun.value, units.value, camera.value];
     void [time.value, runUp.value, playing.value, adjusting.value, preview.value, hasThrower.value];
-    void [lines.value, clearLines.value, groundLines.value, startLine.value];
+    void [lines.value, clearLines.value, groundLines.value, startLine.value, frozen.value, fan.value];
     request();
   });
 

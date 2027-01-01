@@ -5,16 +5,7 @@ import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput
 import { canThrow, leadOf } from "../render3d/thrower/timing";
 import { thrownFor } from "./advice";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
-import {
-  clampTo,
-  DEFAULT_AIR,
-  DEFAULT_GROUND,
-  fieldOf,
-  type Place,
-  plain,
-  STARTER_THROW,
-  WITH_WOBBLE,
-} from "./fields";
+import { DEFAULT_AIR, DEFAULT_GROUND, type Place, plain, STARTER_THROW, withWobble } from "./fields";
 import { rememberLook } from "./look";
 import { numbers, ownPart, typical } from "./numbers";
 import { fromBasket, mandoBy } from "./place";
@@ -388,14 +379,7 @@ export function setThrow(patch: Partial<ThrowInput>): void {
 export const wholeRelease = signal(true);
 export function setWobble(wobbleDeg: number): void {
   const { throw: t, start } = ownRun.value.entry;
-  const patch: Partial<ThrowInput> = { wobbleDeg };
-  if (wholeRelease.value)
-    for (const key of Object.keys(WITH_WOBBLE) as (keyof typeof WITH_WOBBLE)[]) {
-      const v = clampTo(fieldOf(key), t[key] + WITH_WOBBLE[key] * (wobbleDeg - t.wobbleDeg));
-      // moving back gives the value of before again, without the last rounding error
-      patch[key] = Math.abs(v - start.throw[key]) < 1e-6 ? start.throw[key] : v;
-    }
-  setThrow(patch);
+  setThrow(wholeRelease.value ? withWobble(t, start.throw, wobbleDeg) : { wobbleDeg });
 }
 
 /** The throw and the place it was last thrown for, to know whether anything has changed since. */

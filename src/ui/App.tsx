@@ -1,6 +1,7 @@
 import { effect } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { Field3D } from "../render3d/Field3D";
+import { watchFan } from "../state/fanned";
 import { bare } from "../state/look";
 import {
   adjusting,
@@ -31,6 +32,7 @@ import { firstVisit, Welcome } from "./Welcome";
 const FIRST_THROW_MS = 4000;
 
 export function App() {
+  useEffect(watchFan, []);
   useEffect(() => {
     // Somebody new sees one throw, unless they asked for less motion. After that nothing flies by itself, only in auto
     // mode. It waits for the photos of the field, but not for long, and not when the visitor has already done something.

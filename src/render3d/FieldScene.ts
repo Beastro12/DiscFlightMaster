@@ -17,6 +17,7 @@ import {
 } from "three";
 import { discOf, plainId } from "../data/discs/own";
 import { basketSpot, type Flight, type GroundInput, isWinter } from "../physics";
+import type { Fan } from "../state/fanned";
 import { mandoLeft, sameLand } from "../state/fields";
 import type { Viewpoint } from "../state/look";
 import type { CameraMode, Run } from "../state/store";
@@ -25,6 +26,8 @@ import { overlap, stepAside } from "./aside";
 import { type Box, CameraRig, type Covered, type Onlooker, type Place } from "./CameraRig";
 import { type DiscGeometry, discGeometry, forgetStamps } from "./disc";
 import { addEnvironment, HAZE, Land, ORDER, reflections, skyTexture, standing } from "./environment";
+import { FanLines } from "./Fan";
+import { Frozen } from "./Frozen";
 import { enlarge } from "./film";
 import { Grid } from "./Grid";
 import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
@@ -58,6 +61,8 @@ export interface FieldState {
   secret?: boolean;
   /** keep the camera still: the flight view stays in the overview */
   still?: boolean;
+  /** the selected throw with one number lower and higher */
+  fan?: Fan | null;
   /** which lines there are. Without it: behind the disc, clear, with the flight it started as */
   look?: Look;
 }
@@ -66,8 +71,10 @@ export interface Look {
   clear: boolean;
   ground: boolean;
   start: boolean;
+  /** the disc of the selected throw at every half second */
+  frozen: boolean;
 }
-const LOOK: Look = { lines: "trail", clear: true, ground: false, start: true };
+const LOOK: Look = { lines: "trail", clear: true, ground: false, start: true, frozen: false };
 
 export interface FieldOptions {
   /** less texture and geometry for phones */
@@ -106,6 +113,9 @@ export class FieldScene {
   private readonly shapes = new Map<string, DiscGeometry>();
   private readonly blobMaterial: MeshBasicMaterial;
   private readonly visuals = new Map<number, RunVisual>();
+  private readonly holes = Array.from({ length: HOLES }, () => new Vector3());
+  private readonly fan = new FanLines(this.root, this.holes);
+  private readonly frozen = new Frozen(this.root);
   private shown: Pick<FieldState, "runs" | "active"> | null = null;
   private units: Units | null = null;
   private readonly pictures = new Pictures();
@@ -113,7 +123,6 @@ export class FieldScene {
   private reflected: Texture;
   private photo: HTMLImageElement | undefined;
   /** where the discs are in the picture, pixels, and how much room each gets: no line is drawn there */
-  private readonly holes = Array.from({ length: HOLES }, () => new Vector3());
   private width = 1;
   private buttons: readonly Box[] = [];
   private height = 1;
@@ -315,7 +324,9 @@ export class FieldScene {
     // on a phone everything is smaller, lines too
     const thick = Math.min(1, Math.max(0.74, Math.min(this.height, this.width) / 740));
     let hole = 0;
+    const fan = state.fan?.run === state.active ? state.fan : null;
     for (const v of this.visuals.values()) {
+      const other = fan !== null && v.run !== state.active;
       const big = v.run === state.active ? 1 : 0.85;
       const secret = state.secret === true && state.time < v.landsAt;
       const shown = v.run.entry.visible;
@@ -326,8 +337,9 @@ export class FieldScene {
         clear: look.clear ? thick : 0,
         ground: shown && look.ground,
         // in a camera that flies along it is only there for who asked to see whole lines
-        start: path && look.start && !secret && (!chasing || look.lines === "whole"),
-        mark: shown,
+        start: path && !fan && look.start && !secret && (!chasing || look.lines === "whole"),
+        mark: shown && !other,
+        pale: other,
       };
       v.update(
         state.time,
@@ -352,6 +364,17 @@ export class FieldScene {
       );
     }
     for (; hole < HOLES; hole++) this.holes[hole]!.z = 0;
+    this.fan.show(fan, this.land.shape, state.units, perPixel, thick, k);
+    const own = this.visuals.get(state.active.entry.id);
+    // big discs beside the flying one would make it look slow, so not while the camera flies along
+    const still = look.frozen && !fan && state.secret !== true && (state.whole === true || over || !chasing);
+    this.frozen.show(
+      still && own && state.active.entry.visible ? state.active : null,
+      state.whole || over || look.lines === "whole" ? Number.POSITIVE_INFINITY : state.time,
+      (id) => this.shapeOf(id),
+      { camera, perPixel, width: this.width, height: this.height, thick },
+      own?.position,
+    );
     this.placeSprites(perPixel, state.mode);
     if (chased) this.trees.watch(chased.position);
     this.trees.update(this.renderer);
@@ -366,6 +389,8 @@ export class FieldScene {
     this.pictures.close();
     this.trees.dispose();
     for (const v of this.visuals.values()) v.dispose();
+    this.fan.dispose();
+    this.frozen.dispose();
     this.grid.dispose();
     this.flag?.dispose();
     this.postFlag?.dispose();
@@ -540,6 +565,7 @@ export class FieldScene {
       lead.sprite.scale.set(Math.abs(aside) * perPixel, lead.height * perPixel, 1);
       lead.sprite.visible = true;
     }
+    if (this.fan.open) this.fan.placeLabels(place, taken, this.width, this.pathsOnScreen());
     for (const [flag, { x, y, z }, high] of [
       [this.flag, this.target.position, FLAG_M],
       [this.postFlag, this.post.position, MANDO_M + 0.2],
@@ -617,6 +643,10 @@ export class FieldScene {
         const p = this.probe.set(points[i]!, points[i + 1]!, points[i + 2]!).project(this.rig.camera);
         if (p.z < 1) out.push([((p.x + 1) / 2) * this.width, ((1 - p.y) / 2) * this.height]);
       }
+    for (const at of this.fan.points()) {
+      const p = at.project(this.rig.camera);
+      if (p.z < 1) out.push([((p.x + 1) / 2) * this.width, ((1 - p.y) / 2) * this.height]);
+    }
     return out;
   }
 }

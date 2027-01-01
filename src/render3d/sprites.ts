@@ -62,6 +62,56 @@ export function distanceLabel(text: string, order: number): ScreenSprite {
   return s;
 }
 
+/** At the end of a line of the fan: its colour, the value, and how far it goes. White, so that no distance sign is mistaken for it. */
+export function bladeLabel(
+  [what, far]: readonly [what: string | number, far: string],
+  color: string,
+  order: number,
+): ScreenSprite {
+  const k = 3;
+  const [probe, measure] = makeCanvas(8, 8);
+  const font = (weight: number) => `${weight} ${16 * k}px ${FONT}`;
+  measure.font = font(600);
+  const first = typeof what === "number" ? 14 : measure.measureText(what).width / k;
+  measure.font = font(700);
+  const width = Math.ceil(first + measure.measureText(far).width / k) + 33;
+  probe.width = 0;
+  const height = 22;
+  const [canvas, ctx] = makeCanvas(width * k, height * k);
+  ctx.scale(k, k);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width, height, 5);
+  ctx.fill();
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#41584f";
+  ctx.font = `600 16px ${FONT}`;
+  if (typeof what === "string") ctx.fillText(what, 20, 16.4);
+  else {
+    // the wind as seen from the tee: a head wind comes down the screen
+    ctx.save();
+    ctx.translate(27, height / 2);
+    ctx.rotate((what * Math.PI) / 180);
+    ctx.strokeStyle = "#16241f";
+    ctx.lineWidth = 2;
+    ctx.stroke(new Path2D("M0 -6.5V6M-4.5 1.5L0 6L4.5 1.5"));
+    ctx.restore();
+  }
+  ctx.fillStyle = "#16241f";
+  ctx.font = `700 16px ${FONT}`;
+  ctx.fillText(far, 27 + first, 16.4);
+  ctx.beginPath();
+  ctx.arc(11, height / 2, 4.2, 0, 2 * Math.PI);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = "#16241f";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  const s = screenSprite(canvas, width, height, order);
+  s.sprite.center.set(0.5, 1);
+  return s;
+}
+
 const BASKET = "M0 0V-17M-5.5 -7h11l-1.5 3.5h-8zM-5 -17h10M-4 -16.5L-1 -7.5M4 -16.5L1 -7.5";
 /** Marker over the basket: its picture and how far it is, in the yellow of its band. Points down at it. */
 export const basketFlag = (text: string, order: number): ScreenSprite => flag(text, BASKET, 1.5, order);

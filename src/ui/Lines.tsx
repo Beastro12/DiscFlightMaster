@@ -1,5 +1,5 @@
 import type { Signal } from "@preact/signals";
-import { clearLines, groundLines, type Lines, lines, startLine } from "../state/look";
+import { clearLines, frozen, groundLines, type Lines, lines, startLine } from "../state/look";
 import { preview, setPreview, thrower, throwerReady } from "../state/store";
 import { Segmented } from "./Segmented";
 
@@ -40,6 +40,12 @@ export function LineSettings() {
     <>
       <Segmented label="Lines" value={lines.value} options={WHICH} onChange={(l) => (lines.value = l)} />
       <Switch on={clearLines.value} name="Clear lines" says="Thick with a dark edge" set={flip(clearLines)} />
+      <Switch
+        on={frozen.value}
+        name="Frozen discs"
+        says="How it tilts, up to every half second"
+        set={flip(frozen)}
+      />
       <Switch
         on={groundLines.value}
         name="On the ground"

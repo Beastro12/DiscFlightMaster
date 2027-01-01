@@ -35,6 +35,12 @@ export default defineConfig({
     },
     // the layout of a wide window, and what the lines look like: with every dot
     { name: "layout", testMatch: "desk.spec.ts", use: { viewport: { width: 1280, height: 720 } } },
+    // The numbers in the bar, by mouse and by finger. Again it is not the picture that is looked at.
+    {
+      name: "bar",
+      testMatch: "fan.spec.ts",
+      use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.5, hasTouch: true },
+    },
     // One dot per point. With the six of a real phone the processor draws six times as much, and no test looks at it
     // but the one that asks for a phone's own sharpness.
     { name: "phone", testMatch: "phone.spec.ts", use: { ...devices["Pixel 7"], deviceScaleFactor: 1 } },

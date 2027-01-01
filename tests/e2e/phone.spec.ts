@@ -224,7 +224,7 @@ test("who sees a wrong flight can report it with the throws filled in", async ({
 
 test("settings change the throw, numbers open the settings they come from", async ({ page }) => {
   await open(page, 956, 369);
-  await button(page, "Change the release").click();
+  await page.getByRole("slider", { name: "Speed: drag to change" }).click();
   const nose = page.getByRole("textbox", { name: "Nose", exact: true });
   await nose.fill("3");
   await nose.press("Enter");
@@ -285,7 +285,7 @@ test("the shots for a basket stay on the field when the settings close", async (
 
 test("a minus for number keypads that have none", async ({ page }) => {
   await open(page, 956, 369);
-  await button(page, "Change the release").click();
+  await page.getByRole("slider", { name: "Speed: drag to change" }).click();
   const nose = page.getByRole("textbox", { name: "Nose", exact: true });
   const flip = button(page, "Plus or minus: nose");
   await expect(flip).toBeHidden();

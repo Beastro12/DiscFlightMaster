@@ -143,6 +143,9 @@ export function discGeometry(size: DiscSize): DiscGeometry {
   };
 }
 
+/** The shape alone, for many small ones at once: a third of the faces, the underside darker than the top. */
+export const plainDisc = (size: DiscSize): BufferGeometry => lathe(outline(size), 32);
+
 const STAMP_PX = 512;
 
 /** Hot stamp: the master between his name and the flight numbers. */

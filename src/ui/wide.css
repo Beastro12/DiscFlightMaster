@@ -344,7 +344,7 @@
   text-align: left;
 }
 .whose-throw:hover:not(:disabled),
-.strip .release:hover,
+.strip .release:has(.opener:hover),
 .strip .outcome:hover {
   border-radius: 6px;
   background: rgb(255 255 255 / 0.08);
@@ -402,6 +402,19 @@
   flex: none;
   padding-bottom: 14px;
 }
+/* as wide as they get: a number must not slide away from under the pointer when the range arrives or a minus goes */
+.wide .strip [data-name="Carry"] {
+  min-width: 94px;
+}
+.wide .strip [data-name="Lands"] {
+  min-width: 74px;
+}
+.wide .strip :is([data-name="Peak"], [data-name="In the air"], [data-name="Hyzer"]) {
+  min-width: 46px;
+}
+.wide .strip [data-name="Nose"] {
+  min-width: 40px;
+}
 .wide .strip dt {
   font-size: 13px;
   line-height: 15px;
@@ -413,14 +426,24 @@
 .wide .strip .outcome dd {
   color: var(--disc);
 }
-.wide .strip dt small {
+.strip .was {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  display: block;
-  margin: 0;
-  font-size: 13px;
-  line-height: 14px;
+  z-index: 2;
+  bottom: -1px;
+  left: -4px;
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #cfe0d8;
+  font: 400 13px / 15px var(--body);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.strip .was:hover:not(:disabled) {
+  background: #fff;
+  color: var(--ink);
 }
 .strip .opener {
   position: absolute;

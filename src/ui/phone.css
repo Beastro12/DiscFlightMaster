@@ -231,6 +231,14 @@ body:has(.sim.full) {
   font-size: 18px;
   line-height: 1.1;
 }
+.phone .was,
+.phone .release .deg {
+  display: none;
+}
+/* the arrow alone is small for a finger */
+.phone .release .value ~ .value::before {
+  inset: -16px -12px -8px -8px;
+}
 .phone .outcome dd {
   color: var(--disc);
 }

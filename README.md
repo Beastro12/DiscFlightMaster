@@ -25,6 +25,8 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - 3D fairway with photographed trees, grass and sky. Ready views: Flight, Tee and Close. Your own: Stay, Look and Follow. Slow motion and scrubbing
 - A thrower runs up and lets the disc go exactly as your numbers say: backhand and forehand, either hand. A switch sends the thrower away
 - Look at a flight from behind, from the tee, from close by, from the side or from above, or press Fit to get every throw into the picture
+- Point at a number under the field and see what it does: the same throw with this number lower and higher. Drag the number to change it. On a phone: hold it, then slide.
+- Freeze the disc along its flight, to see it turn over and fade
 - Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then it can Stay, Look after the disc or Follow it, and one place can be kept
 - Every distance comes with a range: what the disc versions that fit the same filmed flights say about this throw
 - Show the lines behind the disc, whole or not at all, thick or thin, and hide any throw

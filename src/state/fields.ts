@@ -506,6 +506,17 @@ export function sideReading(pct: number): string | undefined {
  */
 export const WITH_WOBBLE = { speedMs: -0.36 / 3.6, noseDeg: 0.47, hyzerDeg: 0.87, launchDeg: -0.26 } as const;
 
+/** The release with this much wobble and what comes along with it. `start` is what the throw began as. */
+export function withWobble(t: ThrowInput, start: ThrowInput, wobbleDeg: number): Partial<ThrowInput> {
+  const patch: Partial<ThrowInput> = { wobbleDeg };
+  for (const key of Object.keys(WITH_WOBBLE) as (keyof typeof WITH_WOBBLE)[]) {
+    const v = clampTo(fieldOf(key), t[key] + WITH_WOBBLE[key] * (wobbleDeg - t.wobbleDeg));
+    // moving back gives the value of before again, without the last rounding error
+    patch[key] = Math.abs(v - start[key]) < 1e-6 ? start[key] : v;
+  }
+  return patch;
+}
+
 /** What a wobble angle means to a player. Scale given by the project owner (P). */
 export function wobbleReading(deg: number): string {
   if (deg < 2) return "Elite";

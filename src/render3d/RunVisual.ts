@@ -25,7 +25,7 @@ import { landingBadge, leadLine, type ScreenSprite } from "./sprites";
 import { Trail } from "./Trail";
 
 /** seconds between path points. The engine gives 250 a second, far more than a line needs. */
-const PATH_STEP = 0.016;
+export const PATH_STEP = 0.016;
 /** keeps lines on the grass from being cut by it */
 const LIFT = 0.02;
 /** edge around a far disc, css pixels */
@@ -52,6 +52,8 @@ export interface Drawn {
   start: boolean;
   /** the marker where it lands */
   mark: boolean;
+  /** makes room for something else: another throw while a fan is open */
+  pale: boolean;
 }
 
 /** A disc in a hand. */
@@ -71,7 +73,7 @@ const lineMaterial = (color: string | Color, linewidth: number): LineMaterial =>
 };
 
 /** Points along a flight, about `step` seconds apart, always with the landing and the end. */
-function pathOf(flight: Flight, land: Terrain, step: number, until = flight.samples.length - 1) {
+export function pathOf(flight: Flight, land: Terrain, step: number, until = flight.samples.length - 1) {
   const times: number[] = [];
   const points: number[] = [];
   let next = 0;
@@ -255,8 +257,10 @@ export class RunVisual {
     const finished = all ? 1 : Math.min(1, Math.max(0, 1 - (this.end - time) / 0.5));
     const until = all ? this.end + 99 : time;
     this.trail.mesh.visible = drawn.path;
-    if (drawn.clear) this.trail.setWidth((this.active ? 7.5 : 6) * drawn.clear, this.active ? 1 : 0.85, true);
-    else this.trail.setWidth(this.active ? 2.4 : 1.7, this.active ? 1 : 0.7);
+    const back = drawn.pale ? 0.3 : 1;
+    if (drawn.clear)
+      this.trail.setWidth((this.active ? 7.5 : 6) * drawn.clear, back * (this.active ? 1 : 0.85), true);
+    else this.trail.setWidth(this.active ? 2.4 : 1.7, back * (this.active ? 1 : 0.7));
     this.trail.update(until, pixelAtOne, finished, clear, sharp);
     if (drawn.ground && !this.below) this.below = this.onGrass();
     if (!this.below) return;

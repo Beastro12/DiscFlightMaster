@@ -353,6 +353,39 @@ test("lines: off, behind the disc or whole, also during the flight, and the eye 
   await expect(eye).toHaveAttribute("aria-pressed", "true");
 });
 
+test("frozen discs: along the line in the Side view, and none while the camera flies along", async ({
+  page,
+}) => {
+  await page.goto(link([FIVE[0]!]));
+  await button(page, "Side").click();
+  await page.mouse.move(700, 300);
+  const red = () => coloured(page, isRed);
+  await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(300);
+  const frozen = async () => {
+    await button(page, "Lines").click();
+    await page.getByRole("switch", { name: /^Frozen discs/ }).click();
+    await button(page, "Lines").click();
+    await page.mouse.move(700, 300);
+  };
+  const without = await red();
+  await frozen();
+  // from the side you see their dark undersides, where the line was
+  await expect.poll(red, { timeout: 15_000 }).toBeLessThan(without * 0.9);
+  await page.reload();
+  await button(page, "Lines").click();
+  await expect(page.getByRole("switch", { name: /^Frozen discs/ })).toBeChecked();
+  await button(page, "Lines").click();
+  // the Close camera sits behind the disc: the same picture as without them
+  await button(page, "Close").click();
+  await clock(page).fill("2");
+  await page.mouse.move(700, 300);
+  await page.waitForTimeout(3000);
+  const behind = await red();
+  await frozen();
+  await page.waitForTimeout(2000);
+  expect(Math.abs((await red()) - behind)).toBeLessThan(0.02 * behind + 20);
+});
+
 test("throws: one click chooses, the eye hides, a double click leaves only this one", async ({ page }) => {
   await page.goto(link(FIVE));
   const chip = (n: number) => page.getByRole("button", { name: new RegExp(`^Show throw ${n}: `) });
