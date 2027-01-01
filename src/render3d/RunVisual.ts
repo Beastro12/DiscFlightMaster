@@ -38,6 +38,13 @@ export interface DrawSize {
   pixel: number;
 }
 
+/** A disc in a hand. */
+export interface Held {
+  at: Vector3;
+  normal: Vector3;
+  phase: number;
+}
+
 const Z = new Vector3(0, 0, 1);
 
 const lineMaterial = (color: string | Color, linewidth: number): LineMaterial => {
@@ -158,6 +165,8 @@ export class RunVisual {
   /**
    * `exposure` is the flight time one picture covers, 0 for a still. `whole` shows the full path at any time.
    * `alone` leaves out the path this throw started as: while the camera flies after the disc it would only be in the way.
+   * `hand` is the disc in the hand of the thrower, before the release. "other" for a throw that is not his: its disc is
+   * not there yet.
    * `sharp` is the number of dots of the picture per css pixel. `sizeAt` gives the drawing scale at a point.
    */
   update(
@@ -169,11 +178,19 @@ export class RunVisual {
     alone: boolean,
     sharp: number,
     sizeAt: (at: Vector3) => DrawSize,
+    hand: Held | "other" | null = null,
   ): void {
     const { samples, landIndex } = this.run.flight;
     this.landed = whole || time >= samples[landIndex]!.t;
     if (this.ghost) this.ghost.visible = this.active && !alone;
-    const s = sampleAt(this.run.flight, time);
+    this.disc.group.visible = this.blob.visible = hand !== "other";
+    const s = { ...sampleAt(this.run.flight, time) };
+    if (hand && hand !== "other") {
+      [s.x, s.y, s.z] = hand.at.toArray();
+      [s.nx, s.ny, s.nz] = hand.normal.toArray();
+      s.phase = hand.phase;
+      s.spin = 0;
+    }
     this.position.set(s.x, s.y, s.z);
     const { diameterM: wide, heightM: high } = this.shape.size;
     const { scale: k, pixel } = sizeAt(this.position);

@@ -6,12 +6,16 @@ import {
   adjusting,
   camera,
   fieldReady,
+  hasThrower,
   isOpen,
   isOwn,
   panel,
   playing,
   preview,
   rate,
+  runUp,
+  slowDevice,
+  throwerReady,
   time,
   units,
   visibleRuns,
@@ -157,6 +161,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     if (!plain) {
       plain = true;
       scene.simplify();
+      slowDevice.value = true;
       if (!crawling) return;
     }
     if (crawling && ratio > 0.5) sharpness(0.5);
@@ -176,7 +181,21 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   };
   const scene = new FieldScene(canvas, { small, onChange: request });
 
-  scene.whenReady(() => (fieldReady.value = true));
+  scene.whenReady(() => {
+    fieldReady.value = true;
+    // after the field, so that nobody waits for him. Without him the disc flies by itself
+    scene
+      .loadThrower()
+      .then(() => {
+        // not in the middle of a flight, where the camera would have to jump
+        const stop = effect(() => {
+          if (!alive || playing.value) return;
+          throwerReady.value = true;
+          queueMicrotask(() => stop());
+        });
+      })
+      .catch(() => {});
+  });
 
   function draw(now: number): void {
     frame = 0;
@@ -196,6 +215,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     else if (ratio < full && !playing.peek()) sharpenSoon();
   }
 
+  const waits = () => !playing.peek() && time.peek() === 0 && runUp.peek() === 0;
   /** Draws this moment. True while the camera is still on its way. */
   function paint(dt: number): boolean {
     return scene.render(
@@ -205,10 +225,13 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
         units: units.peek(),
         mode: camera.peek(),
         time: time.peek(),
+        runUp: runUp.peek(),
+        waits: waits(),
+        thrower: hasThrower.peek(),
         // a film camera keeps the shutter open for about half of each picture
         exposure: playing.peek() ? rate.peek() * 0.01 : 0,
         // before the throw the path is shown as a plan, and while a slider moves it has to be seen changing
-        whole: preview.peek() && (adjusting.peek() || (!playing.peek() && time.peek() === 0)),
+        whole: preview.peek() && (adjusting.peek() || waits()),
         secret: !preview.peek(),
         still: calm.matches,
       },
@@ -244,7 +267,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
 
   const stop = effect(() => {
     void [visibleRuns.value, activeRun.value, units.value, camera.value];
-    void [time.value, playing.value, adjusting.value, preview.value];
+    void [time.value, runUp.value, playing.value, adjusting.value, preview.value, hasThrower.value];
     request();
   });
 
@@ -307,6 +330,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
 
   return () => {
     alive = false;
+    throwerReady.value = false;
     stop();
     size.disconnect();
     cancelAnimationFrame(frame);

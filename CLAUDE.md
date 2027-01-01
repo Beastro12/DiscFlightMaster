@@ -103,3 +103,5 @@ Shots are realistic and accurate in both. Everything is judged by that.
 | Two tabs wiped each other's throws, found by a reviewer, not by a test | Ask of everything that is saved: what if it is open twice? |
 | Gaps in what was measured were filled with the best value: an empty wobble counted as 0, which no throw has | Not known is its own value. It is shown as such and flown with an ordinary one |
 | A line of words moved to another corner and became white on white. Every browser test passed | After moving something, look at a picture of it, and tap it. There the same line had lost its taps as well |
+| Speeds of the body looked right and the shoulders turned 114° against the hips. Seen only when every number of the study was put next to the figure | Compare with all that was measured, not only with what was easy to check |
+| A camera moved back to show the thrower, and the disc got smaller on a phone than it had ever been | When something new comes into the picture, measure what was there before once more |

@@ -363,6 +363,29 @@ Seven typical players, `node scripts/run.mjs scripts/advice.ts`. What was expect
 
 What it leaves out: hill, trees and basket, pain and technique, and that a player who throws faster may also wobble more.
 
+## The thrower (1 Jan 2027)
+A picture, not a lesson, and not a part of the flight: the disc is calculated first, and the thrower is bent to fit. The form is always the same. What is set badly shows in the disc.
+
+**Where the motion comes from.** No free recording of a disc golf throw was found (INF, one search).
+- Backhand: one filmed full drive of an experienced player, from the side with one camera. 33 points of the body were read from every picture and lifted to three dimensions with bones of fixed length, feet that stand still and a body in balance. What is towards or away from the camera is the weak side. The arm is a blur from 0.05 to 0.13 s after the release, there the swing is carried on evenly.
+- While reaching back the far shoulder is hidden. The film then gave 114° between shoulders and hips, which no spine does. It is limited to 54°, the most that was measured.
+- Forehand: drawn by hand after a study of two players (`scripts/forehand.ts`). Cross step, right foot, left foot, release. Least sure of all.
+- A soft throw, under 60 km/h, comes from a stand with the same swing.
+
+| Backhand at 63 mph | Here | Measured players | |
+|---|---|---|---|
+| Shoulders against hips, most | 52° | 18 to 54° | limited to it |
+| The same at the release | about 0° | in line again | fits |
+| Elbow opens, peak | 1,700 °/s | 1,900 to 2,500 °/s | a little slow: 120 pictures a second and smoothing take the top off |
+| Order of the peaks | hips, chest, elbow | trunk, upper arm, elbow, wrist | fits |
+| Elbow at the release | 126° | nearly straight | less straight |
+
+Measured players: University of Waterloo 2026, rated 902 to 996, full drives with a Destroyer (VER).
+
+**How disc and hand meet.** The thrower stands where the disc has to leave. Legs take about half of a low or high release, the arm the rest, and the trunk leans with half of the hyzer. Place, direction, speed and spin of the disc at the release are the ones of the flight: within 1 cm, 1° and 2 % over 200 mixed throws (`tests/unit/thrower.test.ts`). In the last 0.025 s the disc gets ahead of the swing and slips out of the fingers by a few centimetres.
+
+**Not drawn:** rollers, overhead throws, releases under 0.4 m or over 2 m. Then the disc flies by itself. In auto mode, on slow devices and for who asked for less motion there is no run-up.
+
 ## Realistic ranges
 | Input | Found | Grade |
 |---|---|---|

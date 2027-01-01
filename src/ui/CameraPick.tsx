@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { type CameraMode, camera, isOwn, type OwnMode, preview, setPreview } from "../state/store";
+import {
+  type CameraMode,
+  camera,
+  isOwn,
+  type OwnMode,
+  preview,
+  setPreview,
+  thrower,
+  throwerReady,
+} from "../state/store";
 import { phone } from "./layout";
 import { Segmented } from "./Segmented";
 
@@ -39,6 +48,20 @@ function PathSwitch() {
   );
 }
 
+function ThrowerSwitch() {
+  return (
+    <button
+      type="button"
+      class="lamp"
+      aria-pressed={thrower.value}
+      title="Off: the disc flies by itself, without a run-up"
+      onClick={() => (thrower.value = !thrower.value)}
+    >
+      Thrower
+    </button>
+  );
+}
+
 /** Ready-made cameras, the visitor's own one, and the path before the throw. */
 export function CameraPick() {
   return phone.value ? <Menu /> : <Row />;
@@ -50,6 +73,7 @@ function Row() {
       <Segmented label="Camera" value={camera.value} options={READY} onChange={set} />
       <Segmented label="Your own camera" value={camera.value} options={OWN} onChange={set} />
       <PathSwitch />
+      {throwerReady.value && <ThrowerSwitch />}
     </div>
   );
 }
@@ -95,6 +119,12 @@ function Menu() {
             <PathSwitch />
             <p>{preview.value ? "Shown before the throw" : "Hidden until the disc has landed"}</p>
           </div>
+          {throwerReady.value && (
+            <div class="menu-row">
+              <ThrowerSwitch />
+              <p>{thrower.value ? "Runs up and throws. Not in auto mode" : "The disc flies by itself"}</p>
+            </div>
+          )}
         </div>
       )}
     </div>

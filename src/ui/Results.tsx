@@ -13,7 +13,7 @@ import {
 } from "../state/fields";
 import { basketWords, fromBasket, treeMet, treeWords } from "../state/place";
 import { whyWide } from "../state/range";
-import { activeRun, isOpen, playing, type Run, rangeOfRun, runs, time, units } from "../state/store";
+import { activeRun, isOpen, playing, type Run, rangeOfRun, runs, runUp, time, units } from "../state/store";
 import { quantity, show, sideShort, sideSpan, signed, span, spanInWords, type Units } from "../state/units";
 
 /** One line of a table: name, unit, and the text for each throw. */
@@ -234,7 +234,8 @@ function Table({ title, rows, list, active }: { title: string; rows: Row[]; list
 }
 
 /** What stands in place of a result that is still secret. */
-export const secret = () => (playing.value || time.value > 0 ? "In the air" : "Not thrown yet");
+export const secret = () =>
+  runUp.value < 0 ? "Run-up" : playing.value || time.value > 0 ? "In the air" : "Not thrown yet";
 
 /** What happened at the basket and in the trees. Nothing when there is neither. */
 export function PlaceWords({ run: { entry, flight } }: { run: Run }) {

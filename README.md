@@ -23,6 +23,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - "Throw it for this place": launch and hyzer that fly farthest with this slope and wind. With a basket, aim, launch and hyzer that land at it
 - A bad wobble brings the rest of a bad release along, as in real throws, or comes alone
 - 3D fairway with photographed trees, grass and sky. Ready views: Flight, Tee and Close. Your own: Stay, Look and Follow. Slow motion and scrubbing
+- A thrower runs up and lets the disc go exactly as your numbers say: backhand and forehand, either hand. A switch sends the thrower away
 - Put the camera anywhere: drag to turn, two fingers or the right mouse button to move, pinch or wheel to zoom, double tap to go there. Then it can Stay, Look after the disc or Follow it
 - Every distance comes with a range: what the disc versions that fit the same filmed flights say about this throw
 - Hide the path and the result until the disc has landed, with the Path switch

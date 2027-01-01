@@ -49,6 +49,18 @@ export interface Box {
 
 export type Place = Pick<Sample, "x" | "y" | "z">;
 
+/** The thrower, for the cameras. */
+export interface Onlooker {
+  /** seconds before the release as a negative number, or after it */
+  time: number;
+  /** his hips */
+  at: Vector3;
+  /** the side on which the disc leaves him, 1 is left */
+  side: -1 | 1;
+}
+/** Close: the throw from the side, until this long after the release, this far away, at this height */
+const WATCH = { until: 0.32, far: 4.3, up: 1.45, lens: 40, tall: 52 } as const;
+
 /** What there is to see: the plan before a throw, the disc on its way, or everything at rest. */
 export type Phase = "plan" | "flight" | "rest";
 
@@ -157,6 +169,7 @@ export class CameraRig {
       return this.phase === "plan" || (this.phase === "rest" && this.rested >= this.look);
     return this.mode === "tee";
   }
+  private side: -1 | 0 | 1 = 0;
   private basket: readonly [number, number] | null = null;
   /** seconds the flight camera stays after the disc has come to rest */
   private get look(): number {
@@ -286,7 +299,10 @@ export class CameraRig {
   }
 
   /** Sets the camera for this moment. Returns true while a move is still running. */
-  update(active: Run, time: number, dt: number, smooth: boolean): boolean {
+  update(active: Run, time: number, dt: number, smooth: boolean, him: Onlooker | null = null): boolean {
+    const side = him?.side ?? 0;
+    if (side !== this.side) this.films = {};
+    this.side = side;
     const waiting = this.mode === "flight" && this.phase === "rest" && this.rested < this.look;
     if (waiting) {
       this.rested = smooth ? this.rested + dt : this.look;
@@ -298,6 +314,13 @@ export class CameraRig {
       this.want.position.copy(lie.position);
       this.want.target.copy(lie.target);
       this.want.fov = lie.fov;
+    } else if (this.mode === "close" && him && him.time < WATCH.until) {
+      const { at } = him;
+      const way = -active.entry.throw.aimDeg * DEG;
+      const [x, y] = [-Math.sin(way) * him.side * WATCH.far, Math.cos(way) * him.side * WATCH.far];
+      this.want.position.set(at.x + x, at.y + y, this.land.height(0, 0) + WATCH.up);
+      this.want.target.set(at.x, at.y, this.land.height(0, 0) + 1);
+      this.want.fov = this.camera.aspect * this.open < 1.2 ? WATCH.tall : WATCH.lens;
     } else if (this.mode === "flight" || this.mode === "close") {
       const { position, target, fov } = this.film(this.mode, active.flight)(time + this.rested);
       this.want.position.copy(position);
@@ -380,7 +403,9 @@ export class CameraRig {
     if (this.films.of !== active) this.films = { of: active };
     const aspect = this.camera.aspect * this.open;
     this.films[mode] ??=
-      mode === "flight" ? flightFilm(active, aspect, this.land) : closeFilm(active, aspect, this.land);
+      mode === "flight"
+        ? flightFilm(active, aspect, this.land, this.side)
+        : closeFilm(active, aspect, this.land);
     return this.films[mode];
   }
 }

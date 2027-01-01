@@ -2,6 +2,7 @@ import { batch, computed, effect, signal } from "@preact/signals";
 import { DEFAULT_DISC_ID } from "../data/discs";
 import { discOf, isDisc, type Make, withMake } from "../data/discs/own";
 import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
+import { canThrow, leadOf } from "../render3d/thrower/timing";
 import { thrownFor } from "./advice";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
 import {
@@ -25,6 +26,7 @@ const STORAGE_KEY = "discflightmaster.v1";
 /** a new name in January 2027: until then "on" was written down for everybody, also who never chose it */
 const AUTO_KEY = "discflightmaster.auto.v2";
 const WOBBLE_KEY = "discflightmaster.wobble";
+const THROWER_KEY = "discflightmaster.thrower";
 const PATH_KEY = "discflightmaster.path";
 /** the throws of a link, in the tab that opened it */
 const SHARED_KEY = "discflightmaster.shared";
@@ -113,6 +115,17 @@ export const notices = signal<string[]>([]);
 export const time = signal(0);
 export const playing = signal(false);
 export const rate = signal(1);
+/** seconds until the release, as a negative number, while the thrower runs up. 0 at any other time */
+export const runUp = signal(0);
+/** the thrower on the tee: wanted, and there */
+export const thrower = signal(true);
+export const throwerReady = signal(false);
+/** a device that can hardly draw the field: no run-up to wait for */
+export const slowDevice = signal(false);
+/** True when this throw is thrown by somebody. Extreme ones look quite different, so the disc flies by itself there. */
+export const hasThrower = computed(
+  () => thrower.value && throwerReady.value && canThrow(activeRun.value.entry.throw),
+);
 
 /** true once the 3D field has its photos, or cannot be shown at all */
 export const fieldReady = signal(false);
@@ -615,6 +628,7 @@ export function holdForChange(): void {
   batch(() => {
     adjusting.value = true;
     playing.value = false;
+    runUp.value = 0;
   });
 }
 /**
@@ -627,14 +641,22 @@ export function replay(): void {
     adjusting.value = false;
     if (!auto.value) return rewind();
     if (calm) return;
-    time.value = 0;
+    runUp.value = time.value = 0;
     playing.value = true;
   });
+}
+/** From the first step on. In auto mode, and for people who asked for less motion, from the release on. */
+function fromTee(): void {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  time.value = 0;
+  runUp.value =
+    hasThrower.value && !auto.value && !slowDevice.value && !calm ? -leadOf(activeRun.value.entry.throw) : 0;
 }
 
 export function seek(t: number): void {
   batch(() => {
     adjusting.value = false;
+    runUp.value = 0;
     time.value = Math.min(duration.value, Math.max(0, t));
   });
 }
@@ -642,19 +664,20 @@ export function seek(t: number): void {
 export function throwNow(): void {
   batch(() => {
     adjusting.value = false;
-    time.value = 0;
+    fromTee();
     playing.value = true;
   });
 }
 export function rewind(): void {
   playing.value = false;
-  time.value = 0;
+  runUp.value = time.value = 0;
 }
 export function togglePlay(): void {
   batch(() => {
     // whoever presses Throw is done with aiming: nothing that waited for the aim may stop this throw
     adjusting.value = false;
-    if (!playing.value && time.value >= duration.value) time.value = 0;
+    const ended = time.value >= duration.value;
+    if (!playing.value && (ended || (time.value === 0 && runUp.value === 0))) fromTee();
     playing.value = !playing.value;
   });
 }
@@ -759,6 +782,8 @@ export function start(): void {
   auto.value = readText(AUTO_KEY) === "on";
   wholeRelease.value = readText(WOBBLE_KEY) !== "alone";
   preview.value = readText(PATH_KEY) !== "off";
+  thrower.value = readText(THROWER_KEY) !== "off";
+  effect(() => void writeText(THROWER_KEY, thrower.value ? "on" : "off"));
   effect(() => void writeText(AUTO_KEY, auto.value ? "on" : "off"));
   effect(() => void writeText(WOBBLE_KEY, wholeRelease.value ? "whole" : "alone"));
   effect(() => void writeText(PATH_KEY, preview.value ? "on" : "off"));
@@ -814,7 +839,9 @@ if (typeof requestAnimationFrame !== "undefined") {
     };
     document.addEventListener("visibilitychange", onVisibility);
     let frame = requestAnimationFrame(function tick(now) {
-      const t = time.peek() + clockStep(now - last, hidden) * rate.peek();
+      // sent away during the run-up: the disc leaves at once
+      const before = hasThrower.peek() ? runUp.peek() : 0;
+      const t = time.peek() + before + clockStep(now - last, hidden) * rate.peek();
       last = now;
       hidden = document.hidden;
       if (t >= duration.peek()) {
@@ -824,7 +851,10 @@ if (typeof requestAnimationFrame !== "undefined") {
         });
         return;
       }
-      time.value = Math.max(0, t);
+      batch(() => {
+        runUp.value = Math.min(0, t);
+        time.value = Math.max(0, t);
+      });
       frame = requestAnimationFrame(tick);
     });
     return () => {

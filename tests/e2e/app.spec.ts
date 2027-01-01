@@ -481,6 +481,72 @@ test("nothing flies by itself after the first visit: a change waits for the Thro
   await page.context().close();
 });
 
+test("the thrower runs up before the release, not in auto mode, and can be sent away", async ({
+  browser,
+  baseURL,
+}) => {
+  test.slow();
+  const page = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await holdTime(page);
+  await page.addInitScript(() => localStorage.setItem("discflightmaster.met", "1"));
+  await page.goto(baseURL!);
+  const [pause, go] = ["Pause", "Throw"].map((name) => page.getByRole("button", { name, exact: true }));
+  const thrower = page.getByRole("button", { name: "Thrower", exact: true });
+  // Time in big steps looks like a slow device, and there he does not run up. So every throw gets a fresh page.
+  const fresh = async () => {
+    await page.reload();
+    await passUntil(page, () => thrower.isVisible());
+    await expect(go!).toBeVisible();
+  };
+  const at = async () => Number(await clock(page).inputValue());
+  const leaves = () => passUntil(page, async () => (await at()) > 0.2);
+  await fresh();
+  await expect(thrower).toHaveAttribute("aria-pressed", "true");
+
+  // the clock of the flight stands still until the disc leaves the hand, also while it is held during the run-up
+  await go!.click();
+  await pass(page, 600, 3);
+  expect(await at()).toBe(0);
+  await pause!.click();
+  await pass(page, 3000);
+  expect(await at()).toBe(0);
+  await go!.click();
+  await pass(page, 300, 2);
+  expect(await at()).toBe(0);
+  await leaves();
+
+  // the other hand
+  await clock(page).press("Home");
+  await page.getByRole("button", { name: "Left hand" }).click();
+  await fresh();
+  await go!.click();
+  await pass(page, 600, 3);
+  expect(await at()).toBe(0);
+  await leaves();
+
+  // sent away: the disc flies at once. He stays away after a reload
+  await thrower.click();
+  await expect(thrower).toHaveAttribute("aria-pressed", "false");
+  await fresh();
+  await expect(thrower).toHaveAttribute("aria-pressed", "false");
+  await go!.click();
+  await pass(page, 400, 4);
+  expect(await at()).toBeGreaterThan(0.2);
+
+  // back again, and in auto mode there is nothing to wait for
+  await thrower.click();
+  await page.getByRole("button", { name: "Auto", exact: true }).click();
+  await page.reload();
+  await passUntil(page, () => thrower.isVisible());
+  await passUntil(page, () => pause!.isVisible());
+  await pass(page, 400, 4);
+  expect(await at()).toBeGreaterThan(0.2);
+  expect(errors).toEqual([]);
+  await page.context().close();
+});
+
 test("in auto mode, letting go of a slider throws again", async ({ browser, baseURL }) => {
   const page = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
   await holdTime(page);
