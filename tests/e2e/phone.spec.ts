@@ -178,8 +178,9 @@ for (const [width, height] of [
         (await t.textContent())!,
       ).toBeLessThanOrEqual(0);
     for (let i = 0; i < (await tabs.count()); i++) {
-      // a click fails when something lies over the button
-      await tabs.nth(i).click({ timeout: 3000 });
+      // a click fails when something lies over the button. It waits for two or three pictures first, and without a
+      // graphics card each can take a second
+      await tabs.nth(i).click({ timeout: 15_000 });
       await expect(tabs.nth(i)).toHaveAttribute("aria-current", "true");
     }
     await button(page, "Close the settings").click();
@@ -377,7 +378,7 @@ test("upright the own camera and five throws are all in reach", async ({ page })
     ...(await page.locator(".picks button").all()),
     ...(await page.locator(".cameras > .segmented button").all()),
   ])
-    await part.click({ timeout: 3000 });
+    await part.click({ timeout: 15_000 });
   await expect(page.locator(".picks button").last()).toHaveAttribute("aria-pressed", "true");
 });
 
