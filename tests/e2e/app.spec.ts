@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { holdTime, pass, passUntil } from "./clock";
 
 const number = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
 const clock = (page: Page) => page.getByRole("slider", { name: "Time in the flight" });
@@ -11,6 +12,11 @@ const cell = (page: Page, nth: number, name: string): Promise<string> =>
     .locator("td")
     .nth(nth)
     .innerText();
+/** The numbers of all throws. The likely ranges come a moment after the rest, later still on a slow machine. */
+async function tables(page: Page): Promise<string[]> {
+  await expect(page.locator(".sign .tables")).not.toContainText("\u2026", { timeout: 15_000 });
+  return page.locator(".sign tbody").allInnerTexts();
+}
 const throwsShown = (page: Page) => page.locator(".sign table").first().locator("thead .badge");
 /** One number of the selected throw from the card. */
 const card = (page: Page, name: string) =>
@@ -113,15 +119,10 @@ test("compares five throws, keeps them after a reload and in a share link", asyn
   await expect(page.getByRole("button", { name: "Five throws is the limit" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "5 of 5" })).toBeDisabled();
   await page.getByRole("textbox", { name: "Name of this throw" }).fill("Big hyzer");
-  const numbers = async (p: Page) => {
-    // the ranges are measured a moment after the flights
-    await expect(p.locator(".sign .tables")).not.toContainText("\u2026", { timeout: 15_000 });
-    return p.locator(".sign tbody").allInnerTexts();
-  };
-  const table = await numbers(page);
+  const table = await tables(page);
   await page.reload();
   await expect(throwsShown(page)).toHaveCount(5);
-  expect(await numbers(page)).toEqual(table);
+  expect(await tables(page)).toEqual(table);
 
   await page.getByRole("button", { name: "Share link" }).click();
   const link = await page.locator(".popover input").inputValue();
@@ -129,7 +130,7 @@ test("compares five throws, keeps them after a reload and in a share link", asyn
   const other = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await other.goto(link);
   await expect(throwsShown(other)).toHaveCount(5);
-  expect(await numbers(other)).toEqual(table);
+  expect(await tables(other)).toEqual(table);
   await other.context().close();
 });
 
@@ -228,13 +229,13 @@ test("another place changes the flight, the ground and the numbers, and is share
   await set(page, "Temperature", "-5");
   await page.getByRole("combobox", { name: "Lands on" }).selectOption("ice");
   await expect(place).toHaveValue("");
-  const table = await page.locator(".sign tbody").allInnerTexts();
+  const table = await tables(page);
   await page.getByRole("button", { name: "Share link" }).click();
   const link = await page.locator(".popover input").inputValue();
   const other = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await other.goto(link);
   await expect(number(other, "Slope to the side")).toHaveValue("-6");
-  expect(await other.locator(".sign tbody").allInnerTexts()).toEqual(table);
+  expect(await tables(other)).toEqual(table);
   await other.context().close();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Reset", exact: true }).click();
@@ -268,7 +269,7 @@ test("a bad wobble brings a bad release along, or comes alone", async ({ page })
 
 test("opening a link keeps the visitor's own throws", async ({ page }) => {
   await set(page, "Hyzer", "33");
-  const own = await page.locator(".sign tbody").allInnerTexts();
+  const own = await tables(page);
   await page.goto("about:blank");
   await page.goto("./#v=1&u=m&f=Friend~destroyer~BR~26~1100~9~0~0~0~1~0~0~0~15");
   await expect(page.getByRole("textbox", { name: "Name of this throw" })).toHaveValue("Friend");
@@ -277,7 +278,7 @@ test("opening a link keeps the visitor's own throws", async ({ page }) => {
   await page.reload();
   await expect(number(page, "Hyzer")).toHaveValue("12");
   await page.getByRole("button", { name: "Back to my throws" }).click();
-  expect(await page.locator(".sign tbody").allInnerTexts()).toEqual(own);
+  expect(await tables(page)).toEqual(own);
 });
 
 test("an unreadable link leaves the throws alone", async ({ page }) => {
@@ -357,14 +358,21 @@ test("a value outside the slider can still be typed", async ({ page }) => {
 
 test("letting go of a slider throws again", async ({ browser, baseURL }) => {
   const page = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
+  await holdTime(page);
   await page.goto(baseURL!);
-  await page.getByRole("button", { name: "Pause" }).click();
+  const pause = page.getByRole("button", { name: "Pause" });
+  await passUntil(page, () => pause.isVisible());
+  await pause.click();
   await clock(page).press("End");
   const slider = page.getByRole("slider", { name: "Speed", exact: true });
   await slider.focus();
   await slider.press("ArrowRight");
-  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-  await expect.poll(async () => Number(await clock(page).inputValue())).toBeLessThan(3);
+  await passUntil(page, () => pause.isVisible());
+  // from the start, and in real time
+  const from = Number(await clock(page).inputValue());
+  expect(from).toBeLessThan(0.5);
+  await pass(page, 1000);
+  expect(Number(await clock(page).inputValue()) - from).toBeCloseTo(1, 1);
   await expect(number(page, "Speed")).toHaveValue("98");
   await page.context().close();
 });
@@ -404,13 +412,16 @@ test("auto mode throws a new throw at once, without it the Throw button does", a
   baseURL,
 }) => {
   const page = await (await browser.newContext({ reducedMotion: "no-preference" })).newPage();
+  await holdTime(page);
   await page.goto(baseURL!);
   const [pause, auto] = ["Pause", "Auto"].map((name) => page.getByRole("button", { name, exact: true }));
   const add = page.getByRole("button", { name: "New throw", exact: true });
+  const flies = () => passUntil(page, () => pause!.isVisible());
+  await flies();
   await pause!.click();
   await expect(auto!).toHaveAttribute("aria-pressed", "true");
   await add.click();
-  await expect(pause!).toBeVisible();
+  await flies();
   await expect(throwsShown(page)).toHaveCount(2);
   await expect(page.locator(".card .badge")).toHaveText("2");
 
@@ -418,13 +429,15 @@ test("auto mode throws a new throw at once, without it the Throw button does", a
   await expect(auto!).toHaveAttribute("aria-pressed", "false");
   await add.click();
   await set(page, "Hyzer", "20");
+  await pass(page, 2000);
   await expect(page.getByRole("button", { name: "Throw", exact: true })).toBeVisible();
   await expect(clock(page)).toHaveValue("0");
   await page.getByRole("button", { name: "Throw", exact: true }).click();
-  await expect(pause!).toBeVisible();
+  await flies();
   // remembered, and nothing flies on its own
   await page.reload();
   await expect(auto!).toHaveAttribute("aria-pressed", "false");
+  await pass(page, 5000);
   await expect(page.getByRole("button", { name: "Throw", exact: true })).toBeVisible();
   await page.context().close();
 });

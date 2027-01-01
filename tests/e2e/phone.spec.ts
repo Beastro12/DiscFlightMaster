@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { holdTime, passUntil } from "./clock";
 
 const START = "./#v=1&u=m&f=Reference~destroyer~BR~26.8224~1100~9~0~0~0~1~0~0~0~15";
 const clock = (page: Page) => page.getByRole("slider", { name: "Time in the flight" });
@@ -131,12 +132,13 @@ test("the thumb pad aims to a tenth of a degree", async ({ page }) => {
 test("the thumb pad leaves the picture while the disc flies", async ({ page }) => {
   await open(page, 667, 375);
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await holdTime(page);
   await page.reload();
   // it flies as soon as the field is there
-  await expect(page.locator(".play")).toHaveText("Pause", { timeout: 20_000 });
+  const pause = page.locator(".play", { hasText: "Pause" });
+  await passUntil(page, () => pause.isVisible());
   await expect(page.locator(".aim")).toBeHidden();
-  // pressed from inside: without a graphics card the page is too busy drawing to wait for a still button
-  await page.locator(".play", { hasText: "Pause" }).dispatchEvent("click");
+  await pause.click();
   await expect(page.locator(".aim")).toBeVisible();
 });
 

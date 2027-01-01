@@ -103,7 +103,13 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
       : { left: 0, right, below: b.bottom - a.top, buttons };
   };
   let alive = true;
-  let wasPlaying = false;
+  /** the disc flew, or a finger moved the camera: pictures have to keep up */
+  let wasBusy = false;
+  /** when the camera was last moved by hand */
+  let handled = Number.NEGATIVE_INFINITY;
+  /** how long the page was left alone before the last picture, and the timer for it */
+  let rest = 0;
+  let resting = 0;
   /** pixel ratio of the picture as it is now */
   let drawnAt = full;
   const setPixels = (to: number) => {
@@ -125,9 +131,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     }, 300);
   };
   const watchSpeed = (gap: number) => {
-    const counts = playing.peek() && wasPlaying;
-    wasPlaying = playing.peek();
-    if (!counts || (paced && gap < 60)) return;
+    if (paced && gap < 60) return;
     since.pictures++;
     since.ms += gap;
     if (since.before && since.pictures === 20) {
@@ -159,8 +163,16 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   };
   let drawn = 0;
 
-  const request = () => {
+  const next = () => {
+    resting = 0;
     if (!frame && !lost) frame = requestAnimationFrame(draw);
+  };
+  // Where one picture takes longer than a tenth of a second, drawing one after the other leaves no time for taps and
+  // for everything else the page does. Then it rests in between.
+  const request = () => {
+    if (frame || resting || lost) return;
+    if (rest) resting = window.setTimeout(next, rest);
+    else next();
   };
   const scene = new FieldScene(canvas, { small, onChange: request });
 
@@ -168,7 +180,12 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
 
   function draw(now: number): void {
     frame = 0;
-    watchSpeed(now - drawn);
+    const took = now - drawn - rest;
+    // the first picture after a pause says nothing about how long pictures take
+    const busy = playing.peek() || now - handled < 300;
+    rest = busy && wasBusy && took > 100 ? Math.min(200, took / 2) : 0;
+    if (busy && wasBusy) watchSpeed(took);
+    wasBusy = busy;
     drawn = now;
     clearTimeout(sharpen);
     setPixels(ratio);
@@ -207,6 +224,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     scene.resize(clientWidth, clientHeight, ratio, covered());
     // resizing clears the canvas, so draw in the same frame to avoid a flash
     cancelAnimationFrame(frame);
+    clearTimeout(resting);
+    resting = 0;
     draw(performance.now());
   });
   size.observe(canvas);
@@ -242,6 +261,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   // Touching the picture makes the camera the visitor's own: from a camera that flies along it goes on flying along,
   // from one that stands still it stays.
   const moved = (move: () => void) => {
+    handled = performance.now();
     move();
     request();
   };
@@ -272,7 +292,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     e.preventDefault(); // without this the browser never gives the context back
     lost = true;
     cancelAnimationFrame(frame);
-    frame = 0;
+    clearTimeout(resting);
+    frame = resting = 0;
     setStatus("lost");
   };
   const onRestored = () => {
@@ -289,6 +310,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     stop();
     size.disconnect();
     cancelAnimationFrame(frame);
+    clearTimeout(resting);
     clearTimeout(sharpen);
     letGo();
     aside();

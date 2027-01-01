@@ -1,6 +1,8 @@
 name: CI
+# The live branch is checked by the publishing run (pages.yml), with the same steps.
 on:
   push:
+    branches-ignore: [main]
   pull_request:
 permissions:
   contents: read
