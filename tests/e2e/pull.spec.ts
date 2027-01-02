@@ -121,7 +121,8 @@ test("a drag that starts beside the marker turns the camera, and the wheel chang
 
 test("without a mouse: the button in the settings, the arrow keys and Escape", async ({ page }) => {
   await open(page);
-  await button(page, "Throw settings").click();
+  await button(page, "Coach").click();
+  await button(page, "Reach a spot").click();
   await button(page, "Pull the landing").click();
   await expect(says(page)).toBeVisible();
   await page.locator("canvas").focus();
@@ -169,13 +170,14 @@ for (const width of [1440, 1280, 1024, 920])
   }) => {
     await open(page, width, 720);
     const cameras = ["Flight", "Tee", "Close", "Side", "Above", "Fit"];
-    await button(page, "Throw settings").click();
+    await button(page, "Coach").click();
+    await button(page, "Reach a spot").click();
     await button(page, "Pull the landing").click();
     await expectFree(page, width, cameras);
     await page
       .locator(".drawer")
       .getByRole("button", { name: "Close the panel" })
-      .or(button(page, "Throw settings"))
+      .or(button(page, "Coach"))
       .first()
       .click();
     await expect(page.locator(".drawer")).toHaveCount(0);
@@ -195,7 +197,8 @@ test("moving a landing teaches the graphics chip nothing new at every step", asy
   });
   const links = () => page.evaluate(() => (window as unknown as { links: number }).links);
   await open(page);
-  await button(page, "Throw settings").click();
+  await button(page, "Coach").click();
+  await button(page, "Reach a spot").click();
   await button(page, "Pull the landing").click();
   await page.locator("canvas").focus();
   const right = async (to: RegExp) => {

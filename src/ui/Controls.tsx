@@ -253,7 +253,7 @@ export function ForIt() {
       </button>
       <p class="hint">
         {miss
-          ? `With your speed this disc ${miss.mando ? "has no line round the mando" : `gets no nearer than ${show("distance", units.value, miss.away)} from the basket`}. Try another disc, or look in Shots`
+          ? `With your speed this disc ${miss.mando ? "has no line round the mando" : `gets no nearer than ${show("distance", units.value, miss.away)} from the basket`}. Try another disc, or ask Coach which shot gets there`
           : aimed
             ? "Sets aim, launch, hyzer and power so the disc comes to rest at the basket"
             : "Sets launch and hyzer to fly farthest with this slope and wind"}

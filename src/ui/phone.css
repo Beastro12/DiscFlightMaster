@@ -45,6 +45,8 @@ body:has(.sim.full) {
 /* upper edge */
 .phone .bar {
   position: absolute;
+  /* its menu lies on the numbers */
+  z-index: 2;
   top: calc(8px + var(--cut-top));
   left: var(--l);
   display: flex;
@@ -177,6 +179,14 @@ body:has(.sim.full) {
   grid-template-columns: 1fr 1fr;
   gap: 16px;
   width: 560px;
+}
+.phone .bar .on-field .menu,
+.sideways:not(.open) .bar .on-field .menu {
+  right: auto;
+  left: 0;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  width: 290px;
 }
 .phone .pops > .glass {
   display: flex;

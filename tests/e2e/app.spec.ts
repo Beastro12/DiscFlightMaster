@@ -1,9 +1,16 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { holdTime, pass, passUntil } from "./clock";
 
-type Part = "Throw" | "Disc" | "Place" | "Shots" | "Result" | "Work on" | "More";
+const COACH = ["Which shot", "Work on", "Reach a spot", "My numbers"] as const;
+type Part = "Throw" | "Disc" | "Place" | "Result" | "More" | (typeof COACH)[number];
 /** Opens a part of the settings at the right, when it is not open already. */
 async function open(page: Page, part: Part): Promise<void> {
+  if (COACH.some((c) => c === part)) {
+    const coach = page.locator(".tools").getByRole("button", { name: "Coach", exact: true });
+    if ((await coach.getAttribute("aria-expanded")) !== "true") await coach.click();
+    await page.locator(".coach > .segmented").getByRole("button", { name: part, exact: true }).click();
+    return;
+  }
   const name = part === "Throw" ? "Throw settings" : part;
   const word = page.locator(".tools").getByRole("button", { name, exact: true });
   if ((await word.getAttribute("aria-expanded")) !== "true") await word.click();
@@ -842,7 +849,7 @@ test("which shot: side by side, searched again when the wind turns, and kept wit
   await page.reload();
   const card = page.getByRole("region", { name: "Numbers of this throw" });
   const own = (await card.locator(".thrown").textContent())!;
-  await open(page, "Shots");
+  await open(page, "Which shot");
   await page.getByRole("button", { name: /^Basket at 80/ }).click();
   const list = page.locator('section[aria-label="Shots"]');
   const shots = page.locator(".shots button.shot");
@@ -955,11 +962,11 @@ test("throws from the field: typed in a table that is not lost, and the data as 
 });
 
 test("the shots are for the throw on the field until own numbers are entered", async ({ page }) => {
-  await open(page, "Shots");
+  await open(page, "Which shot");
   await page.getByRole("button", { name: /^Basket at 80/ }).click();
   const whose = page.locator(".whose");
   const says = async (words: RegExp) => {
-    await open(page, "Shots");
+    await open(page, "Which shot");
     await expect(whose).toContainText(words);
   };
   await says(/With the throw on the field\s*Backhand 97/);
@@ -1198,7 +1205,7 @@ test("with neither backhand nor forehand there is an answer, not an endless sear
     localStorage.setItem("discflightmaster.numbers.v1", JSON.stringify({ backhand: none, forehand: none }));
   });
   await page.reload();
-  await open(page, "Shots");
+  await open(page, "Which shot");
   await page.getByRole("button", { name: /^Basket at 80/ }).click();
   await expect(page.getByText("Nothing to try: tick backhand or forehand")).toBeVisible();
   await expect(page.getByText(/Trying throws/)).toHaveCount(0);

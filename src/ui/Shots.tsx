@@ -42,7 +42,18 @@ import {
 import { changed, type Grade, gradesOf, noneSafe } from "../state/order";
 import { enterMine, player } from "../state/player";
 import { CIRCLE, KINDS } from "../state/shots";
-import { endLineup, entries, lineup, ownRun, replay, STYLES, setAir, setGround, units } from "../state/store";
+import {
+  endLineup,
+  entries,
+  lineup,
+  openTab,
+  ownRun,
+  replay,
+  STYLES,
+  setAir,
+  setGround,
+  units,
+} from "../state/store";
 import { quantity, show } from "../state/units";
 import { windReading } from "./Controls";
 import { Segmented } from "./Segmented";
@@ -72,7 +83,6 @@ export function Shots() {
         >
           Basket at {show("distance", units.value, BASKET)}
         </button>
-        <Mine />
       </div>
     );
   return (
@@ -81,7 +91,6 @@ export function Shots() {
       <Whose />
       <Wanted />
       <List />
-      <Mine />
     </div>
   );
 }
@@ -173,17 +182,7 @@ function Whose() {
         {used.map((type) => `${WHAT[type]} ${show("speed", units.value, all[type].speedMs)}`).join(", ") ||
           "None"}
       </span>
-      <button
-        type="button"
-        onClick={() => {
-          mineOpen.value = true;
-          requestAnimationFrame(() => {
-            const box = document.querySelector<HTMLElement>(".shots .mine");
-            box?.scrollIntoView({ block: "start" });
-            box?.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
-          });
-        }}
-      >
+      <button type="button" onClick={() => openTab("mine")}>
         Change
       </button>
     </p>
@@ -236,7 +235,7 @@ function List() {
       {sure ? (
         <p class="hint" role="status">
           {throwsNothing.value
-            ? "Nothing to try: tick backhand or forehand in My numbers below."
+            ? "Nothing to try: tick backhand or forehand in My numbers."
             : list.length === 0
               ? `No shot like that gets ${mandoCounts(ownRun.value.entry.ground) ? "round the mando" : "there"}. Try another line, or put more discs in your bag.`
               : nobody
@@ -322,7 +321,6 @@ function Row({ of: o, i, grade }: { of: Option; i: number; grade: Grade }) {
 
 // --- my numbers ---
 
-const mineOpen = signal(false);
 const editing = signal<ThrowType>("backhand");
 const LABELS: Record<(typeof SPREAD_KEYS)[number], string> = {
   speedMs: "Speed",
@@ -347,15 +345,8 @@ export function Mine() {
   const own = fieldThrows.value.filter((f) => (f.throwType ?? "backhand") === type).map((f) => f.release);
   const fromFile = own.length >= ENOUGH ? fromThrows(own, type) : null;
   return (
-    <details class="mine" open={mineOpen.value} onToggle={(e) => (mineOpen.value = e.currentTarget.open)}>
-      <summary>
-        My numbers
-        <small>
-          {TYPES.filter((k) => player.value[k].used)
-            .map((k) => `${WHAT[k]} ${show("speed", units.value, player.value[k].speedMs)}`)
-            .join(", ") || "None"}
-        </small>
-      </summary>
+    <div class="mine">
+      <p class="hint">What you throw. Which shot and Work on count with these numbers.</p>
       <Segmented
         label="Numbers for"
         value={type}
@@ -415,7 +406,7 @@ export function Mine() {
           </div>
         </>
       )}
-    </details>
+    </div>
   );
 }
 
