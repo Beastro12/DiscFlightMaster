@@ -113,7 +113,7 @@ export const runUp = signal(0);
 /** the thrower on the tee: wanted, and there */
 export const thrower = signal(true);
 export const throwerReady = signal(false);
-/** a device that can hardly draw the field: no run-up to wait for */
+/** a computer without a graphics chip can hardly draw the field: no run-up to wait for */
 export const slowDevice = signal(false);
 /** True when this throw is thrown by somebody. Extreme ones look quite different, so the disc flies by itself there. */
 export const hasThrower = computed(

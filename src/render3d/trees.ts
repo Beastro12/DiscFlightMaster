@@ -84,10 +84,10 @@ export const fairway = (x: number): number => 13 + 0.1 * Math.max(0, x);
  * Trees along the fairway, close enough to rush past. The front row on each side is evenly spaced: with chance alone
  * there were stretches with nothing to show the speed. Behind it the wood gets denser. Same places on every load.
  */
-export function fairwaySpots(small: boolean): Tree[] {
+export function fairwaySpots(): Tree[] {
   const rnd = random(41);
   const out: Tree[] = [];
-  const gap = small ? 6.2 : 5;
+  const gap = 5;
   for (const side of [-1, 1])
     for (let x = 8; x < 250; x += gap) {
       const at = (from: number, spread: number) => side * (fairway(x) + from + rnd() * spread);
@@ -99,10 +99,10 @@ export function fairwaySpots(small: boolean): Tree[] {
 }
 
 /** The wood behind the fairway trees and all round the field, thick enough that nothing shows through. */
-export function woodSpots(small: boolean): Tree[] {
+export function woodSpots(): Tree[] {
   const rnd = random(23);
   const out: Tree[] = [];
-  const step = small ? 11 : 8.5;
+  const step = 8.5;
   for (let x = -110; x < 380; x += step)
     for (let y = -130; y < 130; y += step) {
       const [px, py] = [x + rnd() * step, y + rnd() * step];
@@ -119,7 +119,7 @@ export function woodSpots(small: boolean): Tree[] {
     [292, 162],
     [330, 205],
   ] as const) {
-    const count = Math.round((Math.PI * (long + wide)) / (small ? 8 : 6));
+    const count = Math.round((Math.PI * (long + wide)) / 6);
     for (let i = 0; i < count; i++) {
       const [a, far] = [((i + rnd()) / count) * 2 * Math.PI, 0.98 + rnd() * 0.06];
       out.push(tree(rnd, 120 + Math.cos(a) * long * far, Math.sin(a) * wide * far, [2, 3, 5, 3]));
@@ -452,13 +452,12 @@ export class Trees {
 
   constructor(
     root: Group,
-    small: boolean,
     pictures: Pictures,
     sky: Texture,
     private readonly land: Land,
   ) {
-    this.spots = fairwaySpots(small);
-    this.wood = woodSpots(small);
+    this.spots = fairwaySpots();
+    this.wood = woodSpots();
     this.open = this.wood;
     const room = Math.max(this.spots.length, woodOf({ ...LEVEL, gapM: 1 })!.trees.length) + this.wood.length;
     this.kinds = KINDS.map((kind, i) => {
@@ -470,7 +469,7 @@ export class Trees {
     });
     for (const k of this.kinds) root.add(k.mesh);
 
-    const size = small ? 1024 : 2048;
+    const size = 2048;
     this.shade = new WebGLRenderTarget(size, size / 2, {
       depthBuffer: false,
       generateMipmaps: true,
@@ -504,8 +503,8 @@ export class Trees {
   }
 
   /** Fewer trees in the wood. The ones along the fairway stay: they show the speed, and real ones can be hit. */
-  thin(): void {
-    this.thinned = true;
+  thin(on: boolean): void {
+    this.thinned = on;
     this.fill();
   }
 

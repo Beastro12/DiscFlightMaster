@@ -80,8 +80,6 @@ export interface Look {
 const LOOK: Look = { lines: "trail", clear: true, ground: false, start: true, frozen: false };
 
 export interface FieldOptions {
-  /** less texture and geometry for phones */
-  small: boolean;
   /** called when the pictures have arrived */
   onChange?: () => void;
 }
@@ -155,10 +153,9 @@ export class FieldScene {
     sun.position.copy(SUN);
     this.scene.add(sun);
     const sky = skyTexture(this.pictures, (image) => (this.photo = image));
-    this.trees = new Trees(this.root, options.small, this.pictures, sky, this.land);
+    this.trees = new Trees(this.root, this.pictures, sky, this.land);
     this.sky = addEnvironment(
       this.root,
-      options.small,
       this.pictures,
       sky,
       this.trees.shade.texture,
@@ -212,10 +209,10 @@ export class FieldScene {
     else this.pictures.whenDone(call);
   }
 
-  /** For a device that cannot keep up: leaves out the standing grass and half of the wood. */
-  simplify(): void {
-    this.root.getObjectByName("tufts")!.visible = false;
-    this.trees.thin();
+  /** For a computer without a graphics chip: leaves out the standing grass and half of the wood, or brings them back. */
+  simplify(on: boolean): void {
+    this.root.getObjectByName("tufts")!.visible = !on;
+    this.trees.thin(on);
   }
 
   // --- the thrower ---

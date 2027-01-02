@@ -156,8 +156,9 @@ button.primary:hover {
 .segmented {
   display: flex;
 }
+/* as wide as its word asks for: with equal shares the longest word loses its room at the edge */
 .segmented button {
-  flex: 1;
+  flex: 1 1 auto;
   padding: 0 12px;
   border-radius: 0;
   margin-left: -1px;

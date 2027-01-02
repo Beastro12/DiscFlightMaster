@@ -482,11 +482,65 @@ test("a mando says by how much the disc passes or misses it", async ({ page }) =
   await expect(met).toHaveText(/^Misses the mando by 29\sm$/);
 });
 
+test("no word touches the edge of its switch", async ({ page }) => {
+  await open(page, 956, 369);
+  const tight = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>(".segmented button")]
+        .filter((e) => e.offsetWidth)
+        .flatMap((e) => {
+          const words = document.createRange();
+          words.selectNodeContents(e);
+          const [w, b] = [words.getBoundingClientRect(), e.getBoundingClientRect()];
+          const room = Math.min(w.left - b.left, b.right - w.right);
+          return room < 6 ? [`${e.textContent}: ${room.toFixed(1)} px`] : [];
+        }),
+    );
+  await page.locator(".cameras [aria-expanded]").click();
+  await page.locator(".cameras .menu button", { hasText: "Follow" }).click();
+  await expect(page.locator(".cameras > .segmented")).toBeVisible();
+  expect(await tight()).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.locator(".gear").click();
+  const tabs = page.locator(".drawer nav button:not([aria-label])");
+  expect(await tabs.count()).toBeGreaterThan(2);
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    expect(await tight()).toEqual([]);
+  }
+});
+
 test.describe("with the dots of a real phone", () => {
-  test.use({ deviceScaleFactor: 2.625 });
+  test.use({ deviceScaleFactor: 3 });
+  const dots = (page: Page) =>
+    page.locator(".field3d canvas").evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
+
   test("a still picture is sharp", async ({ page }) => {
     await open(page, 956, 369);
-    const canvas = page.locator(".field3d canvas");
-    await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width)).toBe(956 * 2.5);
+    await expect.poll(() => dots(page)).toBe(3);
+  });
+
+  // The judge of speed once took a resting finger for a slow phone, and the picture stayed blurry from then on.
+  test("the picture stays sharp while a finger moves it, rests and moves on", async ({ page }) => {
+    // a graphics chip that needs no time: what is left is how the app judges it
+    await page.addInitScript(() => {
+      const chip = WebGL2RenderingContext.prototype;
+      chip.drawElements = chip.drawArrays = chip.drawElementsInstanced = chip.drawArraysInstanced = () => {};
+    });
+    await open(page, 956, 369);
+    await expect.poll(() => dots(page)).toBe(3);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: 150 }] });
+    await touch("touchStart", 400);
+    for (let i = 1; i <= 14; i++) {
+      await touch("touchMove", 400 + i * 4);
+      // the finger rests: no picture is wanted in this time
+      await page.waitForTimeout(220);
+      expect(await dots(page)).toBe(3);
+    }
+    for (let i = 1; i <= 20; i++) await touch("touchMove", 456 - i * 4);
+    expect(await dots(page)).toBe(3);
+    await touch("touchEnd");
   });
 });
