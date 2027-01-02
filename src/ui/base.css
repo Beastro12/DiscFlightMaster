@@ -1411,8 +1411,7 @@ input[type="range"] {
 
 /* the shots for a basket, side by side: number and colour are those on the field */
 .shots,
-.shots > section,
-.mine[open] {
+.shots > section {
   display: grid;
   gap: 8px;
 }
@@ -1538,16 +1537,6 @@ input[type="range"] {
 .lined-up p {
   margin: 0;
 }
-.mine summary {
-  padding: 8px 0;
-  font-weight: 600;
-  cursor: pointer;
-}
-.mine summary small {
-  margin-left: 8px;
-  color: var(--muted);
-  font-weight: 400;
-}
 .my-numbers {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px 96px;
@@ -1672,4 +1661,67 @@ a.button {
 .sim:has(.pull) .aim,
 .sim:has(.pull) .aiming {
   visibility: hidden;
+}
+
+/* Coach: its parts stand in one line, or in two where that is too narrow */
+.coach {
+  display: grid;
+  gap: 12px;
+}
+.coach > .segmented {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.coach > .segmented button {
+  padding: 0 8px;
+  font: 600 17px / 1 var(--display);
+}
+.mine {
+  display: grid;
+  gap: 10px;
+}
+
+/* the last five: what was different stands below the disc */
+.flights.last li {
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  gap: 8px;
+}
+.flights.last li p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.flights.last li small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.flights.last li .keep {
+  width: auto;
+  min-width: 58px;
+  padding: 0 10px;
+}
+.flights.last .hint {
+  margin: 0 0 8px;
+}
+/* a choice with a sentence */
+.menu .way {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  height: auto;
+  padding: 8px 10px;
+  text-align: left;
+}
+.card .menu .way small {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.menu .way[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
 }

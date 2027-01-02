@@ -104,7 +104,7 @@ for (const [width, height, least] of [
     }
     // the settings: every part, no list longer than two and a half screens, nothing to push sideways
     await button(page, "Settings").click();
-    for (const part of ["Throw", "Disc", "Place", "Shots", "Work on", "Result"]) {
+    for (const part of ["Throw", "Disc", "Place", "Coach", "Result"]) {
       await page.locator(".drawer nav button", { hasText: part }).click();
       const body = page.locator(".drawer-body");
       expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth), part).toBeLessThanOrEqual(0);
@@ -243,10 +243,11 @@ test("settings change the throw, numbers open the settings they come from", asyn
   await expect(card(page, "Carry")).toBeVisible();
 });
 
-test("what to work on has its own tab, and nothing to push sideways", async ({ page }) => {
+test("what to work on is a part of Coach, and nothing to push sideways", async ({ page }) => {
   await open(page, 956, 369);
   await button(page, "Settings").click();
-  await page.locator(".drawer nav button", { hasText: "Work on" }).click();
+  await page.locator(".drawer nav button", { hasText: "Coach" }).click();
+  await button(page, "Work on").click();
   await button(page, "Straighter").click();
   const step = page.locator(".drawer .step").first();
   await expect(step).toBeVisible({ timeout: 25_000 });
@@ -263,7 +264,7 @@ test("the shots for a basket stay on the field when the settings close", async (
   await page.addInitScript(() => localStorage.setItem("discflightmaster.bag.v1", "[]"));
   await open(page, 956, 369);
   await button(page, "Settings").click();
-  await page.locator(".drawer nav button", { hasText: "Shots" }).click();
+  await page.locator(".drawer nav button", { hasText: "Coach" }).click();
   await button(page, "Basket at 80\u00a0m").click();
   const shots = page.locator(".shots button.shot");
   await expect(shots.first()).toContainText("Best here", { timeout: 40_000 });
@@ -574,3 +575,33 @@ test("with ?speed the page says how fast it draws, and without it nothing of tha
   await expect(says).toContainText(/one picture costs [\d.]+ ms/, { timeout: 30_000 });
   await expect(says).toContainText("1 dot a point, 956 × 369");
 });
+
+for (const [width, height] of [
+  [956, 369],
+  [667, 331],
+  [440, 760],
+] as const)
+  test(`which throws lie on the field is one button at ${width} x ${height}`, async ({ page }) => {
+    await open(page, width, height);
+    await button(page, "New throw").click();
+    const choice = page.getByRole("button", { name: /^Throws on the field: / });
+    await expect(choice).toHaveText("All");
+    await choice.click();
+    for (const way of await page.locator(".menu .way").all()) await expect(way).toBeInViewport({ ratio: 1 });
+    await page.locator(".menu .way", { hasText: "One" }).click();
+    await expect(page.locator(".menu")).toHaveCount(0);
+    await expect(choice).toHaveText("One");
+    await expect(page.locator(".picks button")).toHaveCount(2);
+    await choice.click();
+    await page.locator(".menu .way", { hasText: "Last 5" }).click();
+    await expect(page.locator(".picks button")).toHaveCount(0);
+    await expect(button(page, "Clear the throws before this one")).toBeInViewport({ ratio: 1 });
+    // Coach holds its four parts without pushing sideways
+    await button(page, "Settings").click();
+    await page.locator(".drawer nav button", { hasText: "Coach" }).click();
+    for (const part of ["Work on", "Reach a spot", "My numbers", "Which shot"]) {
+      await button(page, part).click();
+      const body = page.locator(".drawer-body");
+      expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth), part).toBeLessThanOrEqual(0);
+    }
+  });

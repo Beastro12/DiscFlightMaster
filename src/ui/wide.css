@@ -488,8 +488,17 @@
   white-space: nowrap;
 }
 
-.wide .all-throws {
-  min-width: 100px;
+/* which throws lie on the field: the first thing in the row, set apart from the throws */
+.wide .chips > .on-field {
+  margin-right: 6px;
+  padding-right: 6px;
+  border-right: 1px solid rgb(255 255 255 / 0.28);
+}
+.wide .chips > .on-field button {
+  padding: 0 9px;
+}
+.throw-chip:not(:has(.eye)) .pick-throw {
+  padding-right: 10px;
 }
 
 /* a word in between: below the trays at the upper edge */

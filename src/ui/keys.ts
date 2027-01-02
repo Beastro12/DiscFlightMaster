@@ -5,10 +5,12 @@ import {
   camera,
   entries,
   isOwn,
+  onField,
   panel,
   pick,
   playing,
   READY_MODES,
+  runs,
   seek,
   time,
   togglePlay,
@@ -75,7 +77,9 @@ export function installKeys(): void {
     else if (e.key === "Escape" && panel.value) panel.value = false;
     else if (shortcuts.value && Object.hasOwn(LETTERS, e.key.toLowerCase())) LETTERS[e.key.toLowerCase()]!();
     else if (shortcuts.value && /^[1-5]$/.test(e.key)) {
-      const hit = entries.value.find((x) => x.slot === Number(e.key) - 1);
+      const n = Number(e.key) - 1;
+      // the last five count on past five, so there it is the place in the row
+      const hit = onField.value === "last" ? runs.value[n]?.entry : entries.value.find((x) => x.slot === n);
       if (hit) pick(hit.id);
     } else return;
     e.preventDefault();

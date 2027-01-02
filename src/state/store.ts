@@ -1,5 +1,5 @@
-import { batch, computed, effect, signal } from "@preact/signals";
-import { DEFAULT_DISC_ID } from "../data/discs";
+import { batch, computed, effect, signal, untracked } from "@preact/signals";
+import { DEFAULT_DISC_ID, shortName } from "../data/discs";
 import { discOf, isDisc, type Make, withMake } from "../data/discs/own";
 import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
 import { canThrow, leadOf } from "../render3d/thrower/timing";
@@ -12,6 +12,17 @@ import { fromBasket, mandoBy } from "./place";
 import { flyVersions, type Range } from "./range";
 import { readText, thisTab, whenOthersWrite, writeText } from "./saved";
 import { CIRCLE, shotsAt, steady } from "./shots";
+import {
+  besides,
+  EMPTY,
+  type Log,
+  ON_FIELD,
+  type OnField,
+  seatOf,
+  situation,
+  type Thrown,
+  withThrow,
+} from "./thrown";
 import type { Units } from "./units";
 
 const STORAGE_KEY = "discflightmaster.v1";
@@ -20,6 +31,9 @@ const AUTO_KEY = "discflightmaster.auto.v2";
 const WOBBLE_KEY = "discflightmaster.wobble";
 const THROWER_KEY = "discflightmaster.thrower";
 const PATH_KEY = "discflightmaster.path";
+const FIELD_KEY = "discflightmaster.onfield";
+/** the throws that were thrown in this tab */
+const LOG_KEY = "discflightmaster.thrown";
 /** the throws of a link, in the tab that opened it */
 const SHARED_KEY = "discflightmaster.shared";
 /** where the own throws waited before January 2027 */
@@ -29,6 +43,8 @@ export interface Entry extends SharedFlight {
   id: number;
   /** 0-4, picks colour and line pattern. Stays with the throw when others are removed. */
   slot: number;
+  /** its number when it is not the slot: throws one after the other count on past five */
+  no?: number;
   visible: boolean;
   /** the values it had when it was made, opened or copied. Reset goes back to them. */
   start: Setup;
@@ -41,6 +57,8 @@ export interface Run {
   /** the flight with the starting values, or null while nothing has been changed */
   start: Flight | null;
   style: Style;
+  /** thrown before the one that is in hand: it lies where it stopped, and does not fly again */
+  past?: true;
 }
 
 /**
@@ -86,15 +104,22 @@ export const mine = signal<Decoded | null>(null);
 export const auto = signal(false);
 /** True while the settings lie over the picture. */
 export const panel = signal(false);
-export const TABS = ["throw", "disc", "place", "shots", "result", "work", "more"] as const;
+/** The parts of Coach: all that helps to choose a throw, or to get better. */
+export const COACH = ["shots", "work", "reach", "mine"] as const;
+export type CoachTab = (typeof COACH)[number];
+export const isCoach = (t: string): t is CoachTab => COACH.some((c) => c === t);
+/** The part of Coach that was open last. */
+export const coached = signal<CoachTab>("shots");
+export const TABS = ["throw", "disc", "place", ...COACH, "result", "more"] as const;
 export type Tab = (typeof TABS)[number];
 /** Which part of the settings is open. */
 export const tab = signal<Tab>("throw");
 export function openTab(t: Tab): void {
   batch(() => {
     tab.value = t;
-    // the other parts are about the own throw
-    if (t !== "shots" && t !== "result") lineup.value = null;
+    if (isCoach(t)) coached.value = t;
+    // the other parts are about the own throw. My numbers decide which shots these are, so they stay for them
+    if (t !== "shots" && t !== "result" && t !== "mine") lineup.value = null;
     panel.value = true;
   });
 }
@@ -181,10 +206,84 @@ export const ownRuns = computed<Run[]>(() =>
     return run;
   }),
 );
+
+// --- which throws lie on the field ---
+export const onField = signal<OnField>("all");
+const log = signal<Log>(EMPTY);
+
+const seated = new WeakMap<Run, Run>();
+/** One after the other, each throw gets the next colour and number, and not those of its place in the list. */
+function seat(run: Run): Run {
+  const { no, slot } = seatOf(log.value, situation(run.entry));
+  let mine = seated.get(run);
+  if (mine?.entry.no !== no || mine.entry.slot !== slot) {
+    mine = { ...run, entry: { ...run.entry, no, slot }, style: STYLES[slot]! };
+    seated.set(run, mine);
+  }
+  return mine;
+}
 /** The selected throw with its own values, also while a trial is flown. */
-export const ownRun = computed(
-  () => ownRuns.value.find((r) => r.entry.id === activeId.value) ?? ownRuns.value[0]!,
-);
+export const ownRun = computed(() => {
+  const run = ownRuns.value.find((r) => r.entry.id === activeId.value) ?? ownRuns.value[0]!;
+  return onField.value === "last" ? seat(run) : run;
+});
+
+/** own throws count up from 1 and shots down from -1, so these are neither */
+const pastId = (no: number) => -100 - no;
+const lying = new WeakMap<Thrown, Run>();
+function lies(t: Thrown): Run {
+  let run = lying.get(t);
+  if (!run) {
+    const { throw: how, air, ground, discId, no, slot } = t;
+    const setup: Setup = { throw: how, air, ground, discId };
+    run = {
+      entry: {
+        ...setup,
+        name: shortName(discOf(discId)),
+        id: pastId(no),
+        slot,
+        no,
+        visible: true,
+        start: setup,
+      },
+      flight: fly(setup),
+      start: null,
+      style: STYLES[slot]!,
+      past: true,
+    };
+    lying.set(t, run);
+  }
+  return run;
+}
+let lay: readonly Run[] = [];
+/** Thrown before the one in hand, the oldest first. None unless the last five are wanted. */
+export const pastRuns = computed<readonly Run[]>(() => {
+  const list = onField.value === "last" ? besides(log.value, situation(ownRun.value.entry)).map(lies) : [];
+  // the same list as before is the same object, or the picture would be set up anew at every throw
+  if (list.length !== lay.length || list.some((r, i) => r !== lay[i])) lay = list;
+  return lay;
+});
+/** Every press of Throw is one more, in every mode: who asks for the last five later gets them too. */
+effect(() => {
+  if (playing.value)
+    untracked(() => {
+      if (isOwnThrow.value) log.value = withThrow(log.value, ownRun.value.entry);
+    });
+});
+/** An empty field for the next throws. */
+export function clearPast(): void {
+  log.value = EMPTY;
+}
+/** Nothing stays hidden by an eye when somebody says which throws they want to see. */
+export function setOnField(to: OnField): void {
+  batch(() => {
+    showAllThrows();
+    onField.value = to;
+  });
+}
+/** Is this throw among those that are kept? */
+export const isKept = (e: Setup): boolean => entries.value.some((x) => situation(x) === situation(e));
+
 const trialRun = computed<Run | null>(() => {
   if (!trial.value) return null;
   const { entry, flight, style } = ownRun.value;
@@ -216,15 +315,17 @@ const linedRuns = computed<Run[] | null>(() => {
     };
   });
 });
-/** What is drawn: the shots side by side, or every throw, with the trial in place of the selected one if there is one. */
+/** What can be looked at: the shots side by side, the last five, or every throw that is kept. A trial takes the place of the selected one. */
 export const runs = computed<Run[]>(() => {
   if (linedRuns.value) return linedRuns.value;
   const t = trialRun.value;
+  if (onField.value === "last") return [...pastRuns.value, t ?? ownRun.value];
   return t ? ownRuns.value.map((r) => (r.entry.id === t.entry.id ? t : r)) : ownRuns.value;
 });
 const frontId = computed(() => (lineup.value ? linedId(lineup.value.front) : activeId.value));
+/** What lies on the field. */
 export const visibleRuns = computed(() =>
-  runs.value.filter((r) => r.entry.visible || r.entry.id === frontId.value),
+  runs.value.filter((r) => r.entry.id === frontId.value || (onField.value !== "one" && r.entry.visible)),
 );
 export const activeRun = computed(
   () => runs.value.find((r) => r.entry.id === frontId.value) ?? runs.value[0]!,
@@ -236,7 +337,10 @@ export const framed = (list: readonly Run[], active: Run): Flight[] => [
 ];
 /** end of the longest visible flight, ground time included */
 export const duration = computed(() =>
-  Math.max(0.1, ...visibleRuns.value.map((r) => r.flight.samples[r.flight.samples.length - 1]!.t)),
+  Math.max(
+    0.1,
+    ...visibleRuns.value.filter((r) => !r.past).map((r) => r.flight.samples[r.flight.samples.length - 1]!.t),
+  ),
 );
 
 /** The numbers on the screen are the player's own throw, and not a shot from a list or a step to try. */
@@ -266,7 +370,7 @@ const landsAt = ({ flight }: Run): number => flight.samples[flight.landIndex]!.t
 /** True when the result of this throw may be shown: with the path on always, otherwise from its first landing on. */
 export function isOpen(run: Run): boolean {
   void news.value;
-  return preview.value || seen.has(run.flight);
+  return run.past || preview.value || seen.has(run.flight);
 }
 /** The throws that the maps and curves may show, or null while the selected one has not landed yet. */
 export const shownRuns = computed(() => (isOpen(activeRun.value) ? visibleRuns.value.filter(isOpen) : null));
@@ -399,7 +503,6 @@ export function setWobble(wobbleDeg: number): void {
 
 /** The throw and the place it was last thrown for, to know whether anything has changed since. */
 const thrown = signal("");
-const situation = ({ throw: t, air, ground, discId }: Entry) => JSON.stringify([t, air, ground, discId]);
 export const isThrownForIt = computed(() => thrown.value === situation(ownRun.value.entry));
 /** When no line of this disc gets there: what the throw made for this place still misses. */
 export const missed = computed<{ away: number; mando: boolean } | null>(() => {
@@ -472,13 +575,11 @@ export function showAllThrows(): void {
   if (entries.value.some((e) => !e.visible))
     entries.value = entries.value.map((e) => ({ ...e, visible: true }));
 }
-/** Selects this throw and hides all others. */
+/** Selects this throw and takes the others off the field. */
 export function showOnly(id: number): void {
   batch(() => {
     pick(id);
-    entries.value = entries.value.map((e) =>
-      e.visible === (e.id === id) ? e : { ...e, visible: e.id === id },
-    );
+    setOnField("one");
   });
 }
 
@@ -509,6 +610,15 @@ export function addFlight(from?: SharedFlight, full?: Full): boolean {
   return true;
 }
 
+/** Puts one of the last five among the throws that are kept. The throw in hand stays the same. */
+export function keepThrow({ entry }: Run): void {
+  const { throw: t, air, ground, discId, no } = entry;
+  const [hand, name] = [activeId.value, `${shortName(discOf(discId))} ${no}`];
+  const setup: Setup = { throw: t, air, ground, discId };
+  batch(() => {
+    if (addFlight({ name, ...setup, start: copyOf(setup) })) activeId.value = hand;
+  });
+}
 /** The button for a new throw: one press adds it, and in auto mode it flies at once. */
 export function newThrow(): void {
   if (addFlight()) replay();
@@ -516,6 +626,11 @@ export function newThrow(): void {
 /** Selects a throw. One that was hidden comes back. In auto mode it flies at once. */
 export function pick(id: number): void {
   if (id === frontId.value) return;
+  const before = log.value.list.find((t) => pastId(t.no) === id);
+  if (before) {
+    throwAgain(before);
+    return;
+  }
   batch(() => {
     if (entries.value.some((e) => e.id === id && !e.visible)) setVisible(id, true);
     trial.value = null;
@@ -527,6 +642,18 @@ export function pick(id: number): void {
     }
     if (auto.value) replay();
   });
+}
+
+/** An earlier throw is in hand again, with its disc, its wind and its place. */
+function throwAgain({ throw: t, air, ground, discId }: Thrown): void {
+  undoable(() =>
+    change(
+      activeId.value,
+      (e) => ({ ...e, throw: t, air, ground, discId }),
+      !sameAs({ air, ground }, ownRun.value.entry),
+    ),
+  );
+  if (auto.value) replay();
 }
 
 export function removeFlight(id: number): void {
@@ -750,6 +877,13 @@ export function openHash(hash: string): boolean {
 /** The line that says whose throws these are has been closed. */
 export const told = signal(false);
 
+/** Reads the throws of this tab again after a reload. They count on from there. */
+function readLog(): Log {
+  const text = readText(LOG_KEY, thisTab);
+  const list = readFlights(text)?.flights ?? [];
+  return list.reduce<Log>(withThrow, EMPTY);
+}
+
 /** Leaves the shared throws and brings the visitor's own back. */
 export function backToMine(): void {
   const own = ownStored() ?? mine.value;
@@ -799,6 +933,10 @@ export function start(): void {
   auto.value = readText(AUTO_KEY) === "on";
   wholeRelease.value = readText(WOBBLE_KEY) !== "alone";
   preview.value = readText(PATH_KEY) !== "off";
+  onField.value = ON_FIELD.find((f) => f === readText(FIELD_KEY)) ?? "all";
+  log.value = readLog();
+  effect(() => void writeText(FIELD_KEY, onField.value));
+  effect(() => void writeText(LOG_KEY, JSON.stringify({ flights: log.value.list }), thisTab));
   thrower.value = readText(THROWER_KEY) !== "off";
   rememberLook();
   effect(() => void writeText(THROWER_KEY, thrower.value ? "on" : "off"));

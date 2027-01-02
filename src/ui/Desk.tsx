@@ -7,29 +7,32 @@ import {
   endLineup,
   isOpen,
   lineup,
+  onField,
   openTab,
   panel,
   pick,
   type Run,
   runs,
   setVisible,
-  showAllThrows,
   showOnly,
+  TABS,
   type Tab,
   tab,
   trial,
   tryStep,
   units,
 } from "../state/store";
+import { numberOf } from "../state/thrown";
 import { show } from "../state/units";
 import { AimPad } from "./AimPad";
 import { Eye } from "./Eye";
 import { LineSettings, ThrowerSwitch } from "./Lines";
+import { OnFieldChoice } from "./OnField";
 import { Down, Popover } from "./Popover";
-import { Dots, NAMES, Sheet } from "./Sheet";
+import { type Button, buttonOf, Dots, NAMES, press, Sheet } from "./Sheet";
 
 const KEY = "discflightmaster.panel";
-const isTab = (t: string | null): t is Tab => t === "more" || NAMES.some(([k]) => k === t);
+const isTab = (t: string | null): t is Tab => TABS.some((k) => k === t);
 
 /** What lies on the field of a wide window: the throws at the left, the parts of the settings at the right. */
 export function Desk() {
@@ -57,10 +60,11 @@ export function Desk() {
 
 /** One word for each part of the settings. The word that is lit closes it again. */
 function Tools() {
-  const open = panel.value ? tab.value : null;
-  const press = (t: Tab) => () => {
-    if (open === t) panel.value = false;
-    else openTab(t);
+  const last = buttonOf(tab.value);
+  const open = panel.value ? last : null;
+  const toggle = (b: Button) => () => {
+    if (open === b) panel.value = false;
+    else press(b);
   };
   return (
     <nav class="tools tray" aria-label="Settings and results">
@@ -69,11 +73,11 @@ function Tools() {
           key={key}
           type="button"
           class="glass"
-          data-last={tab.value === key ? "" : undefined}
+          data-last={last === key ? "" : undefined}
           // the yellow button is called Throw as well
           aria-label={key === "throw" ? "Throw settings" : undefined}
           aria-expanded={open === key}
-          onClick={press(key)}
+          onClick={toggle(key)}
         >
           {name}
         </button>
@@ -83,9 +87,9 @@ function Tools() {
         class="glass more"
         aria-label="More"
         title="Units, share, backup, accuracy"
-        data-last={tab.value === "more" ? "" : undefined}
+        data-last={last === "more" ? "" : undefined}
         aria-expanded={open === "more"}
-        onClick={press("more")}
+        onClick={toggle("more")}
       >
         <Dots />
       </button>
@@ -95,37 +99,37 @@ function Tools() {
 
 const far = (run: Run) => (isOpen(run) ? show("distance", units.value, run.flight.summary.carryM) : "\u2013");
 
-/** A chip for each throw: number, colour, distance, and an eye for its line. */
+/** Which throws lie on the field, and a chip for each: number, colour, distance. With all of them an eye for each line. */
 function Chips() {
   const list = runs.value;
   const { entry: front } = activeRun.value;
   const fixed = lineup.value !== null;
-  const hidden = list.filter((r) => !r.entry.visible).length;
-  const others = list.filter((r) => r.entry.visible && r.entry.id !== front.id).length;
+  const all = onField.value === "all";
   return (
-    <div class="chips tray" role="group" aria-label="Throws on the field">
+    <div class="chips tray" role="group" aria-label="Throws">
+      <OnFieldChoice />
       {list.map((run) => {
         const { entry, style } = run;
         const on = entry.id === front.id;
         return (
           <div
             key={entry.id}
-            class={`throw-chip${on ? " on" : ""}${entry.visible ? "" : " off"}`}
+            class={`throw-chip${on ? " on" : ""}${(all ? entry.visible : on || onField.value === "last") ? "" : " off"}`}
             style={{ "--run": style.color, "--on-run": style.ink }}
           >
             <button
               type="button"
               class="pick-throw"
               aria-pressed={on}
-              aria-label={`Show throw ${entry.slot + 1}: ${entry.name}`}
-              title={`${entry.name}${list.length > 1 && !fixed ? ". Double click: only this one" : ""}`}
+              aria-label={`Show throw ${numberOf(entry)}: ${entry.name}`}
+              title={`${entry.name}${run.past ? ". Click: throw it again" : all && list.length > 1 && !fixed ? ". Double click: only this one" : ""}`}
               onClick={() => pick(entry.id)}
-              onDblClick={() => !fixed && showOnly(entry.id)}
+              onDblClick={() => all && !fixed && showOnly(entry.id)}
             >
-              <span class="badge">{entry.slot + 1}</span>
+              <span class="badge">{numberOf(entry)}</span>
               {far(run)}
             </button>
-            {!fixed && (
+            {all && !fixed && (
               <button
                 type="button"
                 class="eye"
@@ -148,16 +152,6 @@ function Chips() {
       {trial.value && (
         <button type="button" class="glass" onClick={() => tryStep(null)}>
           Back to my throw
-        </button>
-      )}
-      {/* one place for both, so that the row keeps its width and nothing else slides under the pointer */}
-      {!fixed && (hidden > 0 || others > 0) && (
-        <button
-          type="button"
-          class="glass all-throws"
-          onClick={() => (hidden > 0 ? showAllThrows() : showOnly(front.id))}
-        >
-          {hidden > 0 ? "Show all" : "Hide others"}
         </button>
       )}
       <Popover

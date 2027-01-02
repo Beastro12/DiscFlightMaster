@@ -17,6 +17,7 @@ import type { Flight, Terrain } from "../physics";
 import { sameLand } from "../state/fields";
 import { sampleAt } from "../state/sampling";
 import type { Run } from "../state/store";
+import { numberOf } from "../state/thrown";
 import { type DiscGeometry, type DiscModel, discModel } from "./disc";
 import { ORDER } from "./environment";
 import { SUN } from "./light";
@@ -120,7 +121,7 @@ export class RunVisual {
   /** moment of the first touch */
   readonly landsAt: number;
   /** moment the disc comes to rest */
-  private readonly end: number;
+  readonly end: number;
   private readonly trail: Trail;
   /** the path on the grass, made when it is first asked for */
   private below: Trail | null = null;
@@ -158,7 +159,7 @@ export class RunVisual {
     this.blob.matrixAutoUpdate = false;
     this.blob.frustumCulled = false;
     this.blob.renderOrder = ORDER.groundShadow + 1;
-    const number = String(run.entry.slot + 1);
+    const number = String(numberOf(run.entry));
     // sun and sky wash the colour out, so the plastic is deeper than the line
     const plastic = `#${new Color(color).lerp(new Color(run.style.color), 0.55).getHexString()}`;
     this.disc = discModel(shape, plastic, ink, flightNumbers(discOf(run.entry.discId)));

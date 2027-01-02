@@ -34,7 +34,9 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Hide the path and the result until the disc has landed, with "Path before the throw" under Lines
 - Aim with a thumb pad on the picture: sideways turns the throw, up and down changes the launch, a double tap aims straight. Nothing flies until you press Throw. Switch Auto on and every change flies at once
 - Top view, side view, and speed, spin and height over time
+- One throw on the field, the last five you threw, or all that you keep: one click
 - Up to five throws side by side, saved in your browser, shared as a link
+- Coach: which shot to throw, what to work on, how to reach a spot, and your own numbers, in one place
 - Metric or imperial
 - Your own throws: type them into a table with one row for each, or import them, and compare them with the distances and times you measured. Ten measured throws of one disc make it "My Destroyer", or whichever disc it is
 - Everything you entered goes into one file, and back, also on another phone

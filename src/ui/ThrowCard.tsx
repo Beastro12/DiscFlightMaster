@@ -21,8 +21,10 @@ import {
   trial,
   units,
 } from "../state/store";
+import { numberOf } from "../state/thrown";
 import { show, showSide, span, type Units } from "../state/units";
 import { AimPad } from "./AimPad";
+import { OnFieldMenu } from "./OnField";
 import { PullCard, PullHint } from "./Pull";
 import { bare, type Numbers, Release } from "./Release";
 import { TheirsLine } from "./Theirs";
@@ -199,11 +201,11 @@ function Picks() {
           key={r.entry.id}
           type="button"
           aria-pressed={r.entry.id === entry.id}
-          aria-label={`Show throw ${r.entry.slot + 1}: ${r.entry.name}`}
+          aria-label={`Show throw ${numberOf(r.entry)}: ${r.entry.name}`}
           style={{ "--run": r.style.color, "--on-run": r.style.ink }}
           onClick={() => pick(r.entry.id)}
         >
-          {r.entry.slot + 1}
+          {numberOf(r.entry)}
         </button>
       ))}
     </div>
@@ -241,7 +243,7 @@ export function Strip() {
         title={how(entry, where(entry, u))}
         onClick={() => openTab("disc")}
       >
-        <span class="badge">{entry.slot + 1}</span>
+        <span class="badge">{numberOf(entry)}</span>
         <span class="thrown">{entry.name}</span>
         <b class="held">{disc}</b>
         {disc === was ? (
@@ -277,6 +279,7 @@ export function ThrowCard() {
       style={{ "--run": style.color, "--on-run": style.ink }}
     >
       <div class="bar">
+        <OnFieldMenu />
         <Picks />
         <button
           type="button"

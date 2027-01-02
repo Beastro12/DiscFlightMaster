@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { basketSpot, type Sample, terrain } from "../physics";
 import { type Run, time } from "../state/store";
+import { numberOf as numberOn } from "../state/thrown";
 import { type Line, makeLine, type Pt, pathUntil, pointAt, thin } from "./geometry";
 import "./render2d.css";
 
@@ -71,7 +72,7 @@ export function traceOf(run: Run, project: (s: Sample) => Pt): Trace {
   };
 }
 
-export const numberOf = (run: Run) => run.entry.slot + 1;
+export const numberOf = (run: Run) => numberOn(run.entry);
 /** "Throw 2, Tailwind", or just "Throw 2" when it has no name of its own. For the spoken summaries. */
 export function nameOf(run: Run): string {
   const base = `Throw ${numberOf(run)}`;
@@ -85,14 +86,16 @@ export function Path({ trace, active }: { trace: Trace; active: boolean }) {
   const { air, ground, run } = trace;
   const { color, dash } = run.style;
   const live = useMemo(() => {
-    const at = computed(() => pointAt(time.value > ground.t[0]! ? ground : air, time.value));
+    // one that was thrown before lies where it stopped
+    const now = computed(() => (run.past ? ground.t.at(-1)! : time.value));
+    const at = computed(() => pointAt(now.value > ground.t[0]! ? ground : air, now.value));
     return {
-      air: computed(() => pathUntil(air, time.value)),
-      ground: computed(() => pathUntil(ground, time.value)),
+      air: computed(() => pathUntil(air, now.value)),
+      ground: computed(() => pathUntil(ground, now.value)),
       cx: computed(() => at.value[0].toFixed(1)),
       cy: computed(() => at.value[1].toFixed(1)),
     };
-  }, [air, ground]);
+  }, [air, ground, run.past]);
   const thick = active ? 3 : 2;
   return (
     <g class="trace" stroke={color} stroke-dasharray={dash}>

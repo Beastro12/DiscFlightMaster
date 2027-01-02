@@ -3,9 +3,12 @@ import { sampleAt } from "../state/sampling";
 import {
   activeRun,
   auto,
+  clearPast,
   duration,
   entries,
   newThrow,
+  onField,
+  pastRuns,
   playing,
   rate,
   runUp,
@@ -52,16 +55,29 @@ export function Playback() {
       <button type="button" class="primary play" onClick={togglePlay}>
         {playing.value ? "Pause" : "Throw"}
       </button>
-      <button
-        type="button"
-        class="new"
-        aria-label={full ? undefined : "New throw"}
-        disabled={full}
-        title={full ? "Five throws is the limit. Remove one first" : "Adds a copy of this throw"}
-        onClick={newThrow}
-      >
-        {full ? "5 of 5" : phone.value ? "New" : "New throw"}
-      </button>
+      {onField.value === "last" ? (
+        <button
+          type="button"
+          class="new"
+          aria-label="Clear the throws before this one"
+          title="Takes the throws before this one off the field"
+          disabled={pastRuns.value.length === 0}
+          onClick={clearPast}
+        >
+          Clear
+        </button>
+      ) : (
+        <button
+          type="button"
+          class="new"
+          aria-label={full ? undefined : "New throw"}
+          disabled={full}
+          title={full ? "Five throws is the limit. Remove one first" : "Adds a copy of this throw"}
+          onClick={newThrow}
+        >
+          {full ? "5 of 5" : phone.value ? "New" : "New throw"}
+        </button>
+      )}
       <button
         type="button"
         class="auto lamp"

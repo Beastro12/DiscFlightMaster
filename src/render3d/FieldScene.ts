@@ -358,7 +358,8 @@ export class FieldScene {
     this.rig.setPhase(state.whole || state.still ? "plan" : over ? "rest" : "flight");
     const thrown = this.placeThrower(state);
     const easing = this.rig.update(state.active, state.time, dt, smooth, thrown?.onlooker);
-    const held = (v: RunVisual) => (!thrown?.hand ? null : v.run === state.active ? thrown.hand : "other");
+    const held = (v: RunVisual) =>
+      !thrown?.hand || v.run.past ? null : v.run === state.active ? thrown.hand : "other";
     const { camera } = this.rig;
     this.sky.position.copy(camera.position);
 
@@ -379,7 +380,8 @@ export class FieldScene {
     for (const v of this.visuals.values()) {
       const other = fan !== null && v.run !== state.active;
       const big = v.run === state.active ? 1 : 0.85;
-      const secret = state.secret === true && state.time < v.landsAt;
+      const past = v.run.past === true;
+      const secret = state.secret === true && !past && state.time < v.landsAt;
       const shown = v.run.entry.visible;
       const path = shown && look.lines !== "off";
       const drawn: Drawn = {
@@ -397,10 +399,11 @@ export class FieldScene {
         mark: shown && !other,
         pale: other,
       };
+      // one that was thrown before lies where it stopped, with its whole line
       v.update(
-        state.time,
+        past ? v.end : state.time,
         state.exposure ?? 0,
-        state.whole ?? false,
+        past || (state.whole ?? false),
         perPixel,
         clear,
         drawn,
@@ -540,7 +543,9 @@ export class FieldScene {
         v.setProminence(run === active, place);
       });
       this.shown = { runs, active };
-      this.end = Math.max(...runs.map((r) => r.flight.samples[r.flight.samples.length - 1]!.t));
+      this.end = Math.max(
+        ...runs.filter((r) => !r.past).map((r) => r.flight.samples[r.flight.samples.length - 1]!.t),
+      );
       this.fit(this.shown);
       this.rig.hold();
       this.units = null;

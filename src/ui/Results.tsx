@@ -14,6 +14,7 @@ import {
 import { basketWords, fromBasket, treeMet, treeWords } from "../state/place";
 import { whyWide } from "../state/range";
 import { activeRun, isOpen, playing, type Run, rangeOfRun, runs, runUp, time, units } from "../state/store";
+import { numberOf } from "../state/thrown";
 import { quantity, show, sideShort, sideSpan, signed, span, spanInWords, type Units } from "../state/units";
 
 /** One line of a table: name, unit, and the text for each throw. */
@@ -205,10 +206,10 @@ function Table({ title, rows, list, active }: { title: string; rows: Row[]; list
                 scope="col"
                 class={r === active && list.length > 1 ? "active" : ""}
                 style={{ "--run": r.style.color, "--on-run": r.style.ink }}
-                aria-label={`Throw ${r.entry.slot + 1}, ${r.entry.name}`}
+                aria-label={`Throw ${numberOf(r.entry)}, ${r.entry.name}`}
                 title={r.entry.name}
               >
-                <span class="badge">{r.entry.slot + 1}</span>
+                <span class="badge">{numberOf(r.entry)}</span>
               </th>
             ))}
           </tr>
@@ -288,7 +289,7 @@ export function Sign() {
   return (
     <div class="big" style={{ "--run": style.color, "--on-run": style.ink }}>
       <p class="who">
-        <span class="badge">{entry.slot + 1}</span> {entry.name}
+        <span class="badge">{numberOf(entry)}</span> {entry.name}
       </p>
       {open ? (
         <>

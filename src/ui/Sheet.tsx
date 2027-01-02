@@ -3,8 +3,9 @@ import { useEffect, useRef } from "preact/hooks";
 import { Charts } from "../render2d/Charts";
 import { SideView } from "../render2d/SideView";
 import { TopView } from "../render2d/TopView";
-import { lineup, openTab, panel, type Tab, tab, units } from "../state/store";
+import { coached, isCoach, lineup, openTab, panel, type Tab, tab, units } from "../state/store";
 import { Backup } from "./Backup";
+import { Coach } from "./Coach";
 import {
   AboutDisc,
   Air,
@@ -26,19 +27,20 @@ import { Flights } from "./Flights";
 import { Foot } from "./Foot";
 import { go, Share, Units } from "./Header";
 import { phone } from "./layout";
-import { PullStart } from "./Pull";
 import { Sign, Tables } from "./Results";
 import { Segmented } from "./Segmented";
-import { LinedUp, Shots } from "./Shots";
-import { WorkOn } from "./WorkOn";
+import { LinedUp } from "./Shots";
 
-export const NAMES: readonly (readonly [Tab, string])[] = [
+/** What the buttons open. Coach has parts of its own, and opens at the one that was open last. */
+export type Button = Exclude<Tab, "shots" | "work" | "reach" | "mine"> | "coach";
+export const buttonOf = (t: Tab): Button => (isCoach(t) ? "coach" : t);
+export const press = (b: Button) => openTab(b === "coach" ? coached.value : b);
+export const NAMES: readonly (readonly [Button, string])[] = [
   ["throw", "Throw"],
   ["disc", "Disc"],
   ["place", "Place"],
-  ["shots", "Shots"],
+  ["coach", "Coach"],
   ["result", "Result"],
-  ["work", "Work on"],
 ];
 
 export const Dots = () => (
@@ -56,6 +58,7 @@ export const Dots = () => (
 export function Sheet() {
   const body = useRef<HTMLDivElement>(null);
   const t = tab.value;
+  const open = buttonOf(t);
   // every part starts at its top
   useEffect(() => {
     if (t) body.current!.scrollTop = 0;
@@ -80,8 +83,8 @@ export function Sheet() {
             <button
               key={key}
               type="button"
-              aria-current={t === key ? "true" : undefined}
-              onClick={() => openTab(key)}
+              aria-current={open === key ? "true" : undefined}
+              onClick={() => press(key)}
             >
               {name}
             </button>
@@ -121,7 +124,6 @@ function Part({ of }: { of: Tab }) {
     return (
       <>
         <Release />
-        <PullStart />
         <Change />
         <Styles />
       </>
@@ -146,8 +148,7 @@ function Part({ of }: { of: Tab }) {
         <Ground />
       </>
     );
-  if (of === "shots") return <Shots />;
-  if (of === "work") return <WorkOn />;
+  if (isCoach(of)) return <Coach part={of} />;
   return of === "result" ? <Outcome /> : <More />;
 }
 
