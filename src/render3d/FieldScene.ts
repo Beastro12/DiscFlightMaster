@@ -26,7 +26,16 @@ import { show, type Units } from "../state/units";
 import { overlap, stepAside } from "./aside";
 import { type Box, CameraRig, type Covered, type Onlooker, type Place } from "./CameraRig";
 import { type DiscGeometry, discGeometry, forgetStamps } from "./disc";
-import { addEnvironment, HAZE, Land, ORDER, reflections, skyTexture, standing } from "./environment";
+import {
+  addEnvironment,
+  HAZE,
+  Land,
+  type Large,
+  ORDER,
+  reflections,
+  skyTexture,
+  standing,
+} from "./environment";
 import { FanLines } from "./Fan";
 import { Frozen } from "./Frozen";
 import { enlarge } from "./film";
@@ -103,6 +112,7 @@ export class FieldScene {
   private readonly rig: CameraRig;
   private readonly grid: Grid;
   private readonly trees: Trees;
+  private readonly large: Large[];
   private readonly land = new Land();
   private ground: GroundInput | null = null;
   private readonly target = basket();
@@ -152,9 +162,9 @@ export class FieldScene {
     const sun = new DirectionalLight(SUN_LIGHT, Math.PI);
     sun.position.copy(SUN);
     this.scene.add(sun);
-    const sky = skyTexture(this.pictures, (image) => (this.photo = image));
+    const sky = { value: skyTexture(this.pictures, (image) => (this.photo = image)) };
     this.trees = new Trees(this.root, this.pictures, sky, this.land);
-    this.sky = addEnvironment(
+    const { sky: dome, large } = addEnvironment(
       this.root,
       this.pictures,
       sky,
@@ -162,7 +172,10 @@ export class FieldScene {
       SHADE_AREA,
       this.paint,
       this.land,
+      this.trees.wind,
     );
+    this.sky = dome;
+    this.large = [...large, ...this.trees.large];
     this.pictures.whenDone(() => {
       this.restore();
       options.onChange?.();
@@ -211,8 +224,13 @@ export class FieldScene {
 
   /** For a computer without a graphics chip: leaves out the standing grass and half of the wood, or brings them back. */
   simplify(on: boolean): void {
-    this.root.getObjectByName("tufts")!.visible = !on;
+    for (const o of this.root.children) if (o.name === "plants") o.visible = !on;
     this.trees.thin(on);
+  }
+
+  /** Puts the large photographs in place of the small ones, as they arrive. */
+  sharpen(arrived: () => void): void {
+    void this.pictures.sharpen(this.renderer, this.large, arrived);
   }
 
   /** Waits until the graphics chip has done what it was told: reading one dot needs the whole picture. */
@@ -416,6 +434,9 @@ export class FieldScene {
     this.placeRing(state.pull ?? null, state.active, perPixel);
     this.placeSprites(perPixel, state.mode);
     if (chased) this.trees.watch(chased.position);
+    const { windMs, windFromDeg } = state.active.entry.air;
+    const from = (windFromDeg * Math.PI) / 180;
+    this.trees.blow(-windMs * Math.cos(from), windMs * Math.sin(from), state.time);
     this.trees.update(this.renderer);
     this.renderer.render(this.scene, camera);
     for (const v of this.retired.splice(0)) v.dispose();
@@ -548,7 +569,7 @@ export class FieldScene {
     this.ground = ground;
     const { land, root } = this;
     land.set(ground);
-    root.getObjectByName("hill")!.visible = !land.shape.flat;
+    for (const o of root.children) if (o.name === "hill") o.visible = !land.shape.flat;
     [this.target.position.x, this.target.position.y] = basketSpot(ground);
     plant(this.target, land.shape);
     this.post.visible = false;

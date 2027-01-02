@@ -3,6 +3,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export interface Order {
   url: string;
+  /** where the leaves are in their picture: white on black */
+  mask: string;
   /** part of the model to use, or null for all of it */
   node: string | null;
   /** size of one picture, and how many stand next to each other */
@@ -13,8 +15,9 @@ export interface Order {
   views: number;
   skies: number;
   fine: number;
-  /** names of the materials that are leaves */
+  /** names of the materials that are leaves, and how much light comes through one, against what it throws back */
   leaf: string;
+  through: number;
   sun: [number, number, number];
 }
 
@@ -22,6 +25,11 @@ export interface Order {
 async function bake(o: Order) {
   const leafy = new RegExp(o.leaf, "i");
   const gltf = await new GLTFLoader().loadAsync(o.url);
+  const cutOut = await new THREE.TextureLoader().loadAsync(o.mask);
+  cutOut.flipY = false;
+  cutOut.wrapS = cutOut.wrapT = THREE.RepeatWrapping;
+  cutOut.anisotropy = 8;
+  const seed = { value: 0 };
   const model = o.node ? gltf.scene.getObjectByName(o.node)! : gltf.scene;
   model.position.set(0, 0, 0);
   const tree = new THREE.Group();
@@ -78,13 +86,22 @@ async function bake(o: Order) {
     const leaf = leafy.test(m.name);
     Object.assign(m, { metalness: 0, metalnessMap: null, aoMap: null, roughness: 1, roughnessMap: null });
     Object.assign(m, { envMapIntensity: 0, specularIntensity: 0 });
-    if (m.map) m.map.anisotropy = 4;
+    if (m.map) m.map.anisotropy = 8;
     if (leaf) {
-      Object.assign(m, { alphaTest: 0.45, transparent: false });
+      Object.assign(m, { alphaMap: cutOut, alphaTest: 0.4, transparent: false });
       m.side = m.shadowSide = THREE.DoubleSide;
     }
-    // Light also shines through a leaf: half of what falls on the far side, and yellower.
+    // Light also shines through a leaf, and comes out yellower.
     m.onBeforeCompile = (s) => {
+      // A needle is thinner than a pixel. Every pass keeps another share of the dots, so that together they add up to it.
+      s.uniforms.seed = seed;
+      if (leaf)
+        s.fragmentShader = s.fragmentShader
+          .replace("void main() {", "uniform float seed;\nvoid main() {")
+          .replace(
+            "#include <alphatest_fragment>",
+            "if (diffuseColor.a < 0.02 + 0.98 * fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * seed, vec2(0.06711056, 0.00583715))))) discard;",
+          );
       s.fragmentShader = s.fragmentShader.replace(
         "#include <lights_physical_pars_fragment>",
         `#include <lights_physical_pars_fragment>
@@ -92,7 +109,7 @@ async function bake(o: Order) {
           const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal,
           const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
           float c = dot(geometryNormal, directLight.direction);
-          float k = c > 0.0 ? c : ${leaf ? "-0.55 * c" : "0.0"};
+          float k = c > 0.0 ? c : ${leaf ? `-${o.through.toFixed(2)} * c` : "0.0"};
           k = mix(k, 0.45, ${leaf ? "0.45" : "0.0"});
           reflectedLight.directDiffuse += k * directLight.color * BRDF_Lambert(material.diffuseColor)
             * ${leaf ? "mix(vec3(1.0), vec3(1.12, 1.18, 0.62), step(c, 0.0))" : "1.0"};
@@ -106,7 +123,7 @@ async function bake(o: Order) {
   const reach = Math.hypot(cell / 2, width / 2) * 1.05;
   const light = new THREE.DirectionalLight("#fff", Math.PI);
   light.castShadow = true;
-  light.shadow.mapSize.set(3072, 3072);
+  light.shadow.mapSize.set(4096, 4096);
   const view = { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: 4 * reach };
   Object.assign(light.shadow.camera, view);
   light.shadow.camera.updateProjectionMatrix();
@@ -174,6 +191,7 @@ async function bake(o: Order) {
     light.position.copy(light.target.position).addScaledVector(lamp.from, 2 * reach);
     light.color.copy(lamp.colour);
     renderer.shadowMap.needsUpdate = true;
+    seed.value = n;
     for (let v = 0; v < o.views; v++) {
       const a = (v / o.views) * 2 * Math.PI;
       const away = 3 * (cell + rad);

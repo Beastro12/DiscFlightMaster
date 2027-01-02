@@ -200,6 +200,18 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   };
   const scene = new FieldScene(canvas, { onChange: request });
 
+  /** A graphics chip draws a picture in a few thousandths of a second. Where the processor has to do it, the large photographs are no help. */
+  const sharpenField = () => {
+    if (!alive || lost) return;
+    paint(0);
+    scene.finish();
+    const from = performance.now();
+    paint(0);
+    scene.finish();
+    const asked = new URLSearchParams(location.search).has("large");
+    if (asked || performance.now() - from < 60) scene.sharpen(request);
+  };
+
   scene.whenReady(() => {
     fieldReady.value = true;
     // after the field, so that nobody waits for him. Without him the disc flies by itself
@@ -213,7 +225,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
           queueMicrotask(() => stop());
         });
       })
-      .catch(() => {});
+      .catch(() => {})
+      .then(sharpenField);
   });
 
   function draw(now: number): void {
