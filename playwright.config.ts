@@ -26,27 +26,27 @@ export default defineConfig({
     timeout: 60_000,
   },
   projects: [
-    // Half a dot per point: the field fills the window, and a processor that draws it alone needs four fifths of a second
-    // for a picture with all of them. What is on the screen stays the same, and these tests do not look at the picture.
+    // A quarter dot per point: the field fills the window, and a processor that draws it alone needs over a second for a
+    // picture with all of them. What is on the screen stays the same, and these tests do not look at the picture. With
+    // half a dot the finer field took 20 s for one run-up, here. With a quarter it takes 10, as the field before it did.
     {
       name: "desktop",
       testMatch: "app.spec.ts",
-      use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.5 },
+      use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.25 },
     },
     // The layout of a wide window. The two tests that count coloured dots ask for every dot themselves.
     {
       name: "layout",
       testMatch: "desk.spec.ts",
-      use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.5 },
+      use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.25 },
     },
     // The numbers in the bar and the landing that is pulled, by mouse and by finger. Again it is not the picture that is looked at.
     {
       name: "bar",
       testMatch: /(fan|pull)\.spec\.ts/,
-      use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.5, hasTouch: true },
+      use: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 0.25, hasTouch: true },
     },
-    // One dot per point. With the six of a real phone the processor draws six times as much, and no test looks at it
-    // but the one that asks for a phone's own sharpness.
-    { name: "phone", testMatch: "phone.spec.ts", use: { ...devices["Pixel 7"], deviceScaleFactor: 1 } },
+    // Half a dot per point, for the same reason. The tests of a phone's own sharpness ask for it themselves.
+    { name: "phone", testMatch: "phone.spec.ts", use: { ...devices["Pixel 7"], deviceScaleFactor: 0.5 } },
   ],
 });
