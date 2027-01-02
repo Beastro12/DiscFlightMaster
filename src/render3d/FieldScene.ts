@@ -215,6 +215,12 @@ export class FieldScene {
     this.trees.thin(on);
   }
 
+  /** Waits until the graphics chip has done what it was told: reading one dot needs the whole picture. */
+  finish(): void {
+    const gl = this.renderer.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  }
+
   // --- the thrower ---
   private him: Figure | null = null;
   private motion: { of: Flight; with: Motion } | null = null;

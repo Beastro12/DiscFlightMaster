@@ -544,3 +544,14 @@ test.describe("with the dots of a real phone", () => {
     await touch("touchEnd");
   });
 });
+
+test("with ?speed the page says how fast it draws, and without it nothing of that shows", async ({
+  page,
+}) => {
+  await open(page, 956, 369);
+  await expect(page.locator(".field3d-speed")).toHaveCount(0);
+  await open(page, 956, 369, START.replace("./", "./?speed"));
+  const says = page.locator(".field3d-speed");
+  await expect(says).toContainText(/one picture costs [\d.]+ ms/, { timeout: 30_000 });
+  await expect(says).toContainText("1 dot a point, 956 × 369");
+});

@@ -39,6 +39,7 @@ import type { Covered } from "./CameraRig";
 import { FieldScene } from "./FieldScene";
 import { listen } from "./gestures";
 import { Pace } from "./pace";
+import { reading, Speed } from "./speed";
 import "./field3d.css";
 
 type Status = "ok" | "none" | "lost";
@@ -77,6 +78,13 @@ export function Field3D() {
         </p>
       )}
       {status === "ok" && <CameraPick />}
+      {reading.value.length > 0 && (
+        <p class="field3d-speed">
+          {reading.value.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </p>
+      )}
     </div>
   );
 }
@@ -155,6 +163,21 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     scene.simplify(pace.poor);
     slowDevice.value = pace.poor;
   };
+  /** only for who asks for it in the address */
+  const speed = new URLSearchParams(location.search).has("speed")
+    ? new Speed(() => ({ dots: +drawnAt.toFixed(2), width: canvas.width, height: canvas.height }))
+    : null;
+  let weighing = 0;
+  const weigh = () => {
+    clearTimeout(weighing);
+    weighing = window.setTimeout(() => {
+      if (!alive || lost || playing.peek()) return;
+      speed?.measure(() => {
+        paint(0);
+        scene.finish();
+      });
+    }, 900);
+  };
   /** when the last picture was drawn, and when that was done */
   let drawn = 0;
   let done = 0;
@@ -200,7 +223,11 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     // the first picture after a pause says nothing about how long pictures take
     const busy = playing.peek() || now - handled < 300;
     rest = busy && wasBusy && took > 100 ? Math.min(200, took / 2) : 0;
-    if (busy && wasBusy) watchSpeed(took);
+    if (speed && playing.peek() && !wasBusy) speed.begin();
+    if (busy && wasBusy) {
+      watchSpeed(took);
+      speed?.took(took, now);
+    }
     wasBusy = busy;
     drawn = now;
     clearTimeout(sharpen);
@@ -209,6 +236,7 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     const moving = paint(last ? Math.min(0.25, (now - last) / 1000) : 1 / 60);
     last = moving ? now : 0;
     done = performance.now();
+    if (speed) weigh();
     if (moving) request();
     else if (ratio() < full && !playing.peek()) sharpenSoon();
   }
@@ -402,6 +430,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     cancelAnimationFrame(frame);
     clearTimeout(resting);
     clearTimeout(sharpen);
+    clearTimeout(weighing);
+    reading.value = [];
     letGo();
     answer();
     aside();
