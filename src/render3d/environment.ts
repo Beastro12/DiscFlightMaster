@@ -293,11 +293,14 @@ float sunOn(vec2 p) {
 uniform sampler2D shade;
 uniform vec4 area;
 uniform sampler2D patches;
+/** shade from the sun and from the sky. The map ends somewhere, and its last dots would run on as stripes */
+vec2 shadeAt(vec2 p) {
+  vec2 edge = min(p - area.xy, area.xy + area.zw - p);
+  return texture2D(shade, (p - area.xy) / area.zw).rg * smoothstep(0.0, 12.0, min(edge.x, edge.y));
+}
 /** light that falls on the ground */
 vec3 lightAt(vec2 p) {
-  vec2 s = texture2D(shade, (p - area.xy) / area.zw).rg;
-  vec2 edge = min(p - area.xy, area.xy + area.zw - p);
-  s *= smoothstep(0.0, 12.0, min(edge.x, edge.y));
+  vec2 s = shadeAt(p);
   return ${vec3(SUN_LIGHT, SUN.z)} * (1.0 - s.r) * sunOn(p) + ${vec3(SKY_LIGHT)} * (1.0 - s.g);
 }
 /** 0 on the mown fairway, 1 in the rough */
@@ -329,7 +332,7 @@ vec3 covered(vec3 c, vec2 p, vec3 far, vec3 near, float rough) {
 }
 /** 1 on the floor of the wood, where crowns shut out the sky and grass gives up */
 float woodAt(vec2 p, vec3 near, float rough) {
-  float shut = texture2D(shade, (p - area.xy) / area.zw).g;
+  float shut = shadeAt(p).g;
   return rough * (1.0 - cover.x) * smoothstep(0.2, 0.5, shut + 0.3 * (near.r - 0.5));
 }
 /** colour differences from hand size to room size. They are what the eye uses to see speed. */
