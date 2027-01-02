@@ -13,8 +13,6 @@ import {
   panel,
   playing,
   rewind,
-  thrower,
-  throwerReady,
   time,
   togglePlay,
   view,
@@ -50,8 +48,7 @@ export function App() {
     };
     const limit = setTimeout(go, FIRST_THROW_MS);
     const stop = effect(() => {
-      // and for the thrower, or a newcomer's first shot would be thrown by nobody
-      if (fieldReady.value && (throwerReady.value || !thrower.value || auto.value)) setTimeout(go);
+      if (fieldReady.value) setTimeout(go);
     });
     return () => {
       waiting = false;

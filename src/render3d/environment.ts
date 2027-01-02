@@ -16,7 +16,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { type Cover, type GroundInput, type Terrain, terrain } from "../physics";
+import { type Cover, type GroundInput, terrain } from "../physics";
 import { HEIGHT_GLSL, hillLong, LEVEL } from "../physics/terrain";
 import fairwayUrl from "./assets/fairway.webp";
 import floorUrl from "./assets/floor.webp";
@@ -474,19 +474,7 @@ function addGround(root: Group, field: Field, paint: Vector4): void {
 
 /** Concrete, 3.6 by 1.7 m, its front edge just ahead of the release point. */
 const PAD_WIDE = 1.7;
-export const PAD = { x: -1.5, long: 3.6, wide: PAD_WIDE, high: 0.05 } as const;
-/** What a foot stands on at the tee: the pad, level on a hillside too, and the grass around it. */
-export function standing(land: Terrain): (x: number, y: number) => number {
-  const top = padTop(land);
-  const { x: middle, long, wide } = PAD;
-  return (x, y) => {
-    const beside = Math.max(Math.abs(x - middle) - long / 2, Math.abs(y) - wide / 2);
-    const off = Math.min(1, Math.max(0, beside / 0.15));
-    return top + (land.height(x, y) - top) * off;
-  };
-}
-/** Height of the top of the pad. The same is in the shader below. */
-export const padTop = (land: Terrain): number => PAD.high + (Math.abs(land.slope(0, 0)[1]) * PAD.wide) / 2;
+const PAD = { x: -1.5, long: 3.6, wide: PAD_WIDE, high: 0.05 } as const;
 const PAD_VERTEX = /* glsl */ `
 varying vec2 at;
 varying vec3 facing;

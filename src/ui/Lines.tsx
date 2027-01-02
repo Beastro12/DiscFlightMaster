@@ -1,6 +1,6 @@
 import type { Signal } from "@preact/signals";
 import { clearLines, frozen, groundLines, type Lines, lines, startLine } from "../state/look";
-import { preview, setPreview, thrower, throwerReady } from "../state/store";
+import { preview, setPreview } from "../state/store";
 import { Segmented } from "./Segmented";
 
 const WHICH: readonly (readonly [Lines, string])[] = [
@@ -65,17 +65,5 @@ export function LineSettings() {
         set={setPreview}
       />
     </>
-  );
-}
-
-export function ThrowerSwitch() {
-  if (!throwerReady.value) return null;
-  return (
-    <Switch
-      on={thrower.value}
-      name="Thrower"
-      says={thrower.value ? "Runs up and throws. Not in auto mode" : "The disc flies by itself"}
-      set={flip(thrower)}
-    />
   );
 }

@@ -26,7 +26,6 @@ import {
   preview,
   type Run,
   replay,
-  runUp,
   setThrow,
   units,
 } from "./store";
@@ -276,7 +275,7 @@ export function watchPull(): () => void {
       entry.air === p.air &&
       entry.ground === p.ground &&
       entry.discId === p.discId;
-    const flies = (playing.value || runUp.value !== 0) && !auto.value;
+    const flies = playing.value && !auto.value;
     if (!kept || flies || !isOwnThrow.value || !preview.value) queueMicrotask(endPull);
   });
   return () => {

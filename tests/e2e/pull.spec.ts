@@ -209,7 +209,7 @@ test("moving a landing teaches the graphics chip nothing new at every step", asy
   };
   await right(/^1\sm further right: launch/);
   await right(/^2\sm further right: launch/);
-  // the thrower comes a moment after the field, and has to be translated once as well
+  // everything that comes a moment after the field has to be translated once as well
   const grown = async () => {
     const was = await links();
     await page.waitForTimeout(700);

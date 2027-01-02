@@ -24,30 +24,18 @@ import type { Pulling } from "../state/pulling";
 import type { CameraMode, Run } from "../state/store";
 import { show, type Units } from "../state/units";
 import { overlap, stepAside } from "./aside";
-import { type Box, CameraRig, type Covered, type Onlooker, type Place } from "./CameraRig";
+import { type Box, CameraRig, type Covered, type Place } from "./CameraRig";
 import { type DiscGeometry, discGeometry, forgetStamps } from "./disc";
-import {
-  addEnvironment,
-  HAZE,
-  Land,
-  type Large,
-  ORDER,
-  reflections,
-  skyTexture,
-  standing,
-} from "./environment";
+import { addEnvironment, HAZE, Land, type Large, ORDER, reflections, skyTexture } from "./environment";
 import { FanLines } from "./Fan";
 import { Frozen } from "./Frozen";
 import { enlarge } from "./film";
 import { Grid } from "./Grid";
 import { EXPOSURE, makeCanvas, Pictures, SUN, SUN_LIGHT } from "./light";
 import { basket, MANDO_M, mando, plant } from "./props";
-import { type Drawn, type Held, RunVisual } from "./RunVisual";
+import { type Drawn, RunVisual } from "./RunVisual";
 import { basketFlag, mandoFlag, pullRing, type ScreenSprite, tether } from "./sprites";
 import { HOLES } from "./Trail";
-import { type Figure, loadFigure } from "./thrower/figure";
-import { Motion } from "./thrower/motion";
-import { canThrow } from "./thrower/timing";
 import { SHADE_AREA, type Sight, Trees } from "./trees";
 
 export interface FieldState {
@@ -57,12 +45,6 @@ export interface FieldState {
   mode: CameraMode;
   /** seconds since release */
   time: number;
-  /** seconds until the release, as a negative number, while the thrower runs up */
-  runUp?: number;
-  /** a throw that waits for the button: the thrower stands ready with the disc in his hand */
-  waits?: boolean;
-  /** draw the thrower, when he has been loaded */
-  thrower?: boolean;
   /** flight time covered by one picture, for motion blur of the spin. 0 or absent for a sharp still. */
   exposure?: number;
   /** show the whole path instead of the part already flown */
@@ -148,7 +130,7 @@ export class FieldScene {
   /** Throws when WebGL is not available. */
   constructor(canvas: HTMLCanvasElement, options: FieldOptions) {
     // Asking for the context here avoids the error three.js logs when there is none.
-    const context = canvas.getContext("webgl2", { antialias: true, alpha: false, stencil: true });
+    const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
     if (!context) throw new Error("WebGL is not available");
     this.renderer = new WebGLRenderer({ canvas, context, antialias: true });
     this.renderer.setClearColor(HAZE);
@@ -239,44 +221,6 @@ export class FieldScene {
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
-  // --- the thrower ---
-  private him: Figure | null = null;
-  private motion: { of: Flight; with: Motion } | null = null;
-  private gone = false;
-  /** Fetches the thrower. The field is there without him. */
-  async loadThrower(): Promise<void> {
-    const figure = await loadFigure();
-    if (this.gone) return figure.dispose();
-    this.him = figure;
-    figure.root.visible = false;
-    this.root.add(figure.root);
-  }
-  /** Puts him in his place for this moment. Says where the cameras find him, and the disc while it is in his hand. */
-  private placeThrower(state: FieldState): { onlooker: Onlooker; hand: Held | null } | null {
-    const { him, land } = this;
-    if (!him) return null;
-    const { entry, flight } = state.active;
-    him.root.visible = state.thrower === true && canThrow(entry.throw);
-    if (!him.root.visible) return null;
-    if (this.motion?.of !== flight)
-      this.motion = {
-        of: flight,
-        with: new Motion(him.data.bones, flight, entry.throw, standing(land.shape)),
-      };
-    const motion = this.motion.with;
-    const time = state.waits ? -motion.lead : state.runUp || state.time;
-    const pose = motion.at(time);
-    him.set(pose, motion.mirror, land.shape);
-    const left = motion.mirror ? -1 : 1;
-    const side = entry.throw.throwType === "forehand" ? -left : left;
-    const world = (p: Vector3) => p.clone().setY(p.y * left);
-    const { at, normal, phase } = pose.disc;
-    return {
-      onlooker: { time, at: world(pose.at[0]!), side: side > 0 ? 1 : -1 },
-      hand: time < 0 ? { at: world(at), normal: world(normal), phase: phase * left } : null,
-    };
-  }
-
   // --- the landing as something to take hold of ---
   /** Where a place on the field is in the picture as it was drawn last, css pixels. */
   onScreen({ x, y }: { x: number; y: number }): { x: number; y: number } {
@@ -356,10 +300,7 @@ export class FieldScene {
     this.sync(state);
     const over = state.time >= this.end;
     this.rig.setPhase(state.whole || state.still ? "plan" : over ? "rest" : "flight");
-    const thrown = this.placeThrower(state);
-    const easing = this.rig.update(state.active, state.time, dt, smooth, thrown?.onlooker);
-    const held = (v: RunVisual) =>
-      !thrown?.hand || v.run.past ? null : v.run === state.active ? thrown.hand : "other";
+    const easing = this.rig.update(state.active, state.time, dt, smooth);
     const { camera } = this.rig;
     this.sky.position.copy(camera.position);
 
@@ -413,7 +354,6 @@ export class FieldScene {
           const pixel = perPixel * Math.max(0.5, at.distanceTo(camera.position));
           return { scale: Math.max(1, enlarge(LIKE_LIFE / pixel) * big), pixel };
         },
-        held(v),
       );
       const at = this.probe.copy(v.position).project(camera);
       this.holes[hole++]?.set(
@@ -447,9 +387,6 @@ export class FieldScene {
   }
 
   dispose(): void {
-    this.gone = true;
-    this.him?.dispose();
-    this.him?.root.removeFromParent();
     this.pictures.close();
     this.trees.dispose();
     for (const v of [...this.visuals.values(), ...this.retired]) v.dispose();

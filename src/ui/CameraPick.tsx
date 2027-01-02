@@ -1,6 +1,6 @@
 import { asked, myPlace } from "../state/look";
 import { type CameraMode, camera, isOwn, type OwnMode } from "../state/store";
-import { LineSettings, ThrowerSwitch } from "./Lines";
+import { LineSettings } from "./Lines";
 import { phone } from "./layout";
 import { Down, Popover } from "./Popover";
 import { Segmented } from "./Segmented";
@@ -134,7 +134,6 @@ function Menu() {
                 Fit every throw in
               </button>
               <MyPlace />
-              <ThrowerSwitch />
             </div>
             <div class="menu-part">
               <h3>Lines</h3>

@@ -26,7 +26,7 @@ import { numberOf } from "../state/thrown";
 import { show } from "../state/units";
 import { AimPad } from "./AimPad";
 import { Eye } from "./Eye";
-import { LineSettings, ThrowerSwitch } from "./Lines";
+import { LineSettings } from "./Lines";
 import { OnFieldChoice } from "./OnField";
 import { Down, Popover } from "./Popover";
 import { type Button, buttonOf, Dots, NAMES, press, Sheet } from "./Sheet";
@@ -162,12 +162,7 @@ function Chips() {
           </>
         }
       >
-        {() => (
-          <>
-            <LineSettings />
-            <ThrowerSwitch />
-          </>
-        )}
+        {() => <LineSettings />}
       </Popover>
     </div>
   );

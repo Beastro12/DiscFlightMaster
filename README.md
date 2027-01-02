@@ -23,7 +23,6 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - "Throw it for this place": launch and hyzer that fly farthest with this slope and wind. With a basket, aim, launch and hyzer that land at it
 - A bad wobble brings the rest of a bad release along, as in real throws, or comes alone
 - 3D fairway with photographed trees, grass and sky. Ready views: Flight, Tee and Close. Your own: Stay, Look and Follow. Slow motion and scrubbing
-- A thrower runs up and lets the disc go exactly as your numbers say: backhand and forehand, either hand. A switch sends the thrower away
 - Look at a flight from behind, from the tee, from close by, from the side or from above, or press Fit to get every throw into the picture
 - Point at a number under the field and see what it does: the same throw with this number lower and higher. Drag the number to change it. On a phone: hold it, then slide.
 - Pull the landing to another spot, and the app finds the throw that lands there: with other angles, or with other aim and power. Or it says that nothing does, and how near you get

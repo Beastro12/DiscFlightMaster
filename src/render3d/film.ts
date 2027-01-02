@@ -56,14 +56,9 @@ export const SETTLE = 1.2;
 const endOf = (f: Flight): number => f.samples[f.samples.length - 1]!.t;
 const during = (f: Flight, t: number): Sample => sampleAt(f, clamp(t, 0, endOf(f)));
 
-/** Where the flight camera starts: a step behind the thrower, on the line of the throw, metres */
+/** Where the flight camera starts: a step behind the tee, on the line of the throw, metres */
 const WAIT = 3.4;
 const EYE_LEVEL = 1.9;
-/** With a thrower it stands back and to the side on which the disc leaves, so that his back does not hide it */
-const BEHIND_HIM = 6.2;
-const ASIDE = 1.15;
-/** From back there it stays nearer at first, by this share, or the disc is too small to see on a phone */
-const CHASING = 0.65;
 /** How far behind the disc it flies: when the disc is slow or lies on the grass, and how much more at full speed */
 const NEAR = 6;
 const MORE = 11;
@@ -105,13 +100,7 @@ function thrownBack({ trees, samples, landIndex }: Flight): Sample | null {
  * behind while the disc is fast, catches up while it slows down, stops short of the landing and looks down at the
  * disc. One move, no cuts.
  */
-export function flightFilm(
-  flight: Flight,
-  aspect: number,
-  land: Terrain = FLAT,
-  /** the side of the thrower on which the disc leaves, 1 is left. 0 without a thrower */
-  side: -1 | 0 | 1 = 0,
-): Film {
+export function flightFilm(flight: Flight, aspect: number, land: Terrain = FLAT): Film {
   const lens = aspect < 1.2 ? 56 : 50;
   const touch = flight.samples[flight.landIndex]!;
   // The way over the ground. After the landing only while the disc still goes about the same way: one that rolls in
@@ -147,33 +136,27 @@ export function flightFilm(
     const [a, b] = [way[next]!, way[next + 1]!];
     const flown = a.at + clamp((t - a.t) / (b.t - a.t || 1), 0, 1) * (b.at - a.at);
     const far = NEAR + MORE * clamp((during(flight, t).speed - SLOW) / (FAST - SLOW), 0, 1);
-    // it waits behind the thrower until the disc is well ahead
-    if (side) return Math.max(-BEHIND_HIM, flown - far * (CHASING + (1 - CHASING) * clamp(t / 4, 0, 1)));
     const opening = clamp(t / 2.2, 0, 1);
     return flown - WAIT - (far - WAIT) * opening * opening * (3 - 2 * opening);
   };
   // It starts with a cut, so it already moves with the disc. Every spring looks ahead by as much as it lags behind.
   const from = during(flight, 0);
   const speed = Math.hypot(from.vx, from.vy);
-  const wait = side ? BEHIND_HIM : WAIT;
-  const along = new Chase(-wait, 5);
-  along.v = side ? 0 : speed;
-  const [ax, ay] = [-Math.sin(start) * ASIDE * side, Math.cos(start) * ASIDE * side];
+  const along = new Chase(-WAIT, 5);
+  along.v = speed;
   // the camera cuts the corners of the way a little
-  const [x0, y0] = pointAt(-wait);
-  const [x, y] = [new Chase(x0 + ax, 6), new Chase(y0 + ay, 6)];
-  x.v = along.v * Math.cos(start);
-  y.v = along.v * Math.sin(start);
+  const [x0, y0] = pointAt(-WAIT);
+  const [x, y] = [new Chase(x0, 6), new Chase(y0, 6)];
+  x.v = speed * Math.cos(start);
+  y.v = speed * Math.sin(start);
   const rise = above(flight, EYE_LEVEL, 3.5);
-  // on him first, then on the disc
-  const az = new Chase(start - side * Math.atan(ASIDE / (BEHIND_HIM - 0.8)), 5);
-  const el = new Chase((side ? -9 : -7) * DEG, 4.5);
+  const az = new Chase(start, 5);
+  const el = new Chase(-7 * DEG, 4.5);
   return record(endOf(flight) + SETTLE, (t) => {
     along.to(place(t + 2 / 5));
     const [gx, gy] = pointAt(along.x + along.v / 3);
-    const still = clamp(1 - (along.x + wait) / 25, 0, 1);
-    x.to(gx + ax * still);
-    y.to(gy + ay * still);
+    x.to(gx);
+    y.to(gy);
     // higher for the landing, to look down on it
     const falling = clamp(1 - (touch.t - t) / 1.6, 0, 1);
     const up = rise(t, 2 + falling, land.height(x.x, y.x) + OVER_GROUND);
