@@ -25,9 +25,9 @@ export type Mine = Pick<ThrowInput, OwnKey> & {
 export type Numbers = Record<ThrowType, Mine>;
 
 /**
- * Before anything is entered: a drive of an experienced player (P). Forehand: 0.91 of the speed of a backhand, measured
- * on 21 competitive players (Kallio and Merelä 2025, VER: 110 to 119 km/h, 83 to 93), with the slower spin of the same
- * experienced player.
+ * Before anything is entered: the middle of one player's sensor-measured drives. Forehand: 0.91 of the speed of a
+ * backhand, measured on 21 competitive players (Kallio and Merelä 2025, VER: 110 to 119 km/h, 83 to 93), with the
+ * slower spin of the same experienced player.
  */
 const FOREHAND_SPEED = 0.91;
 /** What a speed of one type is worth in the other, to a tenth of a km/h. */

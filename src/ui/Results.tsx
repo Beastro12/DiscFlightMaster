@@ -1,5 +1,6 @@
-import { fullName, isSlow, shortName } from "../data/discs";
+import { fullName, isSlow, measuredThrows, shortName } from "../data/discs";
 import { discOf } from "../data/discs/own";
+import type { Disc } from "../physics";
 import { difference } from "../state/difference";
 import {
   AIR_FIELDS,
@@ -313,18 +314,20 @@ export function Sign() {
         </p>
       )}
       {discOf(entry.discId).kind === "estimated" && (
-        <p class="est">
-          {isSlow(discOf(entry.discId))
-            ? `Lift and drag from a wind tunnel, turn and fade from filmed flights of a ${shortName(discOf(entry.discId))}.`
-            : `Set on filmed flights of a ${shortName(discOf(entry.discId))}.`}{" "}
-          Yours may fly a little differently.
-        </p>
+        <p class="est">{restsOn(discOf(entry.discId))} Yours may fly a little differently.</p>
       )}
       {discOf(entry.discId).kind === "own" && (
         <p class="est">Set on throws measured by hand, on the page “How accurate is it?”.</p>
       )}
     </div>
   );
+}
+
+/** What stands behind the numbers of a disc, in one sentence. The long version is its note. */
+function restsOn(disc: Disc): string {
+  const [name, n] = [shortName(disc), measuredThrows(disc)];
+  if (n) return `${n} throws of a ${name} have been measured, and this fits them within their errors.`;
+  return `Nobody has published a measured throw of a ${name}, so this is ${isSlow(disc) ? "worked out from a wind tunnel" : "calculated"}.`;
 }
 
 /** Every number of every throw side by side. */

@@ -38,7 +38,7 @@ The owner asked for this after the timeline page was rewritten in the manner of 
 3. **Say what would prove it wrong.** Then look for that first.
 
 ## Every number
-- Measured, else calculated with a method checked on a known answer, else openly unknown with its effect on the flight. Never picked because it looks right.
+- Measured, else calculated with a method checked on a known answer, else openly unknown with its effect on the flight. Never picked because it looks right. What may do what: "What counts as a source" in `docs/DISCS.md`.
 - Zero is also a value. "Left out" needs a size estimate before it counts as harmless.
 - One target cannot fix several unknowns. Check a tuning at 45, 60 and 70+ mph, with wind, spin and nose changes, not at one point.
 - Only golf discs in the source data. A Frisbee, an Ultimate disc or a ball may test the engine, never set or support a number of a golf disc. Name the disc behind every number (`on` in `src/data/discs`).
@@ -55,7 +55,7 @@ The owner asked for this after the timeline page was rewritten in the manner of 
 
 ## When the owner corrects something
 - The remark is one case of a wider fault. Name the fault, search everywhere for the same one, fix all of them, add a check.
-- Field experience outranks the model. If they disagree, find out why. Do not bend a number to agree, and do not wave the experience away.
+- Measured data decides. Experience, the owner's included, says where to look: it raises a question, and never sets a number or passes a check (P: "My notes are not source of truth"). If it disagrees with the model, find out why.
 
 ## Mechanics
 - `npm run check` and `npm run e2e` must pass **before** a push; chain them so that a failure stops the push.
@@ -83,7 +83,7 @@ The owner asked for this after the timeline page was rewritten in the manner of 
 | The same new input broke the fit script, which then printed only NaN. `scripts/` was not in the type check. It is now | Every folder with code belongs in the checks. After a new input, run every script once |
 | Discs judged on perfectly flat throws, which hardly anyone makes, and each on its own | Judge at measured releases, and put the discs next to each other |
 | "Nose 2° lower brings 5 m", with launch and hyzer held still. Re-tuned it brings 0 to 2 m | Say what a change brings when the player adjusts the rest, and as a range over the discs the data allows |
-| One table (Wraith) used as the truth for every driver, and one shared correction for all discs. Next to filmed flights each disc needs its own numbers | The standard is a filmed or measured flight of that disc, not a table of another one |
+| One table (Wraith) used as the truth for every driver, and one shared correction for all discs. Then flights somebody had calculated from film became "the standard", and they missed the measured throws by up to 10 m | Ask of every standard if it was measured or calculated. Measured throws first, also when there are only ten |
 | "A flat Destroyer at 70 mph fades back" used as a check, from review texts. The filmed discs of The Disc Lab turn over there too | Ask who measured a yardstick before calling the model wrong |
 | A limit taken from another disc (Flick), checked at one angle only | A limit has to hold over the whole range that is flown |
 | "Roll from spin is not the cause", written after one of four calculations, at the angle where it is smallest | Wait for the whole range before writing a verdict |
@@ -130,3 +130,10 @@ The owner asked for this after the timeline page was rewritten in the manner of 
 | Brown stripes ran over the grass beside the wood, because the map of the shade ends there. I had looked from five cameras behind the disc, and a failing test about something else showed it from above | After a change to the field, look from every camera in the menu, and upright as well |
 | The finer field passed every test here, and publishing stopped at GitHub on one that ran out of time. A processor now needs twice as long for a picture, and twelve more tests stood at 72 to 84 of their 90 seconds. I had only asked if they pass | After the picture gets dearer, read how long the slowest tests take at GitHub, and give them room before the release |
 | To give the tests room I drew fewer dots, measured one start of the page, and sent it off. At GitHub they were as slow as before: the 76,000 blades of grass cost the same at any number of dots | Measure a repair on the thing that failed, under the conditions where it failed. Here: all tests, on two cores |
+| The Firebird flew shorter than the Buzzz on a throw with hyzer, for days. All checks were flat throws, because the source only had flat ones | Check where the source is silent: with hyzer, flat and with anhyzer, and the discs next to each other |
+| The same source was dropped for putters, because it disagreed with the wind tunnel, and kept for drivers | A source that fails once is doubted everywhere |
+| What the owner feels passed and failed my checks, and set how much leaves slow a disc | An opinion gets its own list, "look", which cannot pass or fail |
+| The documents gave another rolling number than the code | Numbers of the engine stand in one document only, and the others point to it |
+| Landing of a disc that had dived used as a yardstick, three times over | Measure on the way, 40 m out, when a disc may turn over |
+| The new soft ground let a rolling disc creep for ever. Found by the mixed throws again, not by my five | A brake that fades with speed never stops anything. Look at the last second of a movement too |
+| "Spin moves the curve, hardly the distance" stood in the app for a day after the new discs had made it wrong: 52 m between 750 and 1500 rpm on a flat throw at 100 km/h | After a change to the engine, read every sentence of the app that says what a throw does |

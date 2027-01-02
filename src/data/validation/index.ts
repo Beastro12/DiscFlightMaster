@@ -30,8 +30,11 @@ export interface PublishedResult {
   rmsM: number;
 }
 
-/** Flies one of the published throws with the given disc and compares it with the measured track. */
-export function flyPublishedThrow(disc: Disc, p: PublishedThrow): PublishedResult {
+/**
+ * Flies one of the published throws with the given disc and compares it with the measured track. The wind they report can
+ * be replaced: it is known to 1 m/s.
+ */
+export function flyPublishedThrow(disc: Disc, p: PublishedThrow, windMs = file.tailwindMs): PublishedResult {
   const f = simulate(
     {
       speedMs: p.speedMs,
@@ -47,7 +50,7 @@ export function flyPublishedThrow(disc: Disc, p: PublishedThrow): PublishedResul
     },
     disc,
     // tailwind along the measuring direction; the throw itself points yawDeg away from it
-    { windMs: file.tailwindMs, windFromDeg: 180 + p.yawDeg, elevationM: 0, temperatureC: 15 },
+    { windMs, windFromDeg: 180 + p.yawDeg, elevationM: 0, temperatureC: 15 },
     { skip: false, windProfile: file.windProfile as SimOptions["windProfile"] },
   );
   const a = (p.yawDeg * Math.PI) / 180;

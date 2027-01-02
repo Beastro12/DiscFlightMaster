@@ -60,7 +60,7 @@ describe("wind over the ground", () => {
 });
 
 describe("a crown of leaves", () => {
-  it("takes about a quarter of the speed of a drive, and a quarter to a third of its distance", () => {
+  it("takes about a sixth of the speed of a drive, and about a fifth of its distance", () => {
     const t = { ...STARTER_THROW, wobbleDeg: 0, launchDeg: 10 };
     const free = simulate(t, destroyer, CALM);
     const y = free.samples.find((s) => s.x >= 30)!.y + 1.5;
@@ -69,9 +69,9 @@ describe("a crown of leaves", () => {
     expect(f.trees).toHaveLength(1);
     const { part, before, after } = f.trees[0]!;
     expect(part).toBe("leaves");
-    expect(after / before).toBeGreaterThan(0.7);
-    expect(after / before).toBeLessThan(0.78);
-    expect(f.summary.carryM / free.summary.carryM).toBeGreaterThan(0.67);
-    expect(f.summary.carryM / free.summary.carryM).toBeLessThan(0.77);
+    expect(after / before).toBeGreaterThan(0.78);
+    expect(after / before).toBeLessThan(0.87);
+    expect(f.summary.carryM / free.summary.carryM).toBeGreaterThan(0.75);
+    expect(f.summary.carryM / free.summary.carryM).toBeLessThan(0.87);
   });
 });

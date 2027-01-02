@@ -13,7 +13,7 @@
     "lint": "biome lint --error-on-warnings .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "model": "node scripts/run.mjs scripts/reality.ts && node scripts/run.mjs scripts/bag.ts && node scripts/run.mjs scripts/variables.ts && node scripts/run.mjs scripts/places.ts && node scripts/run.mjs scripts/shots.ts && node scripts/run.mjs scripts/advice.ts",
+    "model": "node scripts/run.mjs scripts/turf.ts && node scripts/run.mjs scripts/reality.ts && node scripts/run.mjs scripts/bag.ts && node scripts/run.mjs scripts/variables.ts && node scripts/run.mjs scripts/places.ts && node scripts/run.mjs scripts/shots.ts && node scripts/run.mjs scripts/advice.ts && node scripts/run.mjs scripts/farthest.ts quick",
     "check": "npm run types && npm run lint && npm run test && npm run build"
   },
   "dependencies": {

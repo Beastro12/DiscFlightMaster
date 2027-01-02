@@ -7,8 +7,8 @@
 **Open, needs measurements or a decision**
 - **Speed against distance:** nobody has published a controlled measurement with golf discs. The app gives a range. Ten measured throws of one disc would settle it for that disc.
 - **Peak height:** never compared with film. The best throws in the model stay low.
-- **Bounce off a trunk, speed lost in leaves, metres on the ground:** estimates.
-- **Fourteen discs are held back,** because two sources disagree about them: [DISCS.md](DISCS.md). Ten throws of each in the field would settle it.
+- **Bounce off a trunk, speed lost in leaves:** calculated or estimated, not measured. **Metres on the ground:** from turf measured with golf balls, never with a disc.
+- **Fourteen discs are held back.** They failed a test of 1 Jan 2027, and part of that test was an opinion, which now decides nothing. Some pass everything today, see [DISCS.md](DISCS.md). Ten throws of each in the field would settle it.
 
 **Kept for later:** plastic, use without internet, video export, a cloud of landing points, real holes.
 
@@ -208,6 +208,9 @@ npm run dev
 | Every number that affects a flight follows the rule in [CALCULATIONS.md](CALCULATIONS.md): measured, else calculated, else openly unknown | Decision of the project owner (P) |
 | Wobble damping calculated, landing as a rigid-body collision, standard wind profile | Replaces three guesses |
 | No line ahead of the disc, real disc shape and size, no blue | Feedback on the first preview (P) |
+| 2 Jan 2027: the ground is a soft layer, not a rigid-body collision | See [CALCULATIONS.md](CALCULATIONS.md) |
+| 2 Jan 2027: lift and drag of the drivers are set on measured throws | See [DISCS.md](DISCS.md) |
+| 2 Jan 2027: an opinion, the project owner's included, sets no number and passes no check | It only raises a question (P) |
 
 ## Order from here (P, 31 Dec 2026)
 1. Settle every flight variable first, see [CALCULATIONS.md](CALCULATIONS.md). What is worth measuring next, and why: [ACCURACY.md](ACCURACY.md).
@@ -297,7 +300,7 @@ Asked for by the owner (P):
 - **Steady ground:** measured on 249 pictures of a flight against the place the ground should have. It jumped by 14 pixels (median) while it was one big rectangle, now by 0.08 (VER). `tests/unit/ground.test.ts` guards the cause.
 - **Sky** is a photo. Its sun, the light, the shadows and the haze all agree.
 - **Small and large pictures (2 Jan 2027).** At three pixels a point the source pictures were the limit: a fir 20 m away fills 1,269 pixels, and its photograph had 560. So every picture comes twice. The small ones, 2.7 MB, are there for the first throw, which waits at most 4 s. The large ones, 11.7 MB, follow one after the other where a graphics chip draws the field. They take about 105 MB of its memory (INF). `tests/unit/pictures.test.ts` holds 15 MB and 150 MB.
-- **The leaves of the trees** had been photographed without their masks, so twigs were solid green paddles. Now light goes between the needles. The crowns kept their outline. They look an eighth less full, three kinds measured and all by the same share (VER). `dense` in `TREE_KINDS` stays: only the ratio between the kinds comes from the pictures. How much leaves brake is set on what the owner sees on the course (P). So no flight changed.
+- **The leaves of the trees** had been photographed without their masks, so twigs were solid green paddles. Now light goes between the needles. The crowns kept their outline. They look an eighth less full, three kinds measured and all by the same share (VER). `dense` in `TREE_KINDS` stays: only the ratio between the kinds comes from the pictures. How much leaves brake does not depend on these pictures. Since 2 Jan 2027 it is calculated, see "Hill, valley and trees" in [CALCULATIONS.md](CALCULATIONS.md).
 - **Standing plants:** 76,000 cards with photographed grass, ferns and low leaves, in a patch that goes along with the camera. They hide each other, never a disc or a line. They and the crowns bend with the wind that is set.
 - **Nothing shakes or swims:** in six pictures of one slow turn, pieces of the picture move by the same step to 0.1 pixel (median), 0.06 before. Close to the camera 0.55 of the contrast changes from one picture to the next once the turn is taken out, 0.42 before: there is more fine detail to change (VER here, at two pixels a point).
 - **Speed:** without a graphics card a picture costs twice what it did before the standing plants, 0.7 s against 0.35 s on the same phone picture (VER here). On a real graphics chip it is not measured (UNV): open the page with `?speed`, throw, and it says how many pictures a second were drawn and what one costs the chip. Every device gets the full field at up to three pixels a point, moving or not. Only under ten pictures a second, as on a computer without a graphics chip, the app draws less until that is over.

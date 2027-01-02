@@ -131,11 +131,14 @@ export function flightFilm(flight: Flight, aspect: number, land: Terrain = FLAT)
   };
   /** Where on the way the camera should be. Asked for later and later times only. */
   let next = 0;
+  const pace = new Chase(during(flight, 0).speed, 4);
   const place = (t: number): number => {
     while (next < way.length - 2 && way[next + 1]!.t < t) next++;
     const [a, b] = [way[next]!, way[next + 1]!];
     const flown = a.at + clamp((t - a.t) / (b.t - a.t || 1), 0, 1) * (b.at - a.at);
-    const far = NEAR + MORE * clamp((during(flight, t).speed - SLOW) / (FAST - SLOW), 0, 1);
+    // a landing in grass brakes the disc hard. The camera takes its time to catch up, or it would jump forward
+    const quick = pace.to(during(flight, t).speed);
+    const far = NEAR + MORE * clamp((quick - SLOW) / (FAST - SLOW), 0, 1);
     const opening = clamp(t / 2.2, 0, 1);
     return flown - WAIT - (far - WAIT) * opening * opening * (3 - 2 * opening);
   };
@@ -188,7 +191,7 @@ export function closeFilm(flight: Flight, aspect: number, land: Terrain = FLAT):
   const lens = tall ? 66 : 58;
   // near enough to see the stamp turn, the wobble and the tilt
   const base = tall ? 1.4 : 1.15;
-  const clear = tall ? 0.75 : 0.64;
+  const clear = tall ? 0.75 : 0.66;
   const touch = flight.samples[flight.landIndex]!;
   const quick = 7;
   const s0 = during(flight, 0);

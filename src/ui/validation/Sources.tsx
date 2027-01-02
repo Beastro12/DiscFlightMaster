@@ -85,8 +85,8 @@ export function Sources() {
           were filmed.
         </li>
         <li>
-          <b>Hyzer and high throws.</b> The flights each disc is set on are flat. With hyzer the engine was
-          checked on three filmed throws of one other driver, a Tern, and was 1 to 2 m off.
+          <b>Hyzer and high throws.</b> How far each disc turns and fades is set on flat flights. For throws
+          with hyzer there are only the ten measured ones of three drivers, named above.
         </li>
         <li>
           <b>Very fast throws.</b> Above 113 km/h (70 mph) there is nothing to compare with, except the
@@ -98,14 +98,16 @@ export function Sources() {
           measured throws went farther than the model says.
         </li>
         <li>
-          <b>Ground.</b> We found no measurement of a golf disc on any ground. The collision is calculated,
-          but bounce, friction and how deep a disc digs into snow or long grass are estimates.
+          <b>Ground.</b> We found no measurement of a golf disc on any ground. Grass gives way as turf did
+          under golf balls, which was measured. Friction, snow, ice and hard ground are estimates in part, and
+          we tried each over a wide span for the range.
         </li>
         <li>
           <b>Wobble.</b> Its rhythm fits a filmed drive. How fast it settles is calculated and was never
-          measured on a golf disc. Alone it costs next to nothing. In real throws it comes with less speed,
-          the nose up and more hyzer, and those cost the metres: about 20 m from a clean throw to a really bad
-          one. That link comes from 129 drives of one player, few of them really bad.
+          measured on a golf disc. Alone it costs little, as long as the throw is not close to turning over.
+          In real throws it comes with less speed, the nose up and more hyzer, and those cost the metres:
+          about 18 m from a clean throw to a really bad one. That link comes from 129 drives of one player,
+          few of them really bad.
         </li>
         <li>
           <b>Spin.</b> A side force and a rolling push from spin are left out: no golf driver was measured.
@@ -118,8 +120,9 @@ export function Sources() {
         </li>
         <li>
           <b>Trees.</b> We found no measurement of a golf disc against a tree. The hit on a trunk is
-          calculated, but how much it bounces and how much speed leaves take are estimates. Close to a trunk a
-          centimetre decides, so look at the range and not at the single number.
+          calculated, how much it bounces is an estimate. How much speed leaves take is calculated, and could
+          be half or twice as much. Close to a trunk a centimetre decides, so look at the range and not at the
+          single number.
         </li>
       </ul>
       <p class="links">

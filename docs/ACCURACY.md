@@ -1,6 +1,6 @@
 # Plan for a more accurate flight
 
-> Written before each disc got its own settings from filmed flights ([DISCS.md](DISCS.md)). Steps 2 and 5 are done that way. The table of what moves the landing still holds in order, its metres are for the old Destroyer. Ten measured throws are still worth the most.
+> Written before the discs were set on measured throws ([DISCS.md](DISCS.md), 2 Jan 2027). The table of what moves the landing still holds in order, its metres are for the old Destroyer. Ten measured throws of one disc are still worth the most.
 
 Tags as everywhere: VER checked at the source, INF calculated or concluded, UNV second-hand or assumed, P project owner. All tables: `node scripts/run.mjs scripts/accuracy.ts` (INF).
 

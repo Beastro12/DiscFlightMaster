@@ -1,5 +1,5 @@
 import { airDensity, shelter, shelterAt } from "./atmosphere";
-import { type Body, clearance, collide, plough, SURFACES } from "./ground";
+import { type Body, clearance, like, plough, press, SURFACES, TOUCH_STEP } from "./ground";
 import { LEVEL, type Terrain, terrain } from "./terrain";
 import { hitTrunk, leavesAt, type Tree, woodOf } from "./trees";
 import type { AirInput, Disc, Flight, Sample, SimOptions, ThrowInput, TreeHit } from "./types";
@@ -41,7 +41,8 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
 
   const ground = options.ground ?? LEVEL;
   const land = terrain(ground);
-  const surface = SURFACES[ground.cover];
+  const { unsure } = options;
+  const surface = unsure ? like(SURFACES[ground.cover], unsure) : SURFACES[ground.cover];
 
   const side = throwSide(input);
   const m = disc.massKg;
@@ -191,6 +192,15 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     return next;
   }
 
+  /** The same for the very short steps of a touch, with two slopes instead of four. Changes `s` itself. */
+  function nudge(s: State, h: number): void {
+    derivative(s, k1);
+    for (let i = 0; i < N; i++) tmp[i] = s[i]! + (h / 2) * k1[i]!;
+    derivative(tmp, k2);
+    for (let i = 0; i < N; i++) s[i] = s[i]! + h * k2[i]!;
+    normalise(s);
+  }
+
   function sampleOf(s: State, t: number): Sample {
     derivative(s, tmp); // refreshes lastAlpha
     const lt = It * Math.hypot(s[9]!, s[10]!, s[11]!);
@@ -229,13 +239,33 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
     const high = (q[2]! - land.height(q[0]!, q[1]!)) * u[2];
     return clearance(high, q[6]! * u[0] + q[7]! * u[1] + q[8]! * u[2], radius, disc.heightM);
   };
-  const touch = (q: State): number => {
-    if (land.flat) return collide(q, body, surface);
+  /** one short step on or near the ground. True while the disc touches it */
+  const touch = (q: State, h: number): boolean => {
+    const low = gap(q);
+    if (low > 0 && (!surface.layer || low > surface.layer.deep)) return false;
     const u = up(q);
-    tip(q, u, 1);
-    const push = collide(q, body, surface);
-    tip(q, u, -1);
-    return push;
+    if (!land.flat) tip(q, u, 1);
+    const high = land.flat ? q[2]! : (q[2]! - land.height(q[0]!, q[1]!)) * u[2];
+    const on = low <= 0 && press(q, high, body, surface, h);
+    plough(q, low, h, body, surface);
+    if (!land.flat) tip(q, u, -1);
+    normalise(q);
+    return on;
+  };
+  /** From the first touch on: short steps near the ground, because a touch is over in a few thousandths of a second. */
+  const bounce = (q: State): { next: State; on: boolean } => {
+    if (gap(q) > 0.01 - q[5]! * dt) {
+      const next = step(q);
+      return { next, on: touch(next, dt) };
+    }
+    const n = Math.ceil(dt / TOUCH_STEP);
+    const next = q.slice();
+    let on = false;
+    for (let i = 0; i < n; i++) {
+      nudge(next, dt / n);
+      on = touch(next, dt / n) || on;
+    }
+    return { next, on };
   };
 
   const wood = options.wood ?? woodOf(ground);
@@ -264,7 +294,7 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
         if (last?.part === "trunk" && now - last.t < 0.1) last.after = after;
         else trees.push({ ...note("trunk"), before: speed, after });
       }
-      const loss = leavesAt(q, tree, above);
+      const loss = leavesAt(q, tree, above) * (unsure?.dense ?? 1);
       if (!loss) continue;
       thick = Math.max(thick, loss);
       let hit = met.get(tree);
@@ -287,48 +317,57 @@ export function simulate(input: ThrowInput, disc: Disc, air: AirInput, options: 
   let landIndex = -1;
   let contacts = 0;
   let lastTouch = Number.NEGATIVE_INFINITY;
+  const most = options.mostGround ?? Number.POSITIVE_INFINITY;
+  /** it has gone on over the ground farther than somebody wants to know */
+  const tooFar = (s: State): boolean => {
+    if (most === Number.POSITIVE_INFINITY) return false;
+    const { x, y } = samples[landIndex]!;
+    return Math.hypot(s[0]! - x, s[1]! - y) > most * Math.hypot(x, y);
+  };
 
   for (let i = 1; i <= maxSteps; i++) {
-    let next = step(state);
+    if (landIndex >= 0) {
+      const { next, on } = bounce(state);
+      if (wood) meet(next, t + dt);
+      if (on) {
+        if (t - lastTouch > 0.05) contacts++;
+        lastTouch = t;
+      }
+      state = next;
+      t += dt;
+      if (i % every === 0) samples.push(sampleOf(state, t));
+      if (tooFar(state)) {
+        samples.push(sampleOf(state, t));
+        break;
+      }
+      if (settled(state, land)) {
+        rest(state, t, body, dt * every, samples, land);
+        ended = true;
+        break;
+      }
+      continue;
+    }
+    const next = step(state);
     if (wood) meet(next, t + dt);
-    if (landIndex < 0 && gap(next) <= 0) {
+    if (gap(next) <= 0) {
       // first touch: find the moment inside this step
       const before = gap(state);
       const part = before > 0 ? before / (before - gap(next)) : 0;
-      const hit = step(state, part * dt); // a real partial step: a straight blend would distort the wobble
-      samples.push(sampleOf(hit, t + part * dt));
+      state = step(state, part * dt); // a real partial step: a straight blend would distort the wobble
+      t += part * dt;
+      samples.push(sampleOf(state, t));
       landIndex = samples.length - 1;
       contacts = 1;
+      lastTouch = t;
       if (!skip) {
         ended = true;
         break;
       }
-      lastTouch = t;
-      next = hit;
-      touch(next);
-      normalise(next);
-      state = next;
-      t += part * dt;
       continue;
     }
-    const low = gap(next);
-    if (landIndex >= 0 && low <= 0) {
-      if (touch(next) > 0) {
-        if (t - lastTouch > 0.05) contacts++;
-        lastTouch = t;
-      }
-      next[2] = next[2]! - low / up(next)[2];
-      normalise(next);
-    }
-    if (landIndex >= 0) plough(next, low, dt, radius, surface);
     state = next;
     t += dt;
     if (i % every === 0) samples.push(sampleOf(state, t));
-    if (landIndex >= 0 && settled(state, land)) {
-      rest(state, t, body, dt * every, samples, land);
-      ended = true;
-      break;
-    }
   }
 
   const landed = landIndex >= 0;

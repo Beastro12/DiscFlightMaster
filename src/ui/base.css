@@ -1526,6 +1526,22 @@ input[type="range"] {
   justify-content: space-between;
   gap: 10px;
 }
+.far .about-shot {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.far .link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}
+.about-shot p {
+  margin: 0;
+}
 .about-shot button {
   flex: none;
   padding: 0 10px;
@@ -1663,7 +1679,7 @@ a.button {
   visibility: hidden;
 }
 
-/* Coach: its parts stand in one line, or in two where that is too narrow */
+/* Coach: its parts stand in two lines of three and two */
 .coach {
   display: grid;
   gap: 12px;
@@ -1673,6 +1689,7 @@ a.button {
   row-gap: 4px;
 }
 .coach > .segmented button {
+  flex: 1 1 30%;
   padding: 0 8px;
   font: 600 17px / 1 var(--display);
 }

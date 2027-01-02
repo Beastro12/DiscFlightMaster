@@ -44,12 +44,12 @@ export interface Make {
 export const GRAMS = { min: 120, max: 200 } as const;
 export const WORN = { min: -2, max: 3 } as const;
 /**
- * One step of wear in the level of turn and fade: roughly one point of turn. Over 24 discs one point more turn on the
- * stamp goes with about 10 % of the distance further to that side, thrown flat at 60 mph, and this step does that in the
- * middle of our discs (INF). One that is close to turning over moves more, a stable one less. That a disc turns more when
- * it is worn is agreed (UNV). How much after how many rounds has not been measured.
+ * One step of wear in the level of turn and fade: roughly one point of turn. Over all our discs one point more turn on the
+ * stamp goes with 9 % of the distance further to that side, thrown flat at 50 mph (scripts/bag.ts), and this step does
+ * about that in the middle of our discs (INF). That a disc turns more when it is worn is agreed (UNV). How much after how
+ * many rounds has not been measured.
  */
-export const WEAR = 0.0015;
+export const WEAR = 0.0025;
 
 export const plainId = (id: string): string => id.split("@")[0]!;
 const MAKE = /^(\d{3})w(-?\d)$/;

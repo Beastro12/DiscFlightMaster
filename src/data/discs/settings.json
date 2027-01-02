@@ -1,307 +1,307 @@
 {
- "text": "Lift, drag and level of turn and fade set on four flights of this disc at 40 to 70 mph, published by The Disc Lab (thedisclab.com). They filmed real throws of the disc and fitted a flight model to them. Own fit of three numbers, see docs/DISCS.md. The flights themselves are not part of this project.",
+ "text": "Lift 1.12 and drag 1.04 times the published airflow: what six measured throws of two drivers ask for (scripts/measured.ts). Level of turn and fade set on where three flat flights of this disc bend, at 40 to 60 mph, published by The Disc Lab (thedisclab.com), who calculated them from filmed throws. Then moved by 0.0042, because the measured throws are less stable than those flights. See docs/DISCS.md. The flights themselves are not part of this project.",
  "slow": "Lift as in the wind tunnel table. Drag from the width of the rim: in the seven tables of golf discs there are, drag at 0 degrees follows it to within 13 % (scripts/build_discs.py). Level of turn and fade set on where two flights of this disc bend, at 40 and 50 mph, published by The Disc Lab (thedisclab.com). Own fit, see docs/DISCS.md. The flights themselves are not part of this project.",
  "discs": {
   "destroyer": {
-   "adjust": { "cmShift": 0.0108, "cdScale": 0.939, "clScale": 1.086 },
+   "adjust": { "cmShift": 0.0078, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0078, "cdScale": 0.836, "clScale": 1.011 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0084, "cdScale": 0.812, "clScale": 0.949 },
+     "adjust": { "cmShift": 0.0037, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0082, "cdScale": 0.787, "clScale": 0.852 },
+     "adjust": { "cmShift": 0.0068, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0167, "cdScale": 0.979, "clScale": 1.265 },
+     "adjust": { "cmShift": 0.0105, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0119, "cdScale": 0.988, "clScale": 1.12 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0086, "cdScale": 0.945, "clScale": 1.102 },
+     "adjust": { "cmShift": 0.0055, "cdScale": 1.092, "clScale": 1.21 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0083, "cdScale": 0.913, "clScale": 0.982 },
+     "adjust": { "cmShift": 0.0058, "cdScale": 1.04, "clScale": 1.03 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0207, "cdScale": 1.114, "clScale": 1.931 },
+     "adjust": { "cmShift": 0.0108, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0185, "cdScale": 1.066, "clScale": 1.458 },
+     "adjust": { "cmShift": 0.0112, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0108, "cdScale": 1.044, "clScale": 1.279 },
+     "adjust": { "cmShift": 0.0052, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.6, 0.4, 2.3, 4.7 ]
+   "keptOutM": [ 0.4, 0.5, 0.6 ]
   },
   "wraith": {
-   "adjust": { "cmShift": 0.0143, "cdScale": 0.967, "clScale": 1.062 },
+   "adjust": { "cmShift": 0.0079, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0107, "cdScale": 0.839, "clScale": 0.997 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0115, "cdScale": 0.819, "clScale": 0.91 },
+     "adjust": { "cmShift": 0.0029, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0124, "cdScale": 0.798, "clScale": 0.836 },
+     "adjust": { "cmShift": 0.0071, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0188, "cdScale": 0.993, "clScale": 1.179 },
+     "adjust": { "cmShift": 0.0109, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0114, "cdScale": 0.988, "clScale": 1.12 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0119, "cdScale": 0.969, "clScale": 1.064 },
+     "adjust": { "cmShift": 0.0056, "cdScale": 1.092, "clScale": 1.21 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0129, "cdScale": 0.948, "clScale": 0.986 },
+     "adjust": { "cmShift": 0.0068, "cdScale": 1.04, "clScale": 1.03 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0215, "cdScale": 1.163, "clScale": 1.629 },
+     "adjust": { "cmShift": 0.0105, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0212, "cdScale": 1.137, "clScale": 1.364 },
+     "adjust": { "cmShift": 0.0119, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0146, "cdScale": 1.121, "clScale": 1.236 },
+     "adjust": { "cmShift": 0.0064, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.3, 0.7, 0.9, 1.7 ]
+   "keptOutM": [ 0.1, 0.6, 1.2 ]
   },
   "firebird": {
-   "adjust": { "cmShift": 0.0069, "cdScale": 1.013, "clScale": 1.25 },
+   "adjust": { "cmShift": -0.0002, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0021, "cdScale": 0.891, "clScale": 1.133 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0036, "cdScale": 0.875, "clScale": 1.017 },
+     "adjust": { "cmShift": -0.0062, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0055, "cdScale": 0.861, "clScale": 0.942 },
+     "adjust": { "cmShift": -0.0019, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0102, "cdScale": 1.026, "clScale": 1.406 },
+     "adjust": { "cmShift": 0.0023, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0028, "cdScale": 0.988, "clScale": 1.12 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0044, "cdScale": 1.011, "clScale": 1.25 },
+     "adjust": { "cmShift": -0.0026, "cdScale": 1.092, "clScale": 1.21 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0065, "cdScale": 1.004, "clScale": 1.157 },
+     "adjust": { "cmShift": -0.0006, "cdScale": 1.04, "clScale": 1.03 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0111, "cdScale": 1.164, "clScale": 1.828 },
+     "adjust": { "cmShift": 0.0018, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.013, "cdScale": 1.164, "clScale": 1.623 },
+     "adjust": { "cmShift": 0.0042, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0077, "cdScale": 1.157, "clScale": 1.49 },
+     "adjust": { "cmShift": -0.0009, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.5, 0.7, 0.7, 2.2 ]
+   "keptOutM": [ 0.3, 0.6, 1.4 ]
   },
   "roadrunner": {
-   "adjust": { "cmShift": 0.0048, "cdScale": 0.973, "clScale": 1.149 },
+   "adjust": { "cmShift": -0.0005, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0047, "cdScale": 0.919, "clScale": 1.236 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0025, "cdScale": 0.895, "clScale": 1.044 },
+     "adjust": { "cmShift": -0.0044, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0008, "cdScale": 0.87, "clScale": 0.917 },
+     "adjust": { "cmShift": -0.0013, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0121, "cdScale": 1.003, "clScale": 1.377 },
+     "adjust": { "cmShift": 0.0028, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0042, "cdScale": 0.988, "clScale": 1.12 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0025, "cdScale": 0.979, "clScale": 1.158 },
+     "adjust": { "cmShift": -0.0022, "cdScale": 1.092, "clScale": 1.21 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0006, "cdScale": 0.942, "clScale": 0.997 },
+     "adjust": { "cmShift": -0.0035, "cdScale": 1.04, "clScale": 1.03 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0117, "cdScale": 1.094, "clScale": 1.535 },
+     "adjust": { "cmShift": 0.0031, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0097, "cdScale": 1.054, "clScale": 1.272 },
+     "adjust": { "cmShift": 0.0018, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0011, "cdScale": 1.035, "clScale": 1.131 },
+     "adjust": { "cmShift": -0.0045, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.8, 1.5, 0.6, 1 ]
+   "keptOutM": [ 0.4, 1.9, 1.1 ]
   },
   "teebird": {
-   "adjust": { "cmShift": 0.0006, "cdScale": 1.082, "clScale": 1.005 },
+   "adjust": { "cmShift": -0.002, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0034, "cdScale": 0.94, "clScale": 0.904 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0018, "cdScale": 0.915, "clScale": 0.852 },
+     "adjust": { "cmShift": -0.007, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0, "cdScale": 0.895, "clScale": 0.812 },
+     "adjust": { "cmShift": -0.0034, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0041, "cdScale": 1.107, "clScale": 1.071 },
+     "adjust": { "cmShift": 0.0003, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0012, "cdScale": 0.988, "clScale": 1.12 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0019, "cdScale": 1.083, "clScale": 1.005 },
+     "adjust": { "cmShift": -0.0046, "cdScale": 1.092, "clScale": 1.21 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0002, "cdScale": 1.062, "clScale": 0.955 },
+     "adjust": { "cmShift": -0.0028, "cdScale": 1.04, "clScale": 1.03 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0053, "cdScale": 1.313, "clScale": 1.435 },
+     "adjust": { "cmShift": -0.0004, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0064, "cdScale": 1.277, "clScale": 1.283 },
+     "adjust": { "cmShift": 0.0016, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0007, "cdScale": 1.26, "clScale": 1.218 },
+     "adjust": { "cmShift": -0.004, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.5, 0.6, 1.2, 1.9 ]
+   "keptOutM": [ 0.5, 0.4, 1.3 ]
   },
   "buzzz": {
    "adjust": { "cmShift": 0.024, "cdScale": 1, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0217, "cdScale": 0.9, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0233, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0176, "cdScale": 0.9, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0247, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0218, "cdScale": 1, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0274, "cdScale": 0.9, "clScale": 1 },
+     "adjust": { "cmShift": 0.0269, "cdScale": 1.1, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0279, "cdScale": 0.9, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0215, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0196, "cdScale": 1, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0237, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0207, "cdScale": 1.1, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0257, "cdScale": 0.9, "clScale": 1 },
+     "adjust": { "cmShift": 0.026, "cdScale": 0.9, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0272, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0275, "cdScale": 1, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0213, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0178, "cdScale": 1.1, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -312,47 +312,47 @@
    "adjust": { "cmShift": 0.0099, "cdScale": 1, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0072, "cdScale": 0.9, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0093, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0033, "cdScale": 0.9, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.011, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0078, "cdScale": 1, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0129, "cdScale": 0.9, "clScale": 1 },
+     "adjust": { "cmShift": 0.0137, "cdScale": 1.1, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0134, "cdScale": 0.9, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0074, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0052, "cdScale": 1, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0095, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0079, "cdScale": 1.1, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0111, "cdScale": 0.9, "clScale": 1 },
+     "adjust": { "cmShift": 0.011, "cdScale": 0.9, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0132, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0133, "cdScale": 1, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0076, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0041, "cdScale": 1.1, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -363,47 +363,47 @@
    "adjust": { "cmShift": 0.0127, "cdScale": 1, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0105, "cdScale": 0.9, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0122, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0067, "cdScale": 0.9, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.014, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0107, "cdScale": 1, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0161, "cdScale": 0.9, "clScale": 1 },
+     "adjust": { "cmShift": 0.0154, "cdScale": 1.1, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0166, "cdScale": 0.9, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0102, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0075, "cdScale": 1, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0118, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.01, "cdScale": 1.1, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0138, "cdScale": 0.9, "clScale": 1 },
+     "adjust": { "cmShift": 0.0132, "cdScale": 0.9, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0154, "cdScale": 1, "clScale": 1 },
+     "adjust": { "cmShift": 0.0155, "cdScale": 1, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0095, "cdScale": 1.1, "clScale": 1 },
+     "adjust": { "cmShift": 0.006, "cdScale": 1.1, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -411,1091 +411,1091 @@
    "keptOutM": [ 0.4, 0.6 ]
   },
   "tern": {
-   "table": "firebird",
-   "adjust": { "cmShift": -0.0057, "cdScale": 0.926, "clScale": 1.234 },
+   "table": "wraith",
+   "adjust": { "cmShift": 0.0021, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0069, "cdScale": 0.848, "clScale": 1.276 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0083, "cdScale": 0.824, "clScale": 1.077 },
+     "adjust": { "cmShift": -0.0014, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0094, "cdScale": 0.8, "clScale": 0.941 },
+     "adjust": { "cmShift": 0.0014, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0009, "cdScale": 0.952, "clScale": 1.517 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0081, "cdScale": 0.931, "clScale": 1.245 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.0046, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0093, "cdScale": 0.897, "clScale": 1.063 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.0068, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0016, "cdScale": 1.066, "clScale": 1.898 },
+     "adjust": { "cmShift": 0, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0005, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0051, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0004, "cdScale": 1.038, "clScale": 1.467 },
+     "adjust": { "cmShift": 0.0046, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0083, "cdScale": 1.012, "clScale": 1.283 },
+     "adjust": { "cmShift": -0.0019, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.9, 1.5, 1.2, 2.0 ]
+   "keptOutM": [ 5.7, 0.8, 1.9 ]
   },
   "shryke": {
-   "table": "teebird",
-   "adjust": { "cmShift": -0.0054, "cdScale": 0.872, "clScale": 0.887 },
+   "table": "wraith",
+   "adjust": { "cmShift": 0.0044, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0076, "cdScale": 0.779, "clScale": 0.865 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0073, "cdScale": 0.753, "clScale": 0.774 },
+     "adjust": { "cmShift": 0.0005, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0067, "cdScale": 0.726, "clScale": 0.71 },
+     "adjust": { "cmShift": 0.0035, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0, "cdScale": 0.911, "clScale": 1.055 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0077, "cdScale": 0.878, "clScale": 0.896 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.0068, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0072, "cdScale": 0.85, "clScale": 0.82 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0231, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0017, "cdScale": 1.076, "clScale": 1.448 },
+     "adjust": { "cmShift": 0.0022, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0022, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0075, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0008, "cdScale": 1.027, "clScale": 1.167 },
+     "adjust": { "cmShift": 0.0075, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0062, "cdScale": 1.008, "clScale": 1.053 },
+     "adjust": { "cmShift": 0.0013, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.7, 2.0, 1.3, 1.5 ]
+   "keptOutM": [ 0.7, 0.6, 2.4 ]
   },
   "boss": {
-   "table": "firebird",
-   "adjust": { "cmShift": 0.0059, "cdScale": 0.861, "clScale": 1.201 },
+   "table": "wraith",
+   "adjust": { "cmShift": 0.013, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0016, "cdScale": 0.747, "clScale": 1.111 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0026, "cdScale": 0.733, "clScale": 0.98 },
+     "adjust": { "cmShift": 0.0076, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0041, "cdScale": 0.72, "clScale": 0.893 },
+     "adjust": { "cmShift": 0.0118, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0096, "cdScale": 0.872, "clScale": 1.373 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0034, "cdScale": 0.86, "clScale": 1.2 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.016, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0052, "cdScale": 0.854, "clScale": 1.101 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.016, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0107, "cdScale": 1.005, "clScale": 1.814 },
+     "adjust": { "cmShift": 0.0108, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0126, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0152, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0122, "cdScale": 1.007, "clScale": 1.588 },
+     "adjust": { "cmShift": 0.0174, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0067, "cdScale": 1.002, "clScale": 1.452 },
+     "adjust": { "cmShift": 0.0122, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.4, 0.2, 0.5, 0.9 ]
+   "keptOutM": [ 0.2, 0.5, 1 ]
   },
   "beast": {
    "table": "teebird",
-   "adjust": { "cmShift": -0.0051, "cdScale": 0.823, "clScale": 0.961 },
+   "adjust": { "cmShift": -0.0083, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0075, "cdScale": 0.727, "clScale": 0.93 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0073, "cdScale": 0.702, "clScale": 0.817 },
+     "adjust": { "cmShift": -0.0119, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0067, "cdScale": 0.68, "clScale": 0.748 },
+     "adjust": { "cmShift": -0.0088, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0002, "cdScale": 0.849, "clScale": 1.13 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0074, "cdScale": 0.828, "clScale": 0.973 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0055, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0072, "cdScale": 0.794, "clScale": 0.862 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0042, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0033, "cdScale": 1.009, "clScale": 1.754 },
+     "adjust": { "cmShift": -0.0107, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0102, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0059, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0011, "cdScale": 0.964, "clScale": 1.264 },
+     "adjust": { "cmShift": -0.0054, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0061, "cdScale": 0.949, "clScale": 1.129 },
+     "adjust": { "cmShift": -0.0118, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.9, 2.1, 3.3, 1.2 ]
+   "keptOutM": [ 0.9, 0.6, 1.9 ]
   },
   "mamba": {
    "table": "firebird",
-   "adjust": { "cmShift": -0.0159, "cdScale": 0.901, "clScale": 1.042 },
+   "adjust": { "cmShift": -0.0192, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0163, "cdScale": 0.848, "clScale": 1.084 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0187, "cdScale": 0.824, "clScale": 0.933 },
+     "adjust": { "cmShift": -0.0227, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0201, "cdScale": 0.799, "clScale": 0.844 },
+     "adjust": { "cmShift": -0.0196, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": -0.0082, "cdScale": 0.93, "clScale": 1.25 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0181, "cdScale": 0.908, "clScale": 1.057 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0165, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0198, "cdScale": 0.865, "clScale": 0.933 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0142, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0073, "cdScale": 1.022, "clScale": 1.488 },
+     "adjust": { "cmShift": -0.021, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0226, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0156, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0105, "cdScale": 0.978, "clScale": 1.186 },
+     "adjust": { "cmShift": -0.0172, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0184, "cdScale": 0.949, "clScale": 1.1 },
+     "adjust": { "cmShift": -0.0239, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.7, 1.0, 0.4, 0.5 ]
+   "keptOutM": [ 0.1, 1, 0.5 ]
   },
   "force": {
    "table": "teebird",
-   "adjust": { "cmShift": -0.0005, "cdScale": 0.956, "clScale": 0.986 },
+   "adjust": { "cmShift": -0.0045, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0044, "cdScale": 0.81, "clScale": 0.869 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0027, "cdScale": 0.802, "clScale": 0.848 },
+     "adjust": { "cmShift": -0.009, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0008, "cdScale": 0.79, "clScale": 0.826 },
+     "adjust": { "cmShift": -0.0056, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0026, "cdScale": 0.961, "clScale": 1.0 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0029, "cdScale": 0.959, "clScale": 0.993 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0019, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.001, "cdScale": 0.948, "clScale": 0.969 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.001, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0069, "cdScale": 1.216, "clScale": 1.78 },
+     "adjust": { "cmShift": -0.0072, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0058, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0024, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0065, "cdScale": 1.168, "clScale": 1.4 },
+     "adjust": { "cmShift": -0.0009, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0002, "cdScale": 1.146, "clScale": 1.28 },
+     "adjust": { "cmShift": -0.0069, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 1.2, 1.9, 3.9, 10.2 ]
+   "keptOutM": [ 0.4, 1, 2.1 ]
   },
   "nuke": {
    "table": "roadrunner",
-   "adjust": { "cmShift": 0.0088, "cdScale": 0.83, "clScale": 0.874 },
+   "adjust": { "cmShift": 0.0077, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0082, "cdScale": 0.775, "clScale": 0.948 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0064, "cdScale": 0.739, "clScale": 0.793 },
+     "adjust": { "cmShift": 0.0034, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0059, "cdScale": 0.714, "clScale": 0.711 },
+     "adjust": { "cmShift": 0.0067, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0151, "cdScale": 0.864, "clScale": 1.032 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0064, "cdScale": 0.832, "clScale": 0.875 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.01, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0058, "cdScale": 0.801, "clScale": 0.782 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.012, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0148, "cdScale": 0.962, "clScale": 1.154 },
+     "adjust": { "cmShift": 0.0055, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0055, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0107, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0138, "cdScale": 0.925, "clScale": 0.979 },
+     "adjust": { "cmShift": 0.011, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0064, "cdScale": 0.905, "clScale": 0.892 },
+     "adjust": { "cmShift": 0.0048, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.7, 0.6, 0.8, 1.2 ]
+   "keptOutM": [ 0.6, 0.3, 1.1 ]
   },
   "pd": {
    "table": "teebird",
-   "adjust": { "cmShift": 0.0066, "cdScale": 1.079, "clScale": 1.164 },
+   "adjust": { "cmShift": 0.0013, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0013, "cdScale": 0.921, "clScale": 0.995 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0038, "cdScale": 0.913, "clScale": 0.951 },
+     "adjust": { "cmShift": -0.0044, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0065, "cdScale": 0.908, "clScale": 0.919 },
+     "adjust": { "cmShift": -0.0003, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0089, "cdScale": 1.082, "clScale": 1.204 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.004, "cdScale": 1.075, "clScale": 1.156 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.0038, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.007, "cdScale": 1.078, "clScale": 1.134 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.0041, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0121, "cdScale": 1.283, "clScale": 1.947 },
+     "adjust": { "cmShift": -0.0015, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0011, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0027, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0136, "cdScale": 1.275, "clScale": 1.67 },
+     "adjust": { "cmShift": 0.0057, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0085, "cdScale": 1.265, "clScale": 1.548 },
+     "adjust": { "cmShift": 0.0005, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.6, 1.3, 2.0, 4.7 ]
+   "keptOutM": [ 0.2, 0.5, 1.1 ]
   },
   "thunderbird": {
-   "table": "teebird",
-   "adjust": { "cmShift": 0.0004, "cdScale": 1.028, "clScale": 1.04 },
+   "table": "wraith",
+   "adjust": { "cmShift": 0.0091, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0036, "cdScale": 0.887, "clScale": 0.927 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0021, "cdScale": 0.864, "clScale": 0.87 },
+     "adjust": { "cmShift": 0.0041, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0005, "cdScale": 0.843, "clScale": 0.825 },
+     "adjust": { "cmShift": 0.0076, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0041, "cdScale": 1.055, "clScale": 1.123 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.002, "cdScale": 1.03, "clScale": 1.044 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.0115, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0006, "cdScale": 1.007, "clScale": 0.98 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.0126, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0057, "cdScale": 1.251, "clScale": 1.546 },
+     "adjust": { "cmShift": 0.0067, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0076, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0115, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0064, "cdScale": 1.215, "clScale": 1.348 },
+     "adjust": { "cmShift": 0.0128, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0005, "cdScale": 1.199, "clScale": 1.272 },
+     "adjust": { "cmShift": 0.007, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.9, 1.0, 1.2, 1.4 ]
+   "keptOutM": [ 0.7, 0.4, 1.3 ]
   },
   "valkyrie": {
    "table": "teebird",
-   "adjust": { "cmShift": 0.0045, "cdScale": 1.134, "clScale": 1.215 },
+   "adjust": { "cmShift": -0.0003, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0004, "cdScale": 0.973, "clScale": 1.045 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0016, "cdScale": 0.958, "clScale": 0.989 },
+     "adjust": { "cmShift": -0.0057, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0036, "cdScale": 0.942, "clScale": 0.938 },
+     "adjust": { "cmShift": -0.0018, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0077, "cdScale": 1.154, "clScale": 1.311 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.002, "cdScale": 1.133, "clScale": 1.214 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.002, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0041, "cdScale": 1.122, "clScale": 1.157 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.0026, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0094, "cdScale": 1.345, "clScale": 1.855 },
+     "adjust": { "cmShift": -0.003, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0008, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0011, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0106, "cdScale": 1.326, "clScale": 1.615 },
+     "adjust": { "cmShift": 0.0036, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0052, "cdScale": 1.314, "clScale": 1.516 },
+     "adjust": { "cmShift": -0.0018, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 1.0, 0.6, 1.4, 2.1 ]
+   "keptOutM": [ 0.6, 0.4, 1.2 ]
   },
   "sidewinder": {
    "table": "roadrunner",
-   "adjust": { "cmShift": 0.0067, "cdScale": 0.93, "clScale": 1.005 },
+   "adjust": { "cmShift": 0.004, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0057, "cdScale": 0.875, "clScale": 1.037 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0042, "cdScale": 0.841, "clScale": 0.899 },
+     "adjust": { "cmShift": 0.0004, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0033, "cdScale": 0.812, "clScale": 0.81 },
+     "adjust": { "cmShift": 0.0034, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0135, "cdScale": 0.968, "clScale": 1.192 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0044, "cdScale": 0.936, "clScale": 1.015 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.0066, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0035, "cdScale": 0.893, "clScale": 0.904 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.0088, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.013, "cdScale": 1.07, "clScale": 1.344 },
+     "adjust": { "cmShift": 0.002, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0012, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.007, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0119, "cdScale": 1.013, "clScale": 1.143 },
+     "adjust": { "cmShift": 0.0063, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0047, "cdScale": 0.989, "clScale": 1.07 },
+     "adjust": { "cmShift": -0.0002, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.4, 0.4, 0.8, 0.7 ]
+   "keptOutM": [ 0.2, 0.4, 0.7 ]
   },
   "tl": {
    "table": "firebird",
-   "adjust": { "cmShift": -0.0061, "cdScale": 1.07, "clScale": 1.102 },
+   "adjust": { "cmShift": -0.0098, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0066, "cdScale": 1.007, "clScale": 1.192 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.008, "cdScale": 0.962, "clScale": 0.998 },
+     "adjust": { "cmShift": -0.014, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0087, "cdScale": 0.923, "clScale": 0.884 },
+     "adjust": { "cmShift": -0.0108, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0, "cdScale": 1.112, "clScale": 1.304 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0084, "cdScale": 1.076, "clScale": 1.112 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0076, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0091, "cdScale": 1.029, "clScale": 0.973 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0055, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0004, "cdScale": 1.237, "clScale": 1.561 },
+     "adjust": { "cmShift": -0.012, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0121, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0069, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0009, "cdScale": 1.189, "clScale": 1.276 },
+     "adjust": { "cmShift": -0.007, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0084, "cdScale": 1.162, "clScale": 1.148 },
+     "adjust": { "cmShift": -0.0132, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.3, 0.5, 0.8, 1.5 ]
+   "keptOutM": [ 0, 0.1, 0.3 ]
   },
   "eagle": {
    "table": "firebird",
-   "adjust": { "cmShift": -0.0018, "cdScale": 1.013, "clScale": 1.092 },
+   "adjust": { "cmShift": -0.0062, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0043, "cdScale": 0.921, "clScale": 1.072 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0046, "cdScale": 0.878, "clScale": 0.928 },
+     "adjust": { "cmShift": -0.0107, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0042, "cdScale": 0.846, "clScale": 0.844 },
+     "adjust": { "cmShift": -0.0075, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0034, "cdScale": 1.053, "clScale": 1.272 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0042, "cdScale": 1.015, "clScale": 1.095 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0036, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0039, "cdScale": 0.978, "clScale": 0.981 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0023, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0036, "cdScale": 1.198, "clScale": 1.536 },
+     "adjust": { "cmShift": -0.0085, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0078, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0035, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0034, "cdScale": 1.158, "clScale": 1.302 },
+     "adjust": { "cmShift": -0.0026, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0034, "cdScale": 1.133, "clScale": 1.179 },
+     "adjust": { "cmShift": -0.0083, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.3, 0.6, 1.0, 2.7 ]
+   "keptOutM": [ 0.1, 0.3, 0.6 ]
   },
   "leopard": {
    "table": "firebird",
-   "adjust": { "cmShift": -0.007, "cdScale": 1.103, "clScale": 1.253 },
+   "adjust": { "cmShift": -0.013, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0078, "cdScale": 1.031, "clScale": 1.304 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0092, "cdScale": 0.994, "clScale": 1.111 },
+     "adjust": { "cmShift": -0.0164, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0101, "cdScale": 0.961, "clScale": 0.986 },
+     "adjust": { "cmShift": -0.0134, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": -0.0004, "cdScale": 1.142, "clScale": 1.509 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0093, "cdScale": 1.109, "clScale": 1.266 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0104, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0104, "cdScale": 1.064, "clScale": 1.097 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0084, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0, "cdScale": 1.264, "clScale": 1.834 },
+     "adjust": { "cmShift": -0.015, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0159, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0101, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0019, "cdScale": 1.217, "clScale": 1.457 },
+     "adjust": { "cmShift": -0.0108, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0094, "cdScale": 1.187, "clScale": 1.326 },
+     "adjust": { "cmShift": -0.0174, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.6, 0.9, 1.0, 1.4 ]
+   "keptOutM": [ 0.2, 0.4, 0.8 ]
   },
   "undertaker": {
-   "table": "teebird",
-   "adjust": { "cmShift": -0.0033, "cdScale": 1.131, "clScale": 1.121 },
+   "table": "wraith",
+   "adjust": { "cmShift": 0.0046, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0057, "cdScale": 1.024, "clScale": 1.064 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0057, "cdScale": 0.978, "clScale": 0.936 },
+     "adjust": { "cmShift": 0.0007, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.005, "cdScale": 0.949, "clScale": 0.874 },
+     "adjust": { "cmShift": 0.0038, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0018, "cdScale": 1.176, "clScale": 1.291 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0056, "cdScale": 1.138, "clScale": 1.134 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": 0.0068, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0055, "cdScale": 1.091, "clScale": 1.007 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0234, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0033, "cdScale": 1.359, "clScale": 1.781 },
+     "adjust": { "cmShift": 0.0025, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0025, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0075, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0027, "cdScale": 1.299, "clScale": 1.459 },
+     "adjust": { "cmShift": 0.0075, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0041, "cdScale": 1.277, "clScale": 1.345 },
+     "adjust": { "cmShift": 0.0012, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 1.0, 0.8, 2.1, 2.4 ]
+   "keptOutM": [ 1, 0.4, 2 ]
   },
   "fd": {
    "table": "teebird",
-   "adjust": { "cmShift": -0.0009, "cdScale": 1.125, "clScale": 1.26 },
+   "adjust": { "cmShift": -0.0068, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0031, "cdScale": 1.017, "clScale": 1.228 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0041, "cdScale": 0.953, "clScale": 0.988 },
+     "adjust": { "cmShift": -0.0108, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0031, "cdScale": 0.926, "clScale": 0.932 },
+     "adjust": { "cmShift": -0.0076, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0054, "cdScale": 1.186, "clScale": 1.626 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0033, "cdScale": 1.131, "clScale": 1.274 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0044, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0031, "cdScale": 1.087, "clScale": 1.129 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.0496, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0051, "cdScale": 1.347, "clScale": 1.991 },
+     "adjust": { "cmShift": -0.0092, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0085, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0045, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0053, "cdScale": 1.299, "clScale": 1.711 },
+     "adjust": { "cmShift": -0.0036, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0015, "cdScale": 1.273, "clScale": 1.553 },
+     "adjust": { "cmShift": -0.0099, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.9, 1.4, 3.6, 5.4 ]
+   "keptOutM": [ 0.3, 0.3, 1 ]
   },
   "felon": {
    "table": "firebird",
-   "adjust": { "cmShift": -0.0001, "cdScale": 0.92, "clScale": 0.97 },
+   "adjust": { "cmShift": -0.0033, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0038, "cdScale": 0.819, "clScale": 0.916 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0032, "cdScale": 0.791, "clScale": 0.819 },
+     "adjust": { "cmShift": -0.0087, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0021, "cdScale": 0.771, "clScale": 0.758 },
+     "adjust": { "cmShift": -0.0044, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0043, "cdScale": 0.948, "clScale": 1.1 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0025, "cdScale": 0.921, "clScale": 0.971 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0007, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0014, "cdScale": 0.899, "clScale": 0.891 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": 0.0001, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0048, "cdScale": 1.088, "clScale": 1.35 },
+     "adjust": { "cmShift": -0.0058, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0045, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0009, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0056, "cdScale": 1.063, "clScale": 1.181 },
+     "adjust": { "cmShift": 0.0008, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0005, "cdScale": 1.046, "clScale": 1.087 },
+     "adjust": { "cmShift": -0.0047, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.1, 0.2, 0.5, 1.0 ]
+   "keptOutM": [ 0.2, 0.2, 0.6 ]
   },
   "escape": {
-   "table": "wraith",
-   "adjust": { "cmShift": 0.0053, "cdScale": 0.904, "clScale": 1.053 },
+   "table": "teebird",
+   "adjust": { "cmShift": -0.0098, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0046, "cdScale": 0.837, "clScale": 1.113 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0038, "cdScale": 0.817, "clScale": 0.987 },
+     "adjust": { "cmShift": -0.0131, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0029, "cdScale": 0.797, "clScale": 0.878 },
+     "adjust": { "cmShift": -0.0101, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0114, "cdScale": 0.917, "clScale": 1.206 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.003, "cdScale": 0.909, "clScale": 1.063 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.007, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.002, "cdScale": 0.879, "clScale": 0.941 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0054, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0115, "cdScale": 1.007, "clScale": 1.367 },
+     "adjust": { "cmShift": -0.0121, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0119, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0075, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0102, "cdScale": 0.996, "clScale": 1.186 },
+     "adjust": { "cmShift": -0.0072, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0023, "cdScale": 0.978, "clScale": 1.07 },
+     "adjust": { "cmShift": -0.0137, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 1.5, 1.5, 1.5, 1.4 ]
+   "keptOutM": [ 1, 0.7, 1.9 ]
   },
   "explorer": {
    "table": "teebird",
-   "adjust": { "cmShift": -0.0022, "cdScale": 0.979, "clScale": 0.988 },
+   "adjust": { "cmShift": -0.0056, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0059, "cdScale": 0.851, "clScale": 0.869 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0048, "cdScale": 0.828, "clScale": 0.826 },
+     "adjust": { "cmShift": -0.0099, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0036, "cdScale": 0.805, "clScale": 0.781 },
+     "adjust": { "cmShift": -0.0065, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0019, "cdScale": 1.012, "clScale": 1.068 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0046, "cdScale": 0.983, "clScale": 0.996 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0031, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0037, "cdScale": 0.951, "clScale": 0.923 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.0018, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0045, "cdScale": 1.213, "clScale": 1.635 },
+     "adjust": { "cmShift": -0.0081, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0071, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0034, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0039, "cdScale": 1.156, "clScale": 1.308 },
+     "adjust": { "cmShift": -0.0022, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0026, "cdScale": 1.132, "clScale": 1.213 },
+     "adjust": { "cmShift": -0.0083, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.3, 0.4, 2.4, 4.6 ]
+   "keptOutM": [ 0.5, 0.3, 0.9 ]
   },
   "river_pro": {
    "table": "firebird",
-   "adjust": { "cmShift": -0.0075, "cdScale": 1.058, "clScale": 1.12 },
+   "adjust": { "cmShift": -0.0116, "cdScale": 1.04, "clScale": 1.12 },
    "versions": [
     {
-     "adjust": { "cmShift": -0.0088, "cdScale": 0.991, "clScale": 1.15 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": -0.0098, "cdScale": 0.956, "clScale": 1.001 },
+     "adjust": { "cmShift": -0.0153, "cdScale": 0.936, "clScale": 1.03 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0106, "cdScale": 0.921, "clScale": 0.889 },
+     "adjust": { "cmShift": -0.0123, "cdScale": 1.04, "clScale": 1.12 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": -0.0011, "cdScale": 1.099, "clScale": 1.332 },
-     "spinRoll": 0.0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0098, "cdScale": 1.064, "clScale": 1.13 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.336
+     "adjust": { "cmShift": -0.0092, "cdScale": 1.144, "clScale": 1.21 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0109, "cdScale": 1.02, "clScale": 0.988 },
-     "spinRoll": 0.0,
-     "pitchDamping": -0.131
+     "adjust": { "cmShift": -0.007, "cdScale": 0.988, "clScale": 1.12 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0006, "cdScale": 1.22, "clScale": 1.615 },
+     "adjust": { "cmShift": -0.0137, "cdScale": 1.092, "clScale": 1.21 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0143, "cdScale": 1.04, "clScale": 1.03 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": -0.0087, "cdScale": 1.04, "clScale": 1.21 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0023, "cdScale": 1.173, "clScale": 1.304 },
+     "adjust": { "cmShift": -0.0094, "cdScale": 0.988, "clScale": 1.03 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0101, "cdScale": 1.144, "clScale": 1.168 },
+     "adjust": { "cmShift": -0.0158, "cdScale": 1.092, "clScale": 1.12 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
    ],
-   "keptOutM": [ 0.5, 0.9, 0.9, 1.4 ]
+   "keptOutM": [ 0.2, 0.4, 1.1 ]
   },
   "roc3": {
    "table": "roc",
    "adjust": { "cmShift": 0.008, "cdScale": 0.861, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0061, "cdScale": 0.775, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0071, "cdScale": 0.861, "clScale": 1 },
+     "adjust": { "cmShift": 0.0017, "cdScale": 0.775, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0089, "cdScale": 0.948, "clScale": 1 },
+     "adjust": { "cmShift": 0.0056, "cdScale": 0.861, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0114, "cdScale": 0.775, "clScale": 1 },
+     "adjust": { "cmShift": 0.0108, "cdScale": 0.948, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0119, "cdScale": 0.775, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0055, "cdScale": 0.861, "clScale": 1 },
+     "adjust": { "cmShift": 0.0036, "cdScale": 0.861, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.007, "cdScale": 0.948, "clScale": 1 },
+     "adjust": { "cmShift": 0.005, "cdScale": 0.948, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0099, "cdScale": 0.775, "clScale": 1 },
+     "adjust": { "cmShift": 0.0092, "cdScale": 0.775, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0112, "cdScale": 0.861, "clScale": 1 },
+     "adjust": { "cmShift": 0.0111, "cdScale": 0.861, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0053, "cdScale": 0.948, "clScale": 1 },
+     "adjust": { "cmShift": 0.0018, "cdScale": 0.948, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1507,47 +1507,47 @@
    "adjust": { "cmShift": 0.0169, "cdScale": 0.946, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0163, "cdScale": 0.852, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0166, "cdScale": 0.946, "clScale": 1 },
+     "adjust": { "cmShift": 0.0119, "cdScale": 0.852, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0173, "cdScale": 1.041, "clScale": 1 },
+     "adjust": { "cmShift": 0.0151, "cdScale": 0.946, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0217, "cdScale": 0.852, "clScale": 1 },
+     "adjust": { "cmShift": 0.0202, "cdScale": 1.041, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0222, "cdScale": 0.852, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0144, "cdScale": 0.946, "clScale": 1 },
+     "adjust": { "cmShift": 0.0132, "cdScale": 0.946, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0152, "cdScale": 1.041, "clScale": 1 },
+     "adjust": { "cmShift": 0.012, "cdScale": 1.041, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0193, "cdScale": 0.852, "clScale": 1 },
+     "adjust": { "cmShift": -0.016, "cdScale": 0.852, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0194, "cdScale": 0.946, "clScale": 1 },
+     "adjust": { "cmShift": 0.0191, "cdScale": 0.946, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0119, "cdScale": 1.041, "clScale": 1 },
+     "adjust": { "cmShift": 0.0084, "cdScale": 1.041, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1559,47 +1559,47 @@
    "adjust": { "cmShift": 0.0011, "cdScale": 0.978, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0, "cdScale": 0.88, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0008, "cdScale": 0.978, "clScale": 1 },
+     "adjust": { "cmShift": -0.004, "cdScale": 0.88, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0018, "cdScale": 1.075, "clScale": 1 },
+     "adjust": { "cmShift": -0.0007, "cdScale": 0.978, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0053, "cdScale": 0.88, "clScale": 1 },
+     "adjust": { "cmShift": 0.0041, "cdScale": 1.075, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0058, "cdScale": 0.88, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0014, "cdScale": 0.978, "clScale": 1 },
+     "adjust": { "cmShift": -0.0034, "cdScale": 0.978, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0004, "cdScale": 1.075, "clScale": 1 },
+     "adjust": { "cmShift": -0.0025, "cdScale": 1.075, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.003, "cdScale": 0.88, "clScale": 1 },
+     "adjust": { "cmShift": 0.0029, "cdScale": 0.88, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0037, "cdScale": 0.978, "clScale": 1 },
+     "adjust": { "cmShift": 0.0037, "cdScale": 0.978, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0028, "cdScale": 1.075, "clScale": 1 },
+     "adjust": { "cmShift": -0.0063, "cdScale": 1.075, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1611,47 +1611,47 @@
    "adjust": { "cmShift": 0.0141, "cdScale": 0.861, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0108, "cdScale": 0.775, "clScale": 1 },
+     "adjust": { "cmShift": 0.0067, "cdScale": 0.775, "clScale": 0.95 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0131, "cdScale": 0.861, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.21
-    },
-    {
-     "adjust": { "cmShift": 0.0149, "cdScale": 0.948, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.336
-    },
-    {
-     "adjust": { "cmShift": 0.0169, "cdScale": 0.775, "clScale": 1 },
-     "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
      "adjust": { "cmShift": 0.0116, "cdScale": 0.861, "clScale": 1 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0171, "cdScale": 0.948, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0174, "cdScale": 0.775, "clScale": 1 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0138, "cdScale": 0.948, "clScale": 1 },
+     "adjust": { "cmShift": 0.0098, "cdScale": 0.861, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0153, "cdScale": 0.775, "clScale": 1 },
+     "adjust": { "cmShift": 0.0116, "cdScale": 0.948, "clScale": 0.95 },
+     "spinRoll": 0,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.015, "cdScale": 0.775, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0177, "cdScale": 0.861, "clScale": 1 },
+     "adjust": { "cmShift": 0.0175, "cdScale": 0.861, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0123, "cdScale": 0.948, "clScale": 1 },
+     "adjust": { "cmShift": 0.0088, "cdScale": 0.948, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1663,47 +1663,47 @@
    "adjust": { "cmShift": 0.0056, "cdScale": 0.815, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0038, "cdScale": 0.733, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.005, "cdScale": 0.815, "clScale": 1 },
+     "adjust": { "cmShift": -0.0003, "cdScale": 0.733, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0063, "cdScale": 0.896, "clScale": 1 },
+     "adjust": { "cmShift": 0.0035, "cdScale": 0.815, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0095, "cdScale": 0.733, "clScale": 1 },
+     "adjust": { "cmShift": 0.0087, "cdScale": 0.896, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.01, "cdScale": 0.733, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0032, "cdScale": 0.815, "clScale": 1 },
+     "adjust": { "cmShift": 0.0015, "cdScale": 0.815, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0044, "cdScale": 0.896, "clScale": 1 },
+     "adjust": { "cmShift": 0.0022, "cdScale": 0.896, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0076, "cdScale": 0.733, "clScale": 1 },
+     "adjust": { "cmShift": 0.0075, "cdScale": 0.733, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0087, "cdScale": 0.815, "clScale": 1 },
+     "adjust": { "cmShift": 0.0085, "cdScale": 0.815, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0024, "cdScale": 0.896, "clScale": 1 },
+     "adjust": { "cmShift": -0.0011, "cdScale": 0.896, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1715,47 +1715,47 @@
    "adjust": { "cmShift": 0.0074, "cdScale": 0.915, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0053, "cdScale": 0.824, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0069, "cdScale": 0.915, "clScale": 1 },
+     "adjust": { "cmShift": 0.0012, "cdScale": 0.824, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0081, "cdScale": 1.007, "clScale": 1 },
+     "adjust": { "cmShift": 0.0054, "cdScale": 0.915, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0109, "cdScale": 0.824, "clScale": 1 },
+     "adjust": { "cmShift": 0.0102, "cdScale": 1.007, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0114, "cdScale": 0.824, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0049, "cdScale": 0.915, "clScale": 1 },
+     "adjust": { "cmShift": 0.003, "cdScale": 0.915, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0064, "cdScale": 1.007, "clScale": 1 },
+     "adjust": { "cmShift": 0.0043, "cdScale": 1.007, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0091, "cdScale": 0.824, "clScale": 1 },
+     "adjust": { "cmShift": 0.0092, "cdScale": 0.824, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0105, "cdScale": 0.915, "clScale": 1 },
+     "adjust": { "cmShift": 0.0105, "cdScale": 0.915, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0046, "cdScale": 1.007, "clScale": 1 },
+     "adjust": { "cmShift": 0.0011, "cdScale": 1.007, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1767,47 +1767,47 @@
    "adjust": { "cmShift": 0.013, "cdScale": 0.895, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0123, "cdScale": 0.805, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0124, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0075, "cdScale": 0.805, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0143, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0109, "cdScale": 0.895, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0168, "cdScale": 0.805, "clScale": 1 },
+     "adjust": { "cmShift": 0.0157, "cdScale": 0.984, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0173, "cdScale": 0.805, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0105, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0079, "cdScale": 0.895, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0123, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0106, "cdScale": 0.984, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0143, "cdScale": 0.805, "clScale": 1 },
+     "adjust": { "cmShift": 0.0137, "cdScale": 0.805, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0164, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0165, "cdScale": 0.895, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0107, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0072, "cdScale": 0.984, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1819,47 +1819,47 @@
    "adjust": { "cmShift": 0.0141, "cdScale": 0.978, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.011, "cdScale": 0.88, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.013, "cdScale": 0.978, "clScale": 1 },
+     "adjust": { "cmShift": 0.0068, "cdScale": 0.88, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0153, "cdScale": 1.075, "clScale": 1 },
+     "adjust": { "cmShift": 0.0115, "cdScale": 0.978, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0169, "cdScale": 0.88, "clScale": 1 },
+     "adjust": { "cmShift": 0.0173, "cdScale": 1.075, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0174, "cdScale": 0.88, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0116, "cdScale": 0.978, "clScale": 1 },
+     "adjust": { "cmShift": 0.0099, "cdScale": 0.978, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0137, "cdScale": 1.075, "clScale": 1 },
+     "adjust": { "cmShift": 0.0115, "cdScale": 1.075, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0152, "cdScale": 0.88, "clScale": 1 },
+     "adjust": { "cmShift": 0.015, "cdScale": 0.88, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0176, "cdScale": 0.978, "clScale": 1 },
+     "adjust": { "cmShift": 0.0174, "cdScale": 0.978, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0122, "cdScale": 1.075, "clScale": 1 },
+     "adjust": { "cmShift": 0.0087, "cdScale": 1.075, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1871,47 +1871,47 @@
    "adjust": { "cmShift": 0.0133, "cdScale": 0.825, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0113, "cdScale": 0.742, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0124, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.0072, "cdScale": 0.742, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.014, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0109, "cdScale": 0.825, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0169, "cdScale": 0.742, "clScale": 1 },
+     "adjust": { "cmShift": 0.0158, "cdScale": 0.907, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0174, "cdScale": 0.742, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0108, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.0086, "cdScale": 0.825, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0121, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0101, "cdScale": 0.907, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0148, "cdScale": 0.742, "clScale": 1 },
+     "adjust": { "cmShift": 0.0141, "cdScale": 0.742, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0163, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.0163, "cdScale": 0.825, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0102, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0067, "cdScale": 0.907, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1923,47 +1923,47 @@
    "adjust": { "cmShift": 0.0078, "cdScale": 0.895, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.007, "cdScale": 0.805, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0077, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0029, "cdScale": 0.805, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0084, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0062, "cdScale": 0.895, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0121, "cdScale": 0.805, "clScale": 1 },
+     "adjust": { "cmShift": 0.0109, "cdScale": 0.984, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0126, "cdScale": 0.805, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0053, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0033, "cdScale": 0.895, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0062, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.004, "cdScale": 0.984, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0095, "cdScale": 0.805, "clScale": 1 },
+     "adjust": { "cmShift": 0.009, "cdScale": 0.805, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0103, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0102, "cdScale": 0.895, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0037, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0002, "cdScale": 0.984, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -1975,47 +1975,47 @@
    "adjust": { "cmShift": 0.0148, "cdScale": 0.895, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0126, "cdScale": 0.805, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0142, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.009, "cdScale": 0.805, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0161, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0127, "cdScale": 0.895, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0183, "cdScale": 0.805, "clScale": 1 },
+     "adjust": { "cmShift": 0.0185, "cdScale": 0.984, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0188, "cdScale": 0.805, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0123, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0102, "cdScale": 0.895, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0142, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0123, "cdScale": 0.984, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0165, "cdScale": 0.805, "clScale": 1 },
+     "adjust": { "cmShift": 0.0159, "cdScale": 0.805, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0182, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0182, "cdScale": 0.895, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0124, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0089, "cdScale": 0.984, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -2027,47 +2027,47 @@
    "adjust": { "cmShift": 0.0147, "cdScale": 0.825, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0124, "cdScale": 0.742, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0139, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.0087, "cdScale": 0.742, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0158, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0124, "cdScale": 0.825, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0181, "cdScale": 0.742, "clScale": 1 },
+     "adjust": { "cmShift": 0.0173, "cdScale": 0.907, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0186, "cdScale": 0.742, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0122, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.0099, "cdScale": 0.825, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.014, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0122, "cdScale": 0.907, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0163, "cdScale": 0.742, "clScale": 1 },
+     "adjust": { "cmShift": 0.0156, "cdScale": 0.742, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0179, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.0179, "cdScale": 0.825, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0122, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0087, "cdScale": 0.907, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -2079,47 +2079,47 @@
    "adjust": { "cmShift": 0.0035, "cdScale": 0.895, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0034, "cdScale": 0.805, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0038, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": -0.0007, "cdScale": 0.805, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0044, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": 0.0023, "cdScale": 0.895, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0082, "cdScale": 0.805, "clScale": 1 },
+     "adjust": { "cmShift": 0.0068, "cdScale": 0.984, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0087, "cdScale": 0.805, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.001, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": -0.001, "cdScale": 0.895, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0015, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": -0.0008, "cdScale": 0.984, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0054, "cdScale": 0.805, "clScale": 1 },
+     "adjust": { "cmShift": 0.005, "cdScale": 0.805, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0057, "cdScale": 0.895, "clScale": 1 },
+     "adjust": { "cmShift": 0.0054, "cdScale": 0.895, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": -0.0017, "cdScale": 0.984, "clScale": 1 },
+     "adjust": { "cmShift": -0.0052, "cdScale": 0.984, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }
@@ -2131,47 +2131,47 @@
    "adjust": { "cmShift": 0.0183, "cdScale": 0.825, "clScale": 1 },
    "versions": [
     {
-     "adjust": { "cmShift": 0.0156, "cdScale": 0.742, "clScale": 1 },
-     "spinRoll": -0.002,
-     "pitchDamping": -0.131
-    },
-    {
-     "adjust": { "cmShift": 0.0174, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.012, "cdScale": 0.742, "clScale": 0.95 },
      "spinRoll": -0.002,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0202, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0159, "cdScale": 0.825, "clScale": 1 },
      "spinRoll": -0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0211, "cdScale": 0.742, "clScale": 1 },
+     "adjust": { "cmShift": 0.0219, "cdScale": 0.907, "clScale": 1.15 },
+     "spinRoll": -0.002,
+     "pitchDamping": -0.21
+    },
+    {
+     "adjust": { "cmShift": 0.0216, "cdScale": 0.742, "clScale": 1 },
      "spinRoll": 0,
      "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0158, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.0133, "cdScale": 0.825, "clScale": 1.15 },
      "spinRoll": 0,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0185, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0161, "cdScale": 0.907, "clScale": 0.95 },
      "spinRoll": 0,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0194, "cdScale": 0.742, "clScale": 1 },
+     "adjust": { "cmShift": 0.0188, "cdScale": 0.742, "clScale": 1.15 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.336
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0218, "cdScale": 0.825, "clScale": 1 },
+     "adjust": { "cmShift": 0.022, "cdScale": 0.825, "clScale": 0.95 },
      "spinRoll": 0.002,
-     "pitchDamping": -0.131
+     "pitchDamping": -0.21
     },
     {
-     "adjust": { "cmShift": 0.0167, "cdScale": 0.907, "clScale": 1 },
+     "adjust": { "cmShift": 0.0132, "cdScale": 0.907, "clScale": 1 },
      "spinRoll": 0.002,
      "pitchDamping": -0.21
     }

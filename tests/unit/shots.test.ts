@@ -153,6 +153,10 @@ describe("how a shot is told", () => {
     expect(say(30, -17, 30)).toBe("Starts 30° right, swings 17 m out, 10 m high, much hyzer");
     expect(say(-8, -9, -14)).toBe("Starts 8° left, swings 9 m right, 10 m high, anhyzer");
     expect(say(0.4, 1, 2)).toBe("Starts at the basket, 10 m high, released flat");
+    // nothing to start at without one
+    expect(lineWords({ start: 0.4, swing: 1, peak: 10 }, 2, "metric", false)).toMatch(
+      /^Starts straight ahead, /,
+    );
   });
   it("says where the bad ones go", () => {
     const spots = (n: number, past: number, left: number) =>

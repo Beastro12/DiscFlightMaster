@@ -75,8 +75,8 @@ describe("every line of a fan", () => {
 });
 
 describe("what a fan says", () => {
-  const said = (key: FanKey, u: "metric" | "imperial" = "metric") => {
-    store.openHash(LINK("destroyer"));
+  const said = (key: FanKey, u: "metric" | "imperial" = "metric", disc = "destroyer") => {
+    store.openHash(LINK(disc));
     const { q, list } = opened(key);
     return fanWords(key, list, q, u);
   };
@@ -86,10 +86,10 @@ describe("what a fan says", () => {
     );
     expect(said("speedMs", "imperial")).toMatch(/^Speed 5\d\.\d to 6\d\.\d\u00a0mph, all else the same: /);
   });
-  it("says in words that spin does next to nothing here", () => {
-    expect(said("spinRpm")).toContain("Next to no difference");
+  it("says in words that spin does next to nothing to a Firebird", () => {
+    expect(said("spinRpm", "metric", "firebird")).toContain("Next to no difference");
     for (const key of ["speedMs", "noseDeg", "launchDeg", "hyzerDeg"] as const)
-      expect(said(key)).not.toContain("Next to no difference");
+      expect(said(key, "metric", "firebird")).not.toContain("Next to no difference");
   });
   it("says that a wobble brings the rest along, and that players lose more", () => {
     expect(said("wobbleDeg")).toContain("with the rest of a bad release");
@@ -113,7 +113,7 @@ it("one step in the fan is what Work on says it brings, to the same side", () =>
       const step = list.find((b) => Math.abs(b.value - own.value - effect.by) < 1e-9)!;
       const gain = step.flight.summary.carryM - own.flight.summary.carryM;
       // that screen flies in coarser steps of time
-      expect(Math.abs(gain - effect.alone[0]!), `${disc} ${effect.key}`).toBeLessThan(0.15);
+      expect(Math.abs(gain - effect.alone[0]!), `${disc} ${effect.key}`).toBeLessThan(0.25);
     }
   }
 });

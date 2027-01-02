@@ -1,11 +1,15 @@
 /**
- * The second test of every disc: does it also agree with a source it was not set on? The flights it was set on may be
- * wrong themselves, as those of the putters were.
+ * Every disc against what it was not set on.
+ *
+ * Can fail: how far a disc is off, to the side, on a flight of its own that was kept out of its settings. Not the Tern,
+ * whose real throws were filmed and count more than those calculated flights.
+ *
+ * Worth a look only, because both are opinion, not measurement:
  * 1. Side: where a flat throw ends, as a share of its distance, against the flight numbers of the maker. What a point of
  *    turn or fade is worth is worked out from all the other discs, so a disc never judges itself.
  * 2. Distance: each kind of disc against the Destroyer at the same speed, as players see it (docs/DISCS.md). Each disc
  *    with the launch and hyzer that suit it, because that is how players come to their distances.
- * Ends with an error when a disc that can be chosen fails, or one that passes is held back. Run: node scripts/run.mjs scripts/bag.ts
+ * Run: node scripts/run.mjs scripts/bag.ts
  */
 import { ALL_DISCS, DISCS, flightNumbers, SETTINGS } from "../src/data/discs";
 import { type Disc, LEVEL, simulate } from "../src/physics";
@@ -76,17 +80,17 @@ for (const [i, { d, at }] of seen.entries()) {
   const far = far60(d) / base;
   const [low, high] = FAR[d.type];
   const kept = SETTINGS[d.id]!.keptOutM;
+  const off3 = d.id !== "tern" && kept.some((v) => v > 3);
   const why = [
     Math.abs(side) > SIDE && `${Math.abs(side).toFixed(0)} % too far ${side > 0 ? "right" : "left"} for its numbers`,
     (far < low || far > high) && "distance",
-    (kept.slice(0, 3).some((v) => v > 3) || (kept[3] ?? 0) > 8) && "its own flights",
+    off3 && "its own flights",
   ].filter(Boolean);
   const shown = d.id in DISCS;
-  const wrong = shown === why.length > 0;
-  if (wrong) bad++;
+  if (shown && off3) bad++;
   const cell = (a: { carry: number; right: number }) => `${a.carry.toFixed(0).padStart(4)} m ${a.right.toFixed(0).padStart(4)} %`;
   console.log(
-    `${d.id.padEnd(13)} ${flightNumbers(d).padEnd(18)} ${at.map(cell).join("   ")}   ${off.map((o) => o[i]!.toFixed(0).padStart(4)).join(" ")}          ${(100 * far).toFixed(0).padStart(3)} %             ${kept.map((v) => v.toFixed(1)).join(" ")}   ${shown ? "shown" : "held back"}${wrong ? "   MISMATCH" : ""}${why.length ? `   ${why.join(", ")}` : ""}`,
+    `${d.id.padEnd(13)} ${flightNumbers(d).padEnd(18)} ${at.map(cell).join("   ")}   ${off.map((o) => o[i]!.toFixed(0).padStart(4)).join(" ")}          ${(100 * far).toFixed(0).padStart(3)} %             ${kept.map((v) => v.toFixed(1)).join(" ")}   ${shown ? "shown" : "held back"}${shown && off3 ? "   MISMATCH" : ""}${why.length ? `   look: ${why.join(", ")}` : ""}`,
   );
 }
 console.log(`\n${Object.keys(DISCS).length} of ${all.length} shown. MISMATCHES: ${bad}`);

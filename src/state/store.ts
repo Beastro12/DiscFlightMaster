@@ -3,6 +3,7 @@ import { DEFAULT_DISC_ID, shortName } from "../data/discs";
 import { discOf, isDisc, type Make, withMake } from "../data/discs/own";
 import { type AirInput, type Flight, type GroundInput, simulate, type ThrowInput } from "../physics";
 import { thrownFor } from "./advice";
+import { begin } from "./begin";
 import { type Decoded, decode, encode, MAX_FLIGHTS, type Setup, type SharedFlight, sanitise } from "./codec";
 import { DEFAULT_AIR, DEFAULT_GROUND, type Place, plain, STARTER_THROW, withWobble } from "./fields";
 import { rememberLook } from "./look";
@@ -103,7 +104,7 @@ export const auto = signal(false);
 /** True while the settings lie over the picture. */
 export const panel = signal(false);
 /** The parts of Coach: all that helps to choose a throw, or to get better. */
-export const COACH = ["shots", "work", "reach", "mine"] as const;
+export const COACH = ["shots", "far", "work", "reach", "mine"] as const;
 export type CoachTab = (typeof COACH)[number];
 export const isCoach = (t: string): t is CoachTab => COACH.some((c) => c === t);
 /** The part of Coach that was open last. */
@@ -117,7 +118,7 @@ export function openTab(t: Tab): void {
     tab.value = t;
     if (isCoach(t)) coached.value = t;
     // the other parts are about the own throw. My numbers decide which shots these are, so they stay for them
-    if (t !== "shots" && t !== "result" && t !== "mine") lineup.value = null;
+    if (t !== "result" && t !== "mine" && t !== lineup.value?.from) lineup.value = null;
     panel.value = true;
   });
 }
@@ -174,7 +175,12 @@ export interface Lined {
   discId: string;
   throw: ThrowInput;
 }
-export const lineup = signal<{ shots: readonly Lined[]; front: number } | null>(null);
+export const lineup = signal<{
+  shots: readonly Lined[];
+  front: number;
+  /** the part of Coach they come from */
+  from: "shots" | "far";
+} | null>(null);
 
 const cache = new WeakMap<Entry, Run>();
 /** Every throw with its own values: what the list and the settings show, also while a trial is flown. */
@@ -425,12 +431,11 @@ function toEntries(list: SharedFlight[]): Entry[] {
   return out;
 }
 
-const starter = (): SharedFlight[] => [
-  {
-    name: "Steady hyzer",
-    ...copyOf({ discId: DEFAULT_DISC_ID, throw: STARTER_THROW, air: DEFAULT_AIR, ground: DEFAULT_GROUND }),
-  },
-];
+const starter = (): SharedFlight[] => {
+  const { discId, throw: t } = begin.peek() ?? { discId: DEFAULT_DISC_ID, throw: STARTER_THROW };
+  const name = begin.peek() ? "My start throw" : "Steady hyzer";
+  return [{ name, ...copyOf({ discId, throw: t, air: DEFAULT_AIR, ground: DEFAULT_GROUND }) }];
+};
 
 function replaceAll(list: SharedFlight[]): void {
   batch(() => {
@@ -664,7 +669,7 @@ export function tryStep(step: Trial | null): void {
   });
 }
 /** Puts these shots side by side on the field. The selected one stays selected when it is among them. */
-export function lineUp(shots: readonly Lined[], wanted?: string): void {
+export function lineUp(shots: readonly Lined[], wanted?: string, from: "shots" | "far" = "shots"): void {
   const was = lineup.peek();
   const front = wanted ?? was?.shots[was.front]?.key;
   batch(() => {
@@ -673,6 +678,7 @@ export function lineUp(shots: readonly Lined[], wanted?: string): void {
     lineup.value = shots.length
       ? {
           shots,
+          from,
           front: Math.max(
             0,
             shots.findIndex((s) => s.key === front),
@@ -739,10 +745,15 @@ export function resetActive(): void {
     ),
   );
 }
-/** The release of a first visit, in this place, with this disc and hand. Counts as a change, so a reset still works. */
+/**
+ * The release of a first visit, in this place, with this disc and hand. Or the disc and the release this browser starts
+ * with. Counts as a change, so a reset still works.
+ */
 export function setStandardThrow(): void {
+  const own = begin.peek();
   undoable(() =>
     change(activeId.value, (e) => {
+      if (own) return { ...e, discId: own.discId, throw: { ...own.throw } };
       const { throwType, hand } = e.throw;
       return { ...e, throw: { ...STARTER_THROW, ...ownPart(typical(throwType)), throwType, hand } };
     }),

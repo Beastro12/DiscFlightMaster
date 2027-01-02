@@ -72,7 +72,7 @@ describe("weight and wear", () => {
 
   it("turn a disc more: lighter, and each step of wear", () => {
     const end = (id: string) =>
-      simulate({ ...STARTER_THROW, hyzerDeg: 2 }, discOf(id), DEFAULT_AIR).summary.landingY;
+      simulate({ ...STARTER_THROW, hyzerDeg: 2 }, discOf(id), DEFAULT_AIR).samples.find((p) => p.x >= 40)!.y;
     expect(end(withMake("destroyer", { grams: 150 }))).toBeLessThan(end("destroyer"));
     for (let w = WORN.min; w < WORN.max; w++)
       expect(end(withMake("teebird", { worn: w + 1 }))).toBeLessThan(end(withMake("teebird", { worn: w })));
@@ -106,11 +106,13 @@ describe("the wind", () => {
     const air = { ...DEFAULT_AIR, windMs: 7 };
     const wind = rangeOf(destroyer, STARTER_THROW, air, LEVEL);
     expect(wind.carry.high - wind.carry.low).toBeGreaterThan(calm.carry.high - calm.carry.low);
-    const firebird = DISCS.firebird!;
+    // one that does not turn over in this wind
+    const zone = DISCS.zone!;
+    const t = { ...STARTER_THROW, launchDeg: 9 };
     const why = (windMs: number) => {
       const at = { ...DEFAULT_AIR, windMs };
-      const range = rangeOf(firebird, STARTER_THROW, at, LEVEL);
-      return whyWide(range, simulate(STARTER_THROW, firebird, at, { ground: LEVEL }), true, windMs);
+      const range = rangeOf(zone, t, at, LEVEL);
+      return whyWide(range, simulate(t, zone, at, { ground: LEVEL }), true, windMs);
     };
     expect(why(0)).toBeNull();
     expect(why(10)).toBe("Gusts move this throw a lot");
@@ -128,7 +130,7 @@ it("lines have the name a player would give them, also mirrored", () => {
     return kindOf(simulate(full, DISCS[disc]!, DEFAULT_AIR, { ground: LEVEL }), full);
   };
   expect(named("firebird", { hyzerDeg: 20 })).toBe("hyzer");
-  expect(named("firebird", { hyzerDeg: -12, launchDeg: 12 })).toBe("flex");
+  expect(named("firebird", { hyzerDeg: -8, launchDeg: 12 })).toBe("flex");
   expect(named("roadrunner", { hyzerDeg: 0 })).toBe("turnover");
   expect(named("buzzz", { speedMs: 21, spinRpm: 1000, hyzerDeg: 0, launchDeg: 6 })).toBe("straight");
   for (const disc of Object.keys(DISCS))

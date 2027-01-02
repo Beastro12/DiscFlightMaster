@@ -6,7 +6,7 @@ An open-source disc golf simulator for the browser. Choose a disc, a throw and a
 
 The flight comes from aerodynamics (lift, drag and pitching moment against angle of attack), stepped through time. No turn or fade is drawn from flight numbers.
 
-> **How accurate is it?** Each driver is set on flat flights of that same disc, calculated by [The Disc Lab](https://thedisclab.com) from throws they filmed. On flat throws it was not set on it follows that source within 3 m up to 60 mph and within 5 m at 70 mph. How close the source is to the field, with hyzer and wind, nobody has measured yet. Midranges and putters get lift and drag from wind tunnel measurements. Only discs that also agree with a second source are shown. Slopes come out as course designers count them. In a tail wind three measured throws went 15 to 20 % farther than the model says. How far a disc skips is an estimate. See the accuracy page in the app and [docs/DISCS.md](docs/DISCS.md).
+> **How accurate is it?** Ten throws of golf discs have been measured well enough to test a simulator: three Wraiths by drone, three Terns on film, four Destroyers by laser. The lift and drag of every driver are set on six of them, and each of the six is predicted to 1 to 3 m along its path from the other five. With the wind as reported the three Wraiths land 8 to 14 % short. How far each disc turns and fades comes second-hand, from flat flights that [The Disc Lab](https://thedisclab.com) calculated from film. Midranges and putters get lift and drag from a wind tunnel; nobody has published a measured throw of one. The ground is as soft as turf was measured to be with golf balls, but nobody has measured a disc landing on it. The app shows a range beside every distance. See the accuracy page in the app and [docs/DISCS.md](docs/DISCS.md).
 
 ## What it does
 - 28 discs, from putters to distance drivers, with search and your own bag on top. Set the weight and the wear of the one in your hand
@@ -15,7 +15,9 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Wind, elevation and temperature
 - "What should I work on?": farther, straighter or more even. One answer, or two when they are close, and a tap flies it next to your throw
 - "Which shot should I throw?" Put a basket on the field and get up to five shots that reach it, side by side: backhand or forehand, hyzer, straight, turnover or flex, each with the disc from your bag that does it best. In words: which is best here, which are about equal, how to throw it, and where it misses. Turn the wind and all of them are worked out again
+- "My farthest line" (Coach, Farthest): the five discs of your bag that go farthest here at full power, counted as the middle one of your throws, with the launch, hyzer and aim for each
 - Your own backhand and forehand numbers, saved, and how much they vary from throw to throw. Until you enter them, the shots are for the throw on the field
+- "Start with this throw": the app then opens with that disc and release, and takes its speed, spin, nose, wobble and height as your numbers. It is kept in this browser, and leaves it only in a link or a file that you make
 - One place and one wind for all throws: turn the wind once and every throw meets it. A place for one throw alone is one tap away
 - Put one hill or valley across the field
 - Put real trees on the field, with a lane through them. The trees stop the disc, and the app tells where it hit one
@@ -35,7 +37,7 @@ The flight comes from aerodynamics (lift, drag and pitching moment against angle
 - Top view, side view, and speed, spin and height over time
 - One throw on the field, the last five you threw, or all that you keep: one click
 - Up to five throws side by side, saved in your browser, shared as a link
-- Coach: which shot to throw, what to work on, how to reach a spot, and your own numbers, in one place
+- Coach: which shot to throw, how far your discs go, what to work on, how to reach a spot, and your own numbers, in one place
 - Metric or imperial
 - Your own throws: type them into a table with one row for each, or import them, and compare them with the distances and times you measured. Ten measured throws of one disc make it "My Destroyer", or whichever disc it is
 - Everything you entered goes into one file, and back, also on another phone

@@ -44,7 +44,7 @@ test("resting on a number opens the fan, leaving closes it, and passing by does 
   await expect(said(page)).toHaveCount(0);
 
   await page.mouse.move(x, y);
-  await expect(said(page)).toHaveText(/^Nose −2\.5° to 3\.5°, all else the same: 111 to 126/);
+  await expect(said(page)).toHaveText(/^Nose −2\.5° to 3\.5°, all else the same: 100 to 124/);
   await page.mouse.move(x, y - 300);
   await expect(said(page)).toHaveCount(0);
 });
@@ -74,7 +74,7 @@ test("a line of the fan and the number dragged to its value say the same", async
 
   await button(page, "Nose back to 0.5°").click();
   await expect(value(page, "Nose")).toHaveText("0.5°");
-  await expect(carry(page)).toContainText("122");
+  await expect(carry(page)).toContainText("124");
   await expect(page.locator(".was")).toHaveCount(0);
 });
 

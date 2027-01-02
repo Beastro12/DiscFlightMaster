@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { destroyer } from "../../src/data/discs";
-import { collide } from "../../src/physics/ground";
+import { collide, press, SURFACES } from "../../src/physics/ground";
+import { BARK } from "../../src/physics/trees";
 import { STARTER_THROW } from "../../src/state/fields";
 import { CALM, fly, MPH, REF } from "./helpers";
 
@@ -58,8 +59,11 @@ describe("aim", () => {
 });
 
 describe("trends", () => {
-  // far too little spin turns the disc into the ground early, so the way it has gone right says less than the landing
-  const end = (rpm: number) => fly(destroyer, { spinRpm: rpm }).summary.landingY;
+  // with a little hyzer and on the way: a disc that has turned over dives, and its landing hides what made it turn
+  const hyzerDeg = 6;
+  const out40 = (t: Parameters<typeof fly>[1], air = {}) =>
+    fly(destroyer, { hyzerDeg, ...t }, air).samples.find((p) => p.x >= 40)!.y;
+  const end = (spinRpm: number) => out40({ spinRpm });
   it("more spin gives less turn", () => {
     expect(end(1500)).toBeGreaterThan(end(1100));
     expect(end(1100)).toBeGreaterThan(end(800));
@@ -76,15 +80,15 @@ describe("trends", () => {
   });
 
   it("more speed gives more turn", () => {
-    const r = [50, 60, 70].map((mph) => fly(destroyer, { speedMs: mph * MPH }).summary.maxRightM);
-    expect(r[1]!).toBeGreaterThan(r[0]!);
-    expect(r[2]!).toBeGreaterThan(r[1]!);
+    const left = [50, 60, 70].map((mph) => out40({ speedMs: mph * MPH }));
+    expect(left[1]!).toBeLessThan(left[0]!);
+    expect(left[2]!).toBeLessThan(left[1]!);
   });
 
   it("a headwind adds turn and a tailwind removes it", () => {
-    const calm = fly(destroyer).summary.maxRightM;
-    expect(fly(destroyer, {}, { windMs: 4, windFromDeg: 0 }).summary.maxRightM).toBeGreaterThan(calm);
-    expect(fly(destroyer, {}, { windMs: 4, windFromDeg: 180 }).summary.maxRightM).toBeLessThan(calm);
+    const calm = out40({});
+    expect(out40({}, { windMs: 4, windFromDeg: 0 })).toBeLessThan(calm);
+    expect(out40({}, { windMs: 4, windFromDeg: 180 })).toBeGreaterThan(calm);
   });
 
   it("wind from the left pushes the disc right", () => {
@@ -101,14 +105,16 @@ describe("trends", () => {
   });
 
   it("wobble dies out and costs speed", () => {
-    const f = fly(destroyer, { wobbleDeg: 10 });
-    const clean = fly(destroyer);
+    const f = fly(destroyer, { wobbleDeg: 10, hyzerDeg });
+    const clean = fly(destroyer, { hyzerDeg });
     const at = (t: number, x: typeof f) => x.samples.find((s) => s.t >= t)!;
     expect(f.samples[0]!.wobbleDeg).toBeCloseTo(10, 6);
     expect(at(0.15, f).wobbleDeg).toBeGreaterThan(3);
     expect(at(1.5, f).wobbleDeg).toBeLessThan(1.5);
-    expect(f.summary.maxRightM).toBeGreaterThan(1.8 * clean.summary.maxRightM);
-    expect(fly(destroyer, { wobbleDeg: 20 }).summary.carryM).toBeLessThan(0.97 * clean.summary.carryM);
+    expect(out40({ wobbleDeg: 10 })).toBeLessThan(out40({}) - 0.1);
+    expect(fly(destroyer, { wobbleDeg: 20, hyzerDeg }).summary.carryM).toBeLessThan(
+      0.97 * clean.summary.carryM,
+    );
     expect(at(1, f).speed).toBeLessThan(at(1, clean).speed);
   });
 
@@ -120,31 +126,27 @@ describe("trends", () => {
   });
 });
 
-// Filmed flights of this disc and the owner's own throws, see docs/DISCS.md. Not the distances out of review texts.
+// What four Destroyers did at a laser range finder, and throws like the filmed ones. See docs/DISCS.md
 describe("Destroyer behaviour", () => {
-  const flat = (mph: number) =>
-    fly(destroyer, { speedMs: mph * MPH, spinRpm: 20 * mph, launchDeg: 10, heightM: 1.5 }).summary;
-
-  it("fades up to 50 mph, ends near the line at 60, turns over at 70, thrown flat", () => {
-    expect(flat(40).landingY).toBeGreaterThan(3);
-    expect(flat(50).landingY).toBeGreaterThan(3);
-    expect(Math.abs(flat(60).landingY)).toBeLessThan(12);
-    expect(flat(60).maxRightM).toBeGreaterThan(1);
-    expect(flat(70).landingY).toBeLessThan(-30);
+  it("fades when thrown slowly and turns over when thrown fast, both flat", () => {
+    const flat = (mph: number) =>
+      fly(destroyer, { speedMs: mph * MPH, spinRpm: 20 * mph, launchDeg: 10, heightM: 1.5 }).summary;
+    for (const mph of [40, 50]) expect(flat(mph).landingY).toBeGreaterThan(3);
+    expect(flat(70).landingY).toBeLessThan(-25);
   });
 
-  it("60 mph gives a normal distance, height and flight time", () => {
-    const s = flat(60);
-    expect(Math.abs(s.carryM - 117)).toBeLessThan(6);
-    expect(s.apexM).toBeLessThan(14);
-    expect(s.airTimeS).toBeGreaterThan(6);
-    expect(s.airTimeS).toBeLessThan(9);
-  });
-
-  it("comes back left with the hyzer an experienced player throws", () => {
-    const s = fly(destroyer, STARTER_THROW).summary;
-    expect(s.landingY).toBeGreaterThan(8);
-    expect(s.landingY).toBeLessThan(30);
+  it("99 km/h with hyzer goes about as far as the laser says, 122 to 125 m in a light headwind", () => {
+    const s = fly(
+      destroyer,
+      { ...STARTER_THROW, speedMs: 99 / 3.6, launchDeg: 9, noseDeg: 0, hyzerDeg: 12 },
+      { windMs: 1, windFromDeg: 0 },
+      { skip: true },
+    ).summary;
+    expect(s.totalM).toBeGreaterThan(112);
+    expect(s.totalM).toBeLessThan(136);
+    expect(s.airTimeS).toBeGreaterThan(5);
+    // three measured throws of 89 to 106 m hung 5.6 to 6.1 s, a second longer than the model
+    expect(s.airTimeS).toBeLessThan(9.5);
   });
 
   it("where a wobble starts in its cone hardly matters", () => {
@@ -173,7 +175,7 @@ describe("ground", () => {
     expect(f.samples.at(-1)!.nz).toBeCloseTo(-1, 9);
   });
 
-  it("a contact never adds energy and pushes the disc up", () => {
+  it("a hit on a trunk never adds energy and pushes the disc away", () => {
     const { massKg: m, inertiaPerMass: i, diameterM, heightM } = destroyer;
     const body = { m, It: m * i.transverse, Iz: m * i.axial, radius: diameterM / 2, height: heightM };
     const total = (s: Float64Array) =>
@@ -200,10 +202,60 @@ describe("ground", () => {
         0,
       ]);
       const before = total(s);
-      const push = collide(s, body);
+      const push = collide(s, body, BARK);
       expect(push).toBeGreaterThanOrEqual(0);
       expect(total(s)).toBeLessThanOrEqual(before + 1e-9);
     }
+  });
+
+  it("a touch of the soft ground never adds energy, on any cover", () => {
+    const { massKg: m, inertiaPerMass: i, diameterM, heightM } = destroyer;
+    const body = { m, It: m * i.transverse, Iz: m * i.axial, radius: diameterM / 2, height: heightM };
+    const moving = (s: Float64Array) =>
+      (m * (s[3]! ** 2 + s[4]! ** 2 + s[5]! ** 2) +
+        body.It * (s[9]! ** 2 + s[10]! ** 2 + s[11]! ** 2) +
+        body.Iz * s[12]! ** 2) /
+      2;
+    for (const on of Object.values(SURFACES))
+      for (let k = 0; k < 60; k++) {
+        const r = (j: number) => Math.sin(k * 12.9898 + j * 78.233);
+        const tilt = Math.abs(r(1)) * 1.5;
+        const az = r(2) * 3;
+        const n = [Math.sin(tilt) * Math.cos(az), Math.sin(tilt) * Math.sin(az), Math.cos(tilt)];
+        const low = body.radius * Math.sin(tilt) + (body.height / 2) * Math.cos(tilt);
+        const v = [r(4) * 25, r(5) * 25, -1 - Math.abs(r(6)) * 8];
+        const s = Float64Array.from([0, 0, low + 0.002, ...v, ...n, 0, 0, 0, r(7) * 150, 0]);
+        const before = moving(s);
+        let touched = false;
+        // followed from just above the ground until it is off it again. The ground gives back no more than it took
+        for (let j = 0; j < 400; j++) {
+          const h = 1e-4;
+          touched = press(s, s[2]!, body, on, h) || touched;
+          for (const a of [0, 1, 2]) s[a] = s[a]! + s[a + 3]! * h;
+          const w = [s[9]!, s[10]!, s[11]!];
+          const q = [s[6]!, s[7]!, s[8]!];
+          const turned = [0, 1, 2].map(
+            (a) => q[a]! + h * (w[(a + 1) % 3]! * q[(a + 2) % 3]! - w[(a + 2) % 3]! * q[(a + 1) % 3]!),
+          );
+          const size = Math.hypot(...turned);
+          for (const a of [0, 1, 2]) s[6 + a] = turned[a]! / size;
+        }
+        expect(touched).toBe(true);
+        expect(moving(s)).toBeLessThan(before * 1.0001);
+      }
+  });
+
+  it("takes some thousandths of a second, and sinks in by millimetres", () => {
+    const f = fly(destroyer, { hyzerDeg: 25 }, CALM, { skip: true, dt: 1e-4, sampleEvery: 1 });
+    const after = f.samples.slice(f.landIndex, f.landIndex + 1000);
+    const low = after.map(
+      (q) => q.z - (destroyer.diameterM / 2) * Math.sqrt(1 - q.nz * q.nz) - (destroyer.heightM / 2) * q.nz,
+    );
+    const out = low.findIndex((v, i) => i > 3 && v > 0);
+    expect(out).toBeGreaterThan(20);
+    expect(out).toBeLessThan(400);
+    expect(Math.min(...low)).toBeLessThan(-0.002);
+    expect(Math.min(...low)).toBeGreaterThan(-0.04);
   });
 
   it("every ordinary throw comes to rest", () => {

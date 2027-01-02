@@ -23,8 +23,9 @@ const KMH = 1 / 3.6;
 
 /**
  * Slider ends. Speed: the fastest throw reported is 144 km/h (UNV). Spin: forehands from about 500 rpm, hard throwers
- * report up to 2,000 (UNV). Launch, nose and hyzer: about three times the spread of an experienced player's drives
- * (P), plus room for spike hyzers and anhyzers. Wobble: 10 degrees is really bad and more is not seen (P).
+ * report up to 2,000 (UNV). Launch, nose and hyzer: about three times the spread of an experienced player's drives,
+ * measured with a sensor, plus room for spike hyzers and anhyzers. Wobble: a player's opinion that 10 degrees is really
+ * bad and more is not seen. It sets only the slider range.
  */
 export const THROW_FIELDS = [
   {
@@ -343,7 +344,7 @@ export const DEFAULT_THROW: ThrowInput = {
   hand: "right",
   heightM: 1,
 };
-/** Standard throw, what a visitor sees first: rounded medians of 129 backhand drives of an experienced player (P). */
+/** Standard throw, what a visitor sees first: rounded medians of 129 sensor-measured backhand drives of one player. */
 export const STARTER_THROW: ThrowInput = {
   ...DEFAULT_THROW,
   speedMs: 97 * KMH,
@@ -500,9 +501,9 @@ export function sideReading(pct: number): string | undefined {
 }
 
 /**
- * What comes along with one degree more wobble in real throws: averages within a session, from 129 backhand drives of
- * one experienced player (P), wobble 2 to 9 degrees. Speed falls, the nose comes up, more hyzer, lower launch. Spin does
- * not change. A weak link, and one player: see "What a bad wobble costs" in docs/CALCULATIONS.md.
+ * What comes along with one degree more wobble in real throws: averages within a session, from 129 sensor-measured
+ * backhand drives of one experienced player, wobble 2 to 9 degrees. Speed falls, the nose comes up, more hyzer, lower
+ * launch. Spin does not change. A weak link, and one player: see "What a bad wobble costs" in docs/CALCULATIONS.md.
  */
 export const WITH_WOBBLE = { speedMs: -0.36 / 3.6, noseDeg: 0.47, hyzerDeg: 0.87, launchDeg: -0.26 } as const;
 
@@ -517,7 +518,7 @@ export function withWobble(t: ThrowInput, start: ThrowInput, wobbleDeg: number):
   return patch;
 }
 
-/** What a wobble angle means to a player. Scale given by the project owner (P). */
+/** What a wobble angle means to a player. Opinion of a player. It picks a word on the screen and changes no flight. */
 export function wobbleReading(deg: number): string {
   if (deg < 2) return "Elite";
   if (deg <= 3) return "Great";
@@ -527,8 +528,9 @@ export function wobbleReading(deg: number): string {
 }
 
 /**
- * Backhand and forehand spin are judged separately. From the owner's numbers and coach (P) and Immonen 2016 (golf disc,
- * VER). The beginner end is from Koch 2024, thrown with a midrange (UNV).
+ * Backhand and forehand spin are judged separately. The limits are opinion (one player and a coach), with measured
+ * spins of Immonen 2016 (golf disc, VER) beside them. The beginner end is from Koch 2024, thrown with a midrange (UNV).
+ * They pick a word on the screen and change no flight.
  */
 export function spinReading(rpm: number, type: ThrowInput["throwType"]): string {
   if (type === "forehand")
@@ -545,7 +547,7 @@ export function aimReading(deg: number): string {
   return `Starts ${deg > 0 ? "right" : "left"} of the target line`;
 }
 
-/** Range from a coach (P): about +1 to -6 degrees is solid. */
+/** Opinion of a coach: about +1 to -6 degrees is solid. It picks words on the screen and changes no flight. */
 /** mph 70: the fastest flight the discs are set on. */
 const FASTEST = 70 * 0.44704;
 export const speedReading = (v: number): string | undefined =>

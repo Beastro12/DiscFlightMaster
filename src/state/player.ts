@@ -1,5 +1,6 @@
 import { computed } from "@preact/signals";
 import type { ThrowType } from "../physics";
+import { isBegin, setBegin } from "./begin";
 import { clampTo, fieldOf, TYPICAL_SPIN } from "./fields";
 import {
   hasKept,
@@ -12,7 +13,7 @@ import {
   setNumbers,
   speedAs,
 } from "./numbers";
-import { atFullPower, ownRun, setThrow } from "./store";
+import { addFlight, atFullPower, backToMine, mine, notices, ownRun, setThrow } from "./store";
 
 type Part = ReturnType<typeof ownPart>;
 const otherOf = (type: ThrowType): ThrowType => (type === "backhand" ? "forehand" : "backhand");
@@ -48,6 +49,26 @@ export function enterMine(type: ThrowType, patch: Partial<Mine>): void {
 export function saveMine(): void {
   const { throw: t } = ownRun.value.entry;
   enterMine(t.throwType, ownPart(t));
+}
+/**
+ * This browser starts with this throw from now on, and it gives the own numbers. From a friend's link it also joins the
+ * own throws, which come back. Pressed again, the standard throw is the first one again.
+ */
+export function startWithThis(): void {
+  const { entry } = ownRun.value;
+  const { discId, throw: t, air, ground, name } = entry;
+  if (isBegin(entry) && !mine.value) {
+    setBegin(null);
+    return;
+  }
+  setBegin({ discId, throw: { ...t } });
+  saveMine();
+  if (!mine.value) return;
+  backToMine();
+  if (!addFlight({ name, discId, throw: t, air, ground }))
+    notices.value = [
+      "The app starts with this throw from now on. You have five throws, so it is not among them yet.",
+    ];
 }
 /** One tap: this player's own backhand or forehand, with the launch, hyzer and aim that are set. */
 export function throwMine(throwType: ThrowType): void {

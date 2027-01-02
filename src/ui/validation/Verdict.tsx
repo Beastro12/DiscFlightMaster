@@ -7,7 +7,7 @@ import { Wide } from "./bits";
 
 const MPH = 0.44704;
 /** speeds of the flights each disc is set on */
-const SPEEDS = [40, 50, 60, 70].map((mph) => mph * MPH);
+const SPEEDS = [40, 50, 60].map((mph) => mph * MPH);
 
 export function Verdict() {
   const short = useMemo(() => {
@@ -21,34 +21,50 @@ export function Verdict() {
   const all = Object.values(DISCS).filter((d) => !isSlow(d));
   const held = Object.entries(HELD);
   const reasons = [...new Set(Object.values(HELD))];
-  const worst = (speeds: number[]) =>
-    Math.max(...all.flatMap((d) => speeds.map((i) => SETTINGS[d.id]!.keptOutM[i]!)));
+  // the Tern is set on its own filmed throws first, and they disagree with the slowest of these flights
+  const worst = Math.max(...all.filter((d) => d.id !== "tern").flatMap((d) => SETTINGS[d.id]!.keptOutM));
   const dist = quantity("distance", u);
   return (
     <section class="verdict" aria-labelledby="verdict-h">
       <h2 id="verdict-h">How accurate is it?</h2>
       <p class="lead">
-        Every driver here follows flights of that same disc. <a href="https://thedisclab.com">The Disc Lab</a>{" "}
-        filmed real throws and calculated flights from them. We set three numbers per disc on those. Midranges
-        and putters take lift and drag from a wind tunnel instead.
+        Ten throws of golf discs have been measured well enough to test this page: three Wraiths by drone,
+        three Terns on film and four Destroyers with a laser. Those count most. Everything else here is
+        calculated, and the range beside each distance shows how much that leaves open.
       </p>
       <dl>
         <div>
-          <dt>Drivers, flat throws up to {show("speed", u, SPEEDS[2]!)}</dt>
+          <dt>Six throws with a measured release</dt>
           <dd>
-            <strong>Within {show("distance", u, Math.ceil(worst([0, 1, 2])))}</strong>
-            of The Disc Lab, on a flight the disc was not set on. At {show("speed", u, SPEEDS[3]!)} within{" "}
-            {show("distance", u, Math.ceil(worst([3])))}. That says how well we follow this one source on a
-            throw without hyzer, not how close it is to the field. With hyzer or wind it can be more.
+            <strong>Each predicted to about {show("distance", u, 3)} along its path</strong>
+            Three Terns and three Wraiths. Each was worked out from the other five, so none tested itself.
+            They only agree if the wind in the Wraith study was {show("speed", u, 2)} weaker than reported.
+          </dd>
+        </div>
+        <div>
+          <dt>The three Wraiths with the wind as reported</dt>
+          <dd>
+            <strong>
+              {short[0]} to {short[1]} % too short
+            </strong>
+            The release and the wind have errors of their own, and the measured distance lies inside what
+            those allow. So we cannot say if the model or the wind is off.
+          </dd>
+        </div>
+        <div>
+          <dt>Where a flat driver bends</dt>
+          <dd>
+            <strong>Within {show("distance", u, Math.ceil(worst))} to the side</strong>
+            of flights that <a href="https://thedisclab.com">The Disc Lab</a> calculated from film, up to{" "}
+            {show("speed", u, SPEEDS[2]!)}, each on a flight the disc was not set on. That is a second-hand
+            source, and it only has flat throws.
           </dd>
         </div>
         <div>
           <dt>Midranges and putters</dt>
           <dd>
-            <strong>The wind tunnel decides</strong>
-            The filmed flights put a putter about as far as a fairway driver. A wind tunnel and players say
-            otherwise, so those flights only set where the disc bends. The distance can be off by about a
-            tenth.
+            <strong>Nobody has published a measured throw</strong>
+            Lift and drag were measured in a wind tunnel. The distance can be off by about a tenth.
           </dd>
         </div>
         <div>
@@ -60,17 +76,6 @@ export function Verdict() {
           </dd>
         </div>
         <div>
-          <dt>Three measured throws in a tail wind</dt>
-          <dd>
-            <strong>
-              {short[0]} to {short[1]} % too short
-            </strong>
-            These are throws of a Wraith, filmed by a drone, with 4.8 m/s of wind reported. A weaker wind
-            alone does not explain it: with 2 to 3 m/s they are still 9 to 16 % short. We do not know the
-            cause.
-          </dd>
-        </div>
-        <div>
           <dt>How often a shot stops near the basket</dt>
           <dd>
             <strong>Good for comparing, too high to count on</strong>
@@ -79,19 +84,19 @@ export function Verdict() {
           </dd>
         </div>
         <div>
-          <dt>Not measured by anyone</dt>
+          <dt>The metres on the ground</dt>
           <dd>
-            <strong>The metres on the ground</strong>
-            How far a disc skips is an estimate. On short grass it agrees with an experienced player, 5 to 10
-            m for a full drive. For the rest trust the order, not the metres.
+            <strong>Trust the order, not the metres</strong>
+            How soft turf is and how it grips was measured, with golf balls. Nobody has measured a disc that
+            lands on it. What leaves and twigs take from a disc is calculated as well.
           </dd>
         </div>
       </dl>
       <Wide label="How far each disc is off">
         <table class="off">
           <caption>
-            How far each disc is off on a flat throw it was not set on, {dist.unit}, middle of the whole path.
-            Midranges and putters: to the side only
+            How far to the side each disc is off on a flat flight of The Disc Lab it was not set on,{" "}
+            {dist.unit}
           </caption>
           <thead>
             <tr>
@@ -120,8 +125,8 @@ export function Verdict() {
       </Wide>
       <h3>{held.length} discs are held back</h3>
       <p>
-        Every disc also has to agree with a source it was not set on: the maker's numbers, and how far players
-        throw it. These do not, and nobody knows yet which source is right.
+        These were put aside before the discs were set again in January 2027. We have not gone through them
+        one by one since.
       </p>
       <ul>
         {reasons.map((why) => (

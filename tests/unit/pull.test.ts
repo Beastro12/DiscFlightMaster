@@ -87,7 +87,7 @@ describe("the throw for a pulled landing", () => {
         all.push({ ...landsAt(q, t, true), t });
       }
     for (const [dx, dy] of [
-      [0, 10],
+      [0, 25],
       [10, 0],
       [20, 15],
     ] as const) {
@@ -143,7 +143,7 @@ describe("the throw for a pulled landing", () => {
     expect(places.length).toBe(7);
     for (const { name, air, ground } of places) {
       const q = ask("destroyer", {}, { air, ground });
-      const { found, to } = pullBy(q, "angles", 0, -12);
+      const { found, to } = pullBy(q, "angles", 0, -8);
       expect(found.off, name).toBeLessThanOrEqual(THERE);
       const lands = landsAt(q, found.throw);
       expect(Math.hypot(lands.x - to.x, lands.y - to.y), name).toBeLessThanOrEqual(THERE);

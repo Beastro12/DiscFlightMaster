@@ -24,7 +24,8 @@ export function Published() {
         Researchers threw a Wraith and tracked it (Giljarhus and others, 2022). We feed their release values
         to the model, with the Wraith you can choose here, and compare the tracks. There was a tailwind of{" "}
         {show("speed", u, PUBLISHED.tailwindMs, 1)} ({PUBLISHED.tailwindMs} m/s), measured at{" "}
-        {show("height", u, PUBLISHED.windProfile.referenceHeightM, 1)}.
+        {show("height", u, PUBLISHED.windProfile.referenceHeightM, 1)}. These pictures use it as it was
+        reported.
       </p>
       <p class="hint">
         Seen from above, all at the same scale. The tee is on the left and the disc flies to the right.

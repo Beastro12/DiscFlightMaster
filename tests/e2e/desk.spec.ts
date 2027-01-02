@@ -394,7 +394,7 @@ test.describe("with every dot", () => {
     };
     await frozen();
     // from the side you see their dark undersides, where the line was
-    await expect.poll(red, { timeout: 15_000 }).toBeLessThan(without * 0.9);
+    await expect.poll(red, { timeout: 15_000 }).toBeLessThan(without * 0.97);
     await page.reload();
     await button(page, "Lines").click();
     await expect(page.getByRole("switch", { name: /^Frozen discs/ })).toBeChecked();

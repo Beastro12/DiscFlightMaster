@@ -482,7 +482,7 @@ test("a mando says by how much the disc passes or misses it", async ({ page }) =
   await aside.press("Enter");
   await expect(page.locator(".drawer")).toContainText("The disc has to pass it on the right");
   // this throw is a little to the right of the line there
-  await expect(met).toHaveText(/^Misses the mando by 29\sm$/);
+  await expect(met).toHaveText(/^Misses the mando by 28\sm$/);
 });
 
 test("no word touches the edge of its switch", async ({ page }) => {
@@ -616,11 +616,11 @@ for (const [width, height] of [
         );
       });
     expect(await overlaps()).toEqual([]);
-    // Coach holds its four parts without pushing sideways
+    // Coach holds its five parts without pushing sideways
     await button(page, "Settings").click();
     expect(await overlaps()).toEqual([]);
     await page.locator(".drawer nav button", { hasText: "Coach" }).click();
-    for (const part of ["Work on", "Reach a spot", "My numbers", "Which shot"]) {
+    for (const part of ["Farthest", "Work on", "Reach a spot", "My numbers", "Which shot"]) {
       await button(page, part).click();
       const body = page.locator(".drawer-body");
       expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth), part).toBeLessThanOrEqual(0);

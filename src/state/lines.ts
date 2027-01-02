@@ -42,10 +42,14 @@ function hyzerWords(deg: number): string {
   return size < 12 ? `a little ${name}` : size < 25 ? name : `much ${name}`;
 }
 /** "Starts 30° right, swings 17 m out, 10 m high, much hyzer" */
-export function lineWords({ start, swing, peak }: Line, hyzerDeg: number, u: Units): string {
+export function lineWords({ start, swing, peak }: Line, hyzerDeg: number, u: Units, basket = true): string {
   const turn = Math.round(Math.abs(start));
   return [
-    turn < 2 ? "Starts at the basket" : `Starts ${turn}° ${side(start < 0)}`,
+    turn < 2
+      ? basket
+        ? "Starts at the basket"
+        : "Starts straight ahead"
+      : `Starts ${turn}° ${side(start < 0)}`,
     ...(Math.abs(swing) < 3
       ? []
       : [

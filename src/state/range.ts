@@ -7,6 +7,7 @@ import {
   LEVEL,
   simulate,
   type ThrowInput,
+  type Unsure,
 } from "../physics";
 import { fromBasket, treeMet } from "./place";
 
@@ -91,6 +92,18 @@ const GUSTS = [
   [-0.78, 0.65],
   [-0.58, 0.21],
 ] as const;
+/**
+ * The ground and the leaves of each version. Friction 0.7 to 1.4 times: golf balls on turf had 0.45 to 0.93 under a sled
+ * and 0.5 to 0.65 in flight. Firm 0.6 to 1.6 times: the softest to the firmest green and fairway of two studies. Dense 0.5
+ * to 1.8 times: nobody has measured what blades and leaves take from a disc. Every pair of values comes up once.
+ */
+const GROUNDS: readonly Unsure[] = [0, 1, 2].flatMap((f) =>
+  [0, 1, 2].map((g) => ({
+    friction: [0.7, 1, 1.4][f]!,
+    firm: [0.6, 1, 1.6][g]!,
+    dense: [1, 0.5, 1.8][(f + g) % 3]!,
+  })),
+);
 /** The same wind in one of these gusts, or in its opposite (way -1). */
 export function gusty(air: AirInput, i: number, way: 1 | -1): AirInput {
   const [along, across] = GUSTS[i % GUSTS.length]!;
@@ -124,7 +137,16 @@ export function* flyVersions(
   for (const way of ways)
     for (const [i, version] of disc.versions.entries()) {
       const wind = gusty(air, i, way);
-      all.push(landingOf(simulate(t, { ...disc, ...version }, wind, { ...ROUGH, ground }), ground));
+      all.push(
+        landingOf(
+          simulate(t, { ...disc, ...version }, wind, {
+            ...ROUGH,
+            ground,
+            unsure: GROUNDS[i % GROUNDS.length]!,
+          }),
+          ground,
+        ),
+      );
       yield undefined;
     }
   return {

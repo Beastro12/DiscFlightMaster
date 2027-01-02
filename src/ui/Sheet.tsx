@@ -32,7 +32,7 @@ import { Segmented } from "./Segmented";
 import { LinedUp } from "./Shots";
 
 /** What the buttons open. Coach has parts of its own, and opens at the one that was open last. */
-export type Button = Exclude<Tab, "shots" | "work" | "reach" | "mine"> | "coach";
+export type Button = Exclude<Tab, "shots" | "far" | "work" | "reach" | "mine"> | "coach";
 export const buttonOf = (t: Tab): Button => (isCoach(t) ? "coach" : t);
 export const press = (b: Button) => openTab(b === "coach" ? coached.value : b);
 export const NAMES: readonly (readonly [Button, string])[] = [

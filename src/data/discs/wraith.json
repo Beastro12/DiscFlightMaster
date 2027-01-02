@@ -3,7 +3,7 @@
   "name": "Innova Wraith",
   "kind": "estimated",
   "type": "distance",
-  "note": "Lift, drag and turn calculated for this disc, then set on flights of this disc.",
+  "note": "Three throws measured by drone. Lift and drag: calculated for this disc, and corrected by six measured throws of a Wraith and a Tern. Turn and fade from flights The Disc Lab calculated from film.",
   "flightNumbers": [11, 5, -1, 3],
   "massKg": 0.175,
   "diameterM": 0.211,

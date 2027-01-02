@@ -680,12 +680,32 @@ body:has(.sim.full) {
   /* the words around it let taps through to the field */
   pointer-events: auto;
 }
+/* too narrow for one row: the words above, the buttons below */
+.messages .theirs {
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  gap: 4px 8px;
+}
+.messages .theirs p {
+  flex: 1 0 60%;
+  padding-left: 6px;
+}
+.messages .theirs button:not(.shut) {
+  order: 1;
+}
 .messages:has(+ .sim.upright) {
   top: calc(64px + var(--cut-top));
 }
 
 /* the smaller phones, sideways */
 @media (max-width: 800px) {
+  /* beside the thumb pad there is room for the buttons only, and "Back to my throws" says it too */
+  .phone .said .theirs p {
+    display: none;
+  }
+  .phone .said .theirs {
+    padding-left: 2px;
+  }
   .sideways {
     --l: calc(6px + var(--cut-left));
     --r: calc(6px + var(--cut-right));

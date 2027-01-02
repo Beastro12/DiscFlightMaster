@@ -147,23 +147,24 @@ describe("a slope in the side view", () => {
 describe("same scale", () => {
   const pad = { x0: 16, x1: 34, y: 26 };
   const length = (speedKmh: number) => {
-    const f = fly({ speedMs: speedKmh / 3.6 });
+    const f = fly({ hyzerDeg: 10, speedMs: speedKmh / 3.6 });
     const s = mapScale(extentOf([f]), box, pad);
     return toPx(s, f.samples[f.landIndex]!.x, 0)[0] - toPx(s, 0, 0)[0];
   };
   it("draws a longer throw longer, inside one step", () => {
-    const [slow, fast] = [104, 112].map((v) => {
-      const f = fly({ speedMs: v / 3.6 });
+    const [slow, fast] = [96, 100].map((v) => {
+      const f = fly({ hyzerDeg: 10, speedMs: v / 3.6 });
       return f.samples[f.landIndex]!.x;
     });
-    expect(length(112) / length(104)).toBeCloseTo(fast! / slow!, 6);
+    expect(length(100) / length(96)).toBeCloseTo(fast! / slow!, 6);
   });
   it("does not move when only the side, the height or a few metres change", () => {
     const tall = { ...box, bottom: 330 };
-    const base = mapScale(extentOf([fly()]), tall, pad);
-    const side = sideScale(extentOf([fly()]), box, { x0: 16, x1: 34, top: 34 });
-    for (const patch of [{ hyzerDeg: 8 }, { hyzerDeg: -5 }, { speedMs: 28 }, { launchDeg: 7 }]) {
-      const e = extentOf([fly(patch)]);
+    const from = { hyzerDeg: 10 };
+    const base = mapScale(extentOf([fly(from)]), tall, pad);
+    const side = sideScale(extentOf([fly(from)]), box, { x0: 16, x1: 34, top: 34 });
+    for (const patch of [{ hyzerDeg: 7 }, { hyzerDeg: 15 }, { speedMs: 27.2 }, { launchDeg: 8 }]) {
+      const e = extentOf([fly({ ...from, ...patch })]);
       expect(mapScale(e, tall, pad)).toEqual(base);
       expect(sideScale(e, box, { x0: 16, x1: 34, top: 34 }).sx).toBe(side.sx);
     }

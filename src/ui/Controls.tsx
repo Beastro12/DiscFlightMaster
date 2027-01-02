@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import { shortName } from "../data/discs";
 import { discOf, makeOf, plainId, wornWord } from "../data/discs/own";
 import { type GroundInput, shelter } from "../physics";
+import { begin, isBegin } from "../state/begin";
 import { difference } from "../state/difference";
 import {
   AIR_FIELDS,
@@ -29,10 +30,11 @@ import {
   wobbleReading,
 } from "../state/fields";
 import { isMine, numbers } from "../state/numbers";
-import { saveMine, setThrowType, throwMine } from "../state/player";
+import { saveMine, setThrowType, startWithThis, throwMine } from "../state/player";
 import {
   canUndo,
   entries,
+  mine as fromLink,
   isOpen,
   isThrownForIt,
   missed,
@@ -106,13 +108,17 @@ export function Change() {
       </button>
       <button
         type="button"
-        title="A typical drive of an experienced player, in the same place"
+        title={
+          begin.value
+            ? "The throw you start with, in the same place"
+            : "A typical drive of an experienced player, in the same place"
+        }
         onClick={() => {
           setStandardThrow();
           replay();
         }}
       >
-        Standard throw
+        {begin.value ? "My start throw" : "Standard throw"}
       </button>
       <Undo />
     </div>
@@ -316,6 +322,11 @@ function MyNumbers() {
       <button type="button" disabled={mine} onClick={saveMine}>
         {mine ? `Saved as my ${t.throwType}` : `Save as my ${t.throwType}`}
       </button>
+      <button type="button" onClick={startWithThis}>
+        {!fromLink.value && isBegin(ownRun.value.entry)
+          ? "Stop starting with this throw"
+          : "Start with this throw"}
+      </button>
     </div>
   );
 }
@@ -323,20 +334,17 @@ function MyNumbers() {
 export function Release() {
   const { entry } = ownRun.value;
   const { throw: t } = entry;
-  // Say it where it is felt: these two hardly change the distance, see "What each input does" in docs/CALCULATIONS.md.
-  const weak = (key: ThrowKey, reading: string) =>
-    t[key] === entry.start.throw[key] ? reading : `${reading}. Moves the curve, hardly the distance`;
   const readings: Partial<Record<ThrowKey, string>> = {
     speedMs: speedReading(t.speedMs),
-    spinRpm: weak("spinRpm", spinReading(t.spinRpm, t.throwType)),
+    spinRpm: spinReading(t.spinRpm, t.throwType),
     aimDeg: aimReading(t.aimDeg),
     noseDeg: noseReading(t.noseDeg),
-    // Alone it costs next to nothing, the release that comes with it does. See "What a bad wobble costs" there.
+    // Alone it costs little, the release that comes with it does. See "What a bad wobble costs" there.
     wobbleDeg: wholeRelease.value
       ? wobbleReading(t.wobbleDeg)
       : t.wobbleDeg >= 5
         ? `${wobbleReading(t.wobbleDeg)}. Real throws lose more: the rest of the release is off as well`
-        : weak("wobbleDeg", wobbleReading(t.wobbleDeg)),
+        : wobbleReading(t.wobbleDeg),
   };
   return (
     <fieldset>

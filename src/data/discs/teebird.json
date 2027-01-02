@@ -3,7 +3,7 @@
   "name": "Innova Teebird",
   "kind": "estimated",
   "type": "fairway",
-  "note": "Lift, drag and turn calculated for this disc, then set on flights of this disc.",
+  "note": "No measured throw. Lift and drag: calculated for this disc, and corrected by six measured throws of a Wraith and a Tern. Turn and fade from flights The Disc Lab calculated from film.",
   "flightNumbers": [7, 5, 0, 2],
   "massKg": 0.175,
   "diameterM": 0.212,

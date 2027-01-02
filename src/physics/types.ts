@@ -134,7 +134,18 @@ export interface TreeHit {
   after: number;
 }
 
+/** What nobody has measured about the landing and the leaves, as factors on the value in use. */
+export interface Unsure {
+  friction: number;
+  /** spring and damper of the soil together: soft below 1, firm above */
+  firm: number;
+  /** grass, snow, leaves and twigs in the way */
+  dense: number;
+}
+
 export interface SimOptions {
+  /** for a range: another ground and other leaves that the evidence allows as well */
+  unsure?: Unsure;
   /** these trees in place of the ones that belong to the ground, for tests */
   wood?: Wood;
   /** default: level short grass */
@@ -147,6 +158,8 @@ export interface SimOptions {
   maxTimeS?: number;
   /** false ends the flight at first ground contact */
   skip?: boolean;
+  /** ends a flight that has gone on over the ground by more than this share of its carry, for a search that wants no rollers */
+  mostGround?: number;
   /** default: logarithmic profile over short grass, entered speed at 2 m */
   windProfile?: { kind: "uniform" } | { kind: "log"; referenceHeightM: number; roughnessM: number };
   gravity?: number;

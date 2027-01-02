@@ -4,13 +4,12 @@ import { discOf, plainId } from "../data/discs/own";
 import type { ThrowInput, ThrowType } from "../physics";
 import { bag } from "./bag";
 import { cleanName } from "./codec";
-import { type Job, work } from "./crew";
+import type { Job } from "./crew";
 import { STARTER_THROW } from "./fields";
 import { ownPart } from "./numbers";
 import { inOrder, speedOf } from "./order";
 import { player } from "./player";
 import { CIRCLE, type Kind, type Shot, type Situation } from "./shots";
-import ShotsWorker from "./shots.worker?worker&inline";
 import {
   activeRun,
   addFlight,
@@ -24,6 +23,7 @@ import {
   runs,
   tab,
 } from "./store";
+import { crew } from "./workers";
 
 /** "Same spot, other shot": the best shots for this basket, over the own bag, backhand and forehand. */
 export interface Option extends Shot {
@@ -45,7 +45,7 @@ export const idOf = ({ type, kind, discId }: Pick<Option, "type" | "kind" | "dis
 /** Neither backhand nor forehand is ticked in "My numbers": then there is nothing to try. */
 export const throwsNothing = computed(() => !TYPES.some((type) => player.value[type].used));
 /** What is asked: the place, the hand, the own numbers and the discs. */
-const asked = computed(() => {
+export const asked = computed(() => {
   const { air, ground, discId, throw: t } = ownRun.value.entry;
   // the disc in the hand counts as well, and with its own weight and wear
   const ids = [...new Set([discId, ...bag.value.map((d) => d.id).filter((id) => id !== plainId(discId))])];
@@ -57,8 +57,8 @@ const asked = computed(() => {
   const key = JSON.stringify([air, ground, t.hand, player.value, set]);
   return { key, pairs, air, ground, hand: t.hand };
 });
-type Asked = typeof asked.value;
-function situation(
+export type Asked = typeof asked.value;
+export function situation(
   { air, ground, hand }: Asked,
   { type, discId }: { type: ThrowType; discId: string },
 ): Situation {
@@ -67,68 +67,12 @@ function situation(
   return { disc: discOf(discId), throw: full, air, ground, spread: own.spread };
 }
 
-/** One worker for each processor but one, at most four. The picture needs the last one. */
-const hands = (): number =>
-  Math.min(4, Math.max(1, (typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency || 2) - 1));
-
-/** Gives the jobs to workers, one after the other. Without workers: a few throws between two pictures. */
-function crew<J extends Job>(jobs: readonly J[], take: (job: J, found: Shot[]) => void): () => void {
-  const queue = [...jobs];
-  const stops: (() => void)[] = [];
-  const here = () => {
-    let timer = 0;
-    const next = () => {
-      const job = queue.shift();
-      if (!job) return;
-      const search = work(job);
-      const step = () => {
-        const { done, value } = search.next();
-        if (done) take(job, value);
-        timer = window.setTimeout(done ? next : step);
-      };
-      step();
-    };
-    timer = window.setTimeout(next);
-    stops.push(() => clearTimeout(timer));
-  };
-  const beside = () => {
-    const worker = new ShotsWorker();
-    let job: J | undefined;
-    const next = () => {
-      job = queue.shift();
-      if (job) worker.postMessage({ q: job.q, shot: job.shot, asIs: job.asIs } satisfies Job);
-      else worker.terminate();
-    };
-    worker.onmessage = ({ data }: MessageEvent<Shot[]>) => {
-      const was = job!;
-      next();
-      take(was, data);
-    };
-    worker.onerror = () => {
-      worker.terminate();
-      if (job) queue.unshift(job);
-      here();
-    };
-    stops.push(() => worker.terminate());
-    next();
-  };
-  try {
-    for (let i = Math.min(hands(), queue.length); i > 0; i--) beside();
-  } catch {
-    here();
-  }
-  return () => {
-    queue.length = 0;
-    for (const stop of stops) stop();
-  };
-}
-
 /** Every shot that was found, for the last few questions, so that going back shows the answer at once. */
 const answers = signal(new Map<string, readonly Option[]>());
 /** the same shots after the second look */
 const looked = signal(new Map<string, ReadonlyMap<string, Option>>());
 const KEEP = 12;
-const keep = <T>(had: Map<string, T>, key: string, value: T): Map<string, T> =>
+export const keep = <T>(had: Map<string, T>, key: string, value: T): Map<string, T> =>
   new Map([...[...had].filter(([k]) => k !== key).slice(1 - KEEP), [key, value]]);
 
 /** how far the search is, and what it has found so far */
@@ -205,12 +149,15 @@ const selected = signal<{ key: string; option: Option } | null>(null);
 
 const linedOf = (list: readonly Option[]): Lined[] =>
   list.map((o) => ({ key: idOf(o), name: nameOf(o), discId: o.discId, throw: o.throw }));
+/** the shot that was tapped last, and not only put in front because it is the best */
+const tapped = signal<string | null>(null);
 /** A tap on a shot of the list: it flies in front of the others. */
 export function flyOption(i: number): void {
   const { list } = shown.value;
   const key = idOf(list[i]!);
+  tapped.value = key;
   const at = lineup.value?.shots.findIndex((s) => s.key === key) ?? -1;
-  if (at < 0) lineUp(linedOf(list), key);
+  if (at < 0) lineUp(linedOf(list), key, "shots");
   else if (at === lineup.value!.front) replay();
   else pick(runs.value[at]!.entry.id);
 }
@@ -314,7 +261,9 @@ export function keepSearching(): () => void {
     const what = JSON.stringify([key, list.map(idOf)]);
     if (what === drawn) return;
     drawn = what;
-    untracked(() => lineUp(linedOf(list)));
+    // the best one now stands in front, unless the visitor has picked another that is still in the list
+    const front = list.some((o) => idOf(o) === tapped.peek()) ? tapped.peek()! : list[0] && idOf(list[0]);
+    untracked(() => lineUp(linedOf(list), front, "shots"));
   });
   const selecting = effect(() => {
     const { list, sure } = shown.value;

@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { holdTime, pass, passUntil } from "./clock";
 import { test } from "./test";
 
-const COACH = ["Which shot", "Work on", "Reach a spot", "My numbers"] as const;
+const COACH = ["Which shot", "Farthest", "Work on", "Reach a spot", "My numbers"] as const;
 type Part = "Throw" | "Disc" | "Place" | "Result" | "More" | (typeof COACH)[number];
 /** Opens a part of the settings at the right, when it is not open already. */
 async function open(page: Page, part: Part): Promise<void> {
@@ -86,18 +86,19 @@ test.afterEach(async ({ page }) => {
 });
 
 test("reference throw carries about 400 ft and unit changes do not change the flight", async ({ page }) => {
-  await expect(carry(page)).toContainText("121 m");
+  await expect(carry(page)).toContainText("125 m");
   await open(page, "More");
   await page.getByRole("button", { name: "Imperial" }).click();
-  await expect(carry(page)).toContainText("398 ft");
+  await expect(carry(page)).toContainText("410 ft");
   await expect(await number(page, "Speed")).toHaveValue("60");
   await open(page, "More");
   await page.getByRole("button", { name: "Metric", exact: true }).click();
-  await expect(carry(page)).toContainText("121 m");
+  await expect(carry(page)).toContainText("125 m");
 });
 
 test("more spin gives less right turn", async ({ page }) => {
-  await set(page, "Nose", "-3");
+  // with some hyzer: a flat one turns over and dives, and then the one that flies on gets farther to the right
+  await set(page, "Hyzer", "8");
   const before = Number.parseFloat(await cell(page, 0, "Most right"));
   await set(page, "Spin", "1600");
   const after = Number.parseFloat(await cell(page, 0, "Most right"));
@@ -115,6 +116,7 @@ test("left hand mirrors right hand", async ({ page }) => {
 });
 
 test("a headwind adds turn, and the ground is a range", async ({ page }) => {
+  await set(page, "Hyzer", "14");
   // measured a moment after the flight
   await expect.poll(() => cell(page, 0, "On the ground")).toMatch(/^\d+\u2013\d+$/);
   const calm = Number.parseFloat(await cell(page, 0, "Most right"));
@@ -499,14 +501,15 @@ test("a change shows the starting flight, the difference and a way back", async 
   await expect(await number(page, "Wind speed")).toHaveValue("0");
   await view(page, "Maps");
   await expect(ghosts(page)).toHaveCount(0);
-  await expect(carry(page)).toContainText("121 m");
+  await expect(carry(page)).toContainText("125 m");
 });
 
 test("a faster throw is drawn longer, not zoomed to the same size", async ({ page }) => {
   await set(page, "Speed", "80");
   const slow = await drawn(page);
   await set(page, "Speed", "100");
-  expect((await drawn(page)) / slow).toBeGreaterThan(1.35);
+  // 1 if it were zoomed. The carry is a third longer, the line on the ground a little less
+  expect((await drawn(page)) / slow).toBeGreaterThan(1.2);
 });
 
 test("a value outside the slider can still be typed", async ({ page }) => {
@@ -739,7 +742,7 @@ test("what to work on: an answer for each wish, and a tap flies it beside the ow
   await more.click();
   await expect(more).toHaveAttribute("aria-pressed", "true");
   await expect(card.locator(".thrown")).toHaveText("More speed");
-  await expect(page.locator(".strip .versus")).toContainText(/\+\d+\sm/);
+  await expect(page.locator(".strip .versus")).toContainText(/[+\u2212]\d+\sm/);
   // the own throw stays what it was: its values in the settings, its name in the list
   await expect(await number(page, "Speed")).toHaveValue(speed);
   const name = page.getByRole("textbox", { name: "Name of this throw" });
@@ -813,6 +816,68 @@ test("which shot: side by side, searched again when the wind turns, and kept wit
   await expect(page.getByRole("textbox", { name: "Name of this throw" })).toHaveValue(/^Forehand/);
   await expect(page.getByRole("button", { name: `Edit throw 1: ${own}` })).toBeVisible();
   await expect(throwsShown(page)).toHaveCount(2);
+});
+
+test("the farthest line: how far, how to throw it, and another one against the wind", async ({ page }) => {
+  // two searches of some hundred throws, on a machine that also has to draw the field without a graphics chip
+  test.slow();
+  await page.evaluate(() => {
+    localStorage.setItem("discflightmaster.bag.v1", JSON.stringify(["buzzz"]));
+    localStorage.setItem("discflightmaster.numbers.v1", JSON.stringify({ forehand: { used: false } }));
+  });
+  await page.reload();
+  await open(page, "Farthest");
+  const list = page.locator('section[aria-label="Farthest lines"]');
+  const lines = list.locator("button.shot");
+  await expect(list).toHaveAttribute("aria-busy", "false", { timeout: 90_000 });
+  // the disc in the hand and the one in the bag, the farthest first and on the field
+  await expect(lines).toHaveCount(2);
+  const metres = async () =>
+    (await lines.locator(".often").allInnerTexts()).map((t) => Number.parseInt(t, 10));
+  const calm = await metres();
+  expect(calm[0]).toBeGreaterThan(calm[1]!);
+  await expect(lines.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(list.locator(".about-shot")).toContainText(/Launch .*hyzer.*Half of your throws stop between/);
+  await expect(throwsShown(page)).toHaveCount(2);
+  // nothing flies by itself
+  await expect(clock(page)).toHaveValue("0");
+
+  await page.getByRole("textbox", { name: "Wind, km/h" }).fill("25");
+  await page.getByRole("textbox", { name: "Wind, km/h" }).press("Enter");
+  await expect(list).toHaveAttribute("aria-busy", "true");
+  await expect(list).toHaveAttribute("aria-busy", "false", { timeout: 90_000 });
+  expect((await metres())[0]).toBeLessThan(calm[0]!);
+
+  await page.getByRole("button", { name: "Keep as my throw" }).click();
+  await view(page, "Throws");
+  await expect(page.getByRole("textbox", { name: "Name of this throw" })).toHaveValue(/^Farthest/);
+});
+
+test("start with this throw: one from a link becomes the own start, and the own throws stay", async ({
+  page,
+}) => {
+  await set(page, "Speed", "81");
+  await page.goto("about:blank");
+  await page.goto("./#v=1&u=m&f=Friend~teebird~BR~25~1000~7~0~12~0~1~0~0~0~15");
+  await open(page, "Throw");
+  await page.locator(".my-pair").getByRole("button", { name: "Start with this throw" }).click();
+  await expect(throwsShown(page)).toHaveCount(2);
+  await expect(await number(page, "Speed")).toHaveValue("90");
+  // one tap brings it back, whatever has been changed
+  await set(page, "Speed", "60");
+  await page.getByRole("button", { name: "My start throw" }).click();
+  await expect(await number(page, "Speed")).toHaveValue("90");
+  await expect(await number(page, "Hyzer")).toHaveValue("12");
+  // and this browser opens with it when there is nothing else
+  await page.goto("about:blank");
+  await page.goto("./#validation");
+  await page.evaluate(() => localStorage.removeItem("discflightmaster.v1"));
+  await page.goto("about:blank");
+  await page.goto("./");
+  await expect(await number(page, "Speed")).toHaveValue("90");
+  await expect(disc(page)).toHaveCount(0);
+  await open(page, "Disc");
+  await expect(disc(page)).toHaveAccessibleName(/Teebird/);
 });
 
 test("the wind turns for all throws at once, or for one", async ({ page }) => {

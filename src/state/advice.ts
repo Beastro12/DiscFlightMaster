@@ -14,8 +14,9 @@ export type PerKey = Record<WorkKey, number>;
 
 /**
  * What a player reaches in one of four throws, counted from their middle throw. From how much 81 backhand drives of one
- * experienced player varied within a session (P), rounded: standard deviations 2.3 km/h, 35 rpm, 1.4 and 1.3 degrees of
- * nose and launch, 3 of hyzer, 1.2 of wobble. No source was found for how hard each step is to learn.
+ * experienced player, measured with a sensor, varied within a session, rounded: standard deviations 2.3 km/h,
+ * 35 rpm, 1.4 and 1.3 degrees of nose and launch, 3 of hyzer, 1.2 of wobble. No source was found
+ * for how hard each step is to learn.
  */
 export const TYPICAL_STEP: PerKey = {
   speedMs: 1.5 / 3.6,
@@ -36,7 +37,8 @@ const ANGLES: readonly WorkKey[] = ["launchDeg", "hyzerDeg"];
 /** Both ways are tried. More speed, more spin and less wobble are what players train. */
 const BOTH_WAYS: readonly WorkKey[] = ["noseDeg", "launchDeg", "hyzerDeg"];
 /**
- * The model shows less than players see of what a wobble costs, see docs/CALCULATIONS.md. So it is never ranked.
+ * Players tell that a wobble costs more than the model shows (opinion), and nothing measured settles it, see
+ * docs/CALCULATIONS.md. So it is never ranked.
  */
 const UNKNOWN: readonly WorkKey[] = ["wobbleDeg"];
 
@@ -179,8 +181,9 @@ export function thrownFor(
 }
 
 /**
- * What more speed brings at the least: 5.5 ft per mph, the lowest number players report (UNV). The model gives 9 to 12
- * when launch and hyzer are best each time. Nobody has measured it on golf discs, so both count.
+ * What more speed brings at the least: 5.5 ft per mph, the lowest number players report (opinion, UNV). It is only used
+ * as the lower edge of a shown range and changes no flight. The model gives 9 to 12 when launch and hyzer are best each
+ * time. Nobody has measured it on golf discs, so both count.
  */
 export const FIELD_SPEED = (5.5 * 0.3048) / 0.44704;
 
@@ -295,8 +298,8 @@ function scatter(p: Landing[]): number {
 
 /**
  * How far apart the throws land, and how much closer when one input varies half as much: the same 32 throws every time,
- * with only that input changed. The inputs vary on their own: within two sessions of the owner, 33 throws, nose and
- * launch went together by 0.16, which is nothing for so few. Aim is left out: no numbers were found for it.
+ * with only that input changed. The inputs vary on their own: within two measured sessions of one player, 33 throws,
+ * nose and launch went together by 0.16, which is nothing for so few. Aim is left out: no numbers were found for it.
  */
 function* even(
   { goal, throw: t, air, ground, step }: Question,

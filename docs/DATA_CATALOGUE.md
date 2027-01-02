@@ -4,6 +4,7 @@ What was found, how good it is, and what we use. Tags: **VER** read at the sourc
 **Golf discs only.** A number in the model may come from the disc itself, or from another golf disc where that gives something the disc itself has no data for. The disc is always named. Frisbees, Ultimate discs and balls are listed apart at the end and set nothing on a disc.
 
 Grades: **A** measured, method documented · **B** measured, limited · **C** anecdotal or second-hand · **D** not usable here.
+**What a grade may do (2 Jan 2027).** Measured data sets numbers and passes or fails a check. A calculation sets a number only with a range as wide as its doubt. An opinion, grade C and everything the owner tells from experience, raises a question and nothing more. What the owner measured with a sensor or a laser is measured.
 
 ## Aerodynamics
 | Source | What it gives | Grade | Used for |
@@ -34,8 +35,8 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 ## Throws
 | Source | What it gives | Grade | Used for |
 |---|---|---|---|
-| Giljarhus 2022, three Wraith throws, VER | Release values and measured tracks: 24.2-24.7 m/s, 128-148 rad/s, 4.8 m/s tailwind | A, but only 3 throws | Validation |
-| **The Disc Lab**, thedisclab.com, about 2019, VER as published | Several filmed throws per mold, two 175 g Star Destroyers among them, several cameras around the tee. A flight model fitted to each mold. Published: flights at 40, 50, 60 and 70 mph for every mold (calculated), and three filmed throws of an Innova Tern with height and time (measured) | A for the three filmed throws, B for the calculated flights: the number of throws and their speeds are not given | **The standard for the level of lift, drag, turn and fade of every disc**, see [DISCS.md](DISCS.md). No licence stated: none of their data is copied here, credit given, permission to be asked |
+| Giljarhus 2022, three Wraith throws, VER | Release values and measured tracks: 24.2-24.7 m/s, 128-148 rad/s, 4.8 m/s tailwind | A, but only 3 throws | Lift and drag of all drivers, and the check of them |
+| **The Disc Lab**, thedisclab.com, about 2019, VER as published | Several filmed throws per mold, two 175 g Star Destroyers among them, several cameras around the tee. A flight model fitted to each mold. Published: flights at 40, 50, 60 and 70 mph for every mold (calculated), and three filmed throws of an Innova Tern with height and time (measured) | A for the three filmed throws, B for the calculated flights: the number of throws and their speeds are not given, and the filmed throws turn more than they say | The filmed throws: lift and drag of all drivers. The flat flights: where each disc bends, second-hand, see [DISCS.md](DISCS.md). No licence stated: none of their data is copied here, credit given, permission to be asked |
 | Koch et al. 2024, doi 10.1063/5.0229599, disc VER (abstract), numbers UNV (news summary) | **Midrange** (Discraft Buzzz), not a driver. Advanced players about 57 mph and 1,100 rpm; novices 45 mph and 750 rpm | C | Comparison only. The spin of the test throw, 1,100 rpm, lies inside Immonen's backhands and the owner's drives |
 | Kallio and Merelä 2025, Finnish Disc Golf Association, VER | **Driver** (Discraft Force, 177 g with sensor). Release speed of 21 competitive players, backhand and forehand, with run-up and from the knees. Sensor in the disc, ±3 km/h | B | Realistic speeds. No distances measured. Not used for tuning |
 | Merelä 2023, coursework at XAMK, VER | Review of throwing technique and skill learning, in Finnish. No flight data | C | Background |
@@ -44,6 +45,7 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 | Immonen 2016, MSc, University of Eastern Finland, VER | **Golf disc, model not named**, with a small light on it. Speed and spin of 44 throws by five throwers, filmed at 240 pictures per second. No distances | B | Realistic pairs of speed and spin |
 | Pozzy 2001, Disc Golf World News no. 57, UNV (quoted by Kallio and Merelä) | 1 km/h more gives about 1.4 m | C | Comparison only; may be the radar study below |
 | Radar study from 2000, UNV (second-hand) | About +7.2 ft per mph from 45 to 70 mph, mostly speed-9 discs | C | Comparison only |
+| Reports of players, among them a [radar event of 2000](https://bestdiscgolfdiscs.com/using-science-to-increase-your-drive-distance/) and an [old forum](https://www.pdga.com/files/discussion/archive/t-24370.html), UNV | 5.5 to 8 ft per mph | C, opinion | 5.5 ft per mph (`FIELD_SPEED` in `src/state/advice.ts`) is only the lower edge of the range the advice shows for the gain from more speed. The upper edge is the model |
 | Forum post, one player, two cameras, 2003, VER as a post | 31.1 m/s to 155 yd; sidearm 22 m/s to 105 yd | C | Comparison only |
 | 2002 Pro Worlds distance check, VER | Average 378 ft for 36 players, 14 of them rollers, no speeds | B− | Comparison only |
 
@@ -54,6 +56,12 @@ Wind tunnel values, Kamaruddin 2011, table 5.6 (VER), slopes per degree:
 | Record of 2012, 255 m with 6.5 m/s behind, UNV (Wikipedia) | One throw, release not published | C | Check of fast throws in a tail wind |
 | ASCE 7-10 section 26.8, building code, UNV (its numbers read in an extract of a [copy](https://design.medeek.com/resources/DOCUMENTS/ASCE7-10_SEC26.8.pdf)) | Wind over a ridge: 1.45 times height over half-length faster at the top, fading over 1.5 half-lengths and with height | B, made for gusts on buildings | Wind over a hill or through a valley |
 | Belcher and Hunt 1998, wind over hills, UNV (read as a summary) | Wind follows gentle hills, simple theory holds below 10° | A | Wind follows the slope |
+
+## Turf
+| Source | What it gives | Grade | Used for |
+|---|---|---|---|
+| Haake 1989, PhD, Aston University, [chapters](https://archive.lib.msu.edu/tic/thesdiss/haake1989c.pdf), VER | Golf balls shot at 18 real greens: spring and damper of the turf, four hits on film, a sled for friction | A for turf, nothing on discs | How soft and how grippy our grass is |
+| R&A, An Investigation into Ball-Turf Impact Characteristics, VER | Stiffness of fairways and greens, 2.2 to 8.7 MPa, and how little they spring back | A for turf, nothing on discs | Fairway as stiff as a green; turf hardly springs back |
 
 ## Film
 | Source | What it gives | Grade | Used for |

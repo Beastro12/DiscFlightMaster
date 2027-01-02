@@ -167,7 +167,7 @@ function Step({ of: e, a, drawn }: { of: Effect; a: Advice; drawn: boolean }) {
     </Try>
   );
 }
-const WOBBLE = "In real throws a wobble costs more than the model shows.";
+const WOBBLE = "Players say a wobble costs more than the model shows. Nobody has measured it.";
 const SPEED =
   "The low number is what players report, the high one what the model says. Nobody has measured it with golf discs. ";
 

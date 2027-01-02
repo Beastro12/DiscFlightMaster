@@ -5,6 +5,7 @@ import {
   type Flight,
   type GroundInput,
   random,
+  type SimOptions,
   simulate,
   type ThrowInput,
 } from "../physics";
@@ -24,8 +25,8 @@ export type Kind = (typeof KINDS)[number];
 /** How much each input varies from throw to throw, one standard deviation. */
 export type Spread = PerKey & { aimDeg: number };
 /**
- * From the steps in advice.ts: one experienced player (P). For the direction no numbers were found, so it is taken to
- * vary as much as the launch: both are the same slip of the arm, one up and one sideways (INF).
+ * From the steps in advice.ts: measured drives of one experienced player. For the direction no numbers were found, so
+ * it is taken to vary as much as the launch: both are the same slip of the arm, one up and one sideways (INF).
  */
 export const TYPICAL_SPREAD: Spread = {
   ...(Object.fromEntries(WORK_KEYS.map((k) => [k, TYPICAL_STEP[k] / QUARTILE])) as PerKey),
@@ -67,11 +68,11 @@ export interface Situation {
 
 const DEG = Math.PI / 180;
 /** coarser than the drawn flight, see range.ts */
-const ROUGH = { dt: 3e-3, sampleEvery: 40 } as const;
+export const ROUGH = { dt: 3e-3, sampleEvery: 40 } as const;
 /** nobody throws a driver at less than half of their speed and still controls it */
 const SOFTEST = 0.5;
 /** share of the way through the air. What slides or rolls farther is luck, and no shot anyone plans */
-const FLOWN = 0.7;
+export const FLOWN = 0.7;
 /** distance grows with about this power of the speed, for the next guess only */
 const GROWS = 1.7;
 
@@ -107,10 +108,10 @@ interface Line extends Pick<Shot, "throw" | "power" | "kind" | "away" | "path"> 
 }
 const worthOf = (l: Pick<Line, "flown" | "round">): number => 2 * Number(l.round) + Number(l.flown);
 
-const passes = (ground: GroundInput, flight: Flight): boolean => (mandoBy(ground, flight) ?? 1) > 0;
+export const passes = (ground: GroundInput, flight: Flight): boolean => (mandoBy(ground, flight) ?? 1) > 0;
 
 /** to a tenth, and the same to the left as to the right */
-const tenth = (deg: number): number => (Math.sign(deg) * Math.round(10 * Math.abs(deg))) / 10 + 0;
+export const tenth = (deg: number): number => (Math.sign(deg) * Math.round(10 * Math.abs(deg))) / 10 + 0;
 
 /** Aim and power that bring this launch and hyzer to rest at the basket, as near as four tries get. */
 function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number, hyzerDeg: number): Line {
@@ -155,7 +156,7 @@ function solve({ disc, throw: full, air, ground }: Situation, launchDeg: number,
 const THROWS = 40;
 /** for a second look at the shots that are shown, with other throws: the best of many is partly the luckiest one */
 const AGAIN = 100;
-type Slip = { version: number; along: number; across: number } & Record<keyof Spread, number>;
+export type Slip = { version: number; along: number; across: number } & Record<keyof Spread, number>;
 /** The same forty throws every time, so that two shots are compared with the same luck. */
 function slipsOf(count: number, seed: number): Slip[] {
   const rnd = random(seed);
@@ -174,11 +175,17 @@ function slipsOf(count: number, seed: number): Slip[] {
     ) as unknown as Slip,
   ]);
 }
-const SLIPS = slipsOf(THROWS, 2027);
-const FRESH = slipsOf(AGAIN, 7);
+export const SLIPS = slipsOf(THROWS, 2027);
+export const FRESH = slipsOf(AGAIN, 7);
 
 /** One throw the way this player throws: everything a little off, the disc and the gust not exactly known. */
-function slipped({ disc, air, ground, spread }: Situation, planned: ThrowInput, power: number, slip: Slip) {
+export function slipped(
+  { disc, air, ground, spread }: Situation,
+  planned: ThrowInput,
+  power: number,
+  slip: Slip,
+  options: SimOptions = ROUGH,
+) {
   const t = { ...planned };
   // a left-hander has the same luck in the mirror, so that both get the same answer
   const way = planned.hand === "left" ? -1 : 1;
@@ -188,7 +195,7 @@ function slipped({ disc, air, ground, spread }: Situation, planned: ThrowInput, 
   t.wobbleDeg = Math.abs(t.wobbleDeg);
   const all = [disc, ...disc.versions.map((v) => ({ ...disc, ...v }))];
   const one = all[Math.floor(slip.version * all.length)]!;
-  return simulate(t, one, blown(air, slip.along, way * slip.across), { ...ROUGH, ground });
+  return simulate(t, one, blown(air, slip.along, way * slip.across), { ...options, ground });
 }
 
 interface Judged {
@@ -228,8 +235,8 @@ const worth = (aways: readonly number[]): number =>
   aways.reduce((s, a) => s + 1 / (1 + (a / CIRCLE) ** 2), 0) / aways.length;
 
 /** launch above the slope and hyzer that are tried, degrees */
-const LAUNCH = [-1, 3, 7, 11, 16] as const;
-const HYZER = [-24, -16, -9, -3, 3, 9, 16, 25, 35] as const;
+export const LAUNCH = [-1, 3, 7, 11, 16] as const;
+export const HYZER = [-24, -16, -9, -3, 3, 9, 16, 25, 35] as const;
 /**
  * Of each kind, every line that comes near is thrown a few times, and the best of them often. Against 400 throws of each
  * line, over 140 cases, the pick is 0.7 of 100 worse than the best one on average, and 11 at worst. Only four lines, each

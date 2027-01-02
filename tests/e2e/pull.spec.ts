@@ -117,7 +117,7 @@ test("a drag that starts beside the marker turns the camera, and the wheel chang
   await expect(card(page)).toHaveCount(0);
   await expect(button(page, "Above")).toHaveAttribute("aria-pressed", "false");
   await expect(value(page, "Hyzer")).toHaveText("8.5°");
-  await expect(lands(page)).toContainText("17");
+  await expect(lands(page)).toContainText(/^1\sm right/);
 });
 
 test("without a mouse: the button in the settings, the arrow keys and Escape", async ({ page }) => {
@@ -129,11 +129,11 @@ test("without a mouse: the button in the settings, the arrow keys and Escape", a
   await page.locator("canvas").focus();
   for (let i = 0; i < 2; i++) await page.keyboard.press("Shift+ArrowRight");
   await expect(says(page)).toHaveText(/^10\sm further right: launch/);
-  await expect(lands(page)).toContainText(/[78]\sm left/);
+  await expect(lands(page)).toContainText(/1[01]\sm right/);
   await page.keyboard.press("Escape");
   await expect(card(page)).toHaveCount(0);
   await expect(value(page, "Hyzer")).toHaveText("8.5°");
-  await expect(lands(page)).toContainText("17");
+  await expect(lands(page)).toContainText(/^1\sm right/);
 });
 
 for (const [width, height] of [

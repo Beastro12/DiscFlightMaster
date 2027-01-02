@@ -31,10 +31,10 @@ interface Settings {
   table?: string;
   adjust: Adjust;
   versions: DiscVersion[];
-  /** metres off each of its flights when that one was kept out. Slow discs: to the side, at 40 and 50 mph only */
+  /** metres off to the side of each of its flights when that one was kept out: 40, 50 and 60 mph, slow discs without 60 */
   keptOutM: number[];
 }
-/** Lift, drag and level of each disc, set on flights of that disc. Written by scripts/standard.ts. */
+/** Lift, drag and level of each disc, one rule for all. Written by scripts/standard.ts, see docs/DISCS.md. */
 export const SETTINGS = settings.discs as Record<string, Settings>;
 
 /** Midranges and putters: lift and drag come from the wind tunnel, see docs/DISCS.md, "Slow discs". */
@@ -58,6 +58,8 @@ const OWN = Object.fromEntries(
     (f) => [f.id, load(f as unknown as DiscFile)],
   ),
 ) as Record<string, Disc>;
+
+const BEND = "Turn and fade from flights The Disc Lab calculated from film.";
 
 export type BagRow = (typeof bag)[number];
 /** The rest of the bag, see scripts/build_discs.py. */
@@ -83,8 +85,8 @@ export function fromBag(
     kind: "estimated",
     type: row.type as DiscType,
     note: slow
-      ? `Lift from the wind tunnel (${shortName(like)}), drag from the width of its rim, turn and fade set on flights of this disc.`
-      : `The airflow of the ${shortName(like)}, then lift, drag and turn set on flights of this disc.`,
+      ? `No measured throw. Lift from the wind tunnel (${shortName(like)}), drag from the width of its rim. ${BEND}`
+      : `${row.id === "tern" ? "Three throws measured on film." : "No measured throw."} Lift and drag of the ${shortName(like)}, corrected by six measured throws of a Wraith and a Tern. ${BEND}`,
     flightNumbers: row.flightNumbers,
     massKg: row.maxGrams > 180 ? 0.18 : 0.175,
     diameterM: d / 1000,
@@ -137,13 +139,16 @@ export const ALL_DISCS: Record<string, Disc> = {
     }),
   ),
 };
+/** How many throws of this disc itself were measured with their release, or with a laser. */
+const MEASURED: Readonly<Record<string, number>> = { wraith: 3, tern: 3, destroyer: 4 };
+export const measuredThrows = (disc: Pick<Disc, "id">): number => MEASURED[disc.id] ?? 0;
 /**
- * Worked out, but not to be chosen: two sources disagree about these, and nobody knows yet which one is right. Judged by
- * scripts/bag.ts, which ends with an error when a disc is on the wrong side. See docs/DISCS.md.
+ * Worked out, but not to be chosen. Two sources disagreed about these before the discs were set again on 2 Jan 2027.
+ * Nobody has looked at them one by one since. See docs/DISCS.md.
  */
-const TURN = "The filmed flights and the maker's numbers disagree about how it turns";
-const OWN_FLIGHTS = "The model does not hit its filmed flights well enough";
-const TOO_FAR = "It flies farther in the model than players report for putters";
+const TURN = "The Disc Lab's flights and the maker's numbers disagreed about how it turns";
+const OWN_FLIGHTS = "The model missed The Disc Lab's flights of it";
+const TOO_FAR = "It flew farther in the model than players report for putters";
 export const HELD: Readonly<Record<string, string>> = {
   boss: TURN,
   beast: OWN_FLIGHTS,
@@ -160,7 +165,7 @@ export const HELD: Readonly<Record<string, string>> = {
   pure: TURN,
   harp: TOO_FAR,
 };
-/** The discs to choose from: only those that pass both tests. */
+/** The discs to choose from. */
 export const DISCS: Record<string, Disc> = Object.fromEntries(
   Object.entries(ALL_DISCS).filter(([id]) => !(id in HELD)),
 );

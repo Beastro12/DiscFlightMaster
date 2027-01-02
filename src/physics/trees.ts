@@ -1,4 +1,4 @@
-import { type Body, clearance, collide, type Surface } from "./ground";
+import { type Body, clearance, collide, type Wall } from "./ground";
 import type { GroundInput } from "./types";
 
 /** A tree of the field. */
@@ -189,12 +189,13 @@ export function woodOf(lane: Lane): Wood | null {
 
 /**
  * **Estimates.** No measurement of a golf disc against a tree was found. Bark: harder than turf, a plastic rim springs
- * back from it with a third of the speed. Leaves: twigs and leaves pushed aside take a few percent of the speed per
- * metre at least; set to what the project owner sees, "gets through, much shorter" (P). See docs/CALCULATIONS.md.
+ * back from it with a third of the speed. Leaves, calculated: about 120 g of leaves per m3 of crown have to be pushed
+ * aside, which takes 2 % of the speed per metre. Thin twigs take more: a disc meets one about every 2 m and loses a fifth
+ * or so. Together 12 %, and 5 to 22 % is possible, which the ranges show. See docs/CALCULATIONS.md.
  */
-export const BARK: Surface = { restitution: 0.35, friction: 0.4, rolling: 0 };
+export const BARK: Wall = { restitution: 0.35, friction: 0.4, rolling: 0 };
 /** share of the speed lost per metre in a crown that is all leaves */
-export const LEAVES = 0.2;
+export const LEAVES = 0.12;
 
 type State = Float64Array;
 type Turn = (s: State, u: readonly [number, number, number], way: 1 | -1) => void;

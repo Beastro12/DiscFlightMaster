@@ -100,7 +100,7 @@ const BASKET = 80;
 /** names for the wind, every 45 degrees */
 const WINDS = Array.from({ length: 8 }, (_, i) => i * 45);
 /** What is asked most: how far, and which wind. The rest of the place has its own part. */
-function Spot() {
+export function Spot({ basket: aimed = true }: { basket?: boolean }) {
   const { air, ground } = ownRun.value.entry;
   const [basket, wind] = [fieldOf("basketM"), fieldOf("windMs")];
   const from = (Math.round(air.windFromDeg / 45) * 45) % 360;
@@ -110,16 +110,18 @@ function Spot() {
   };
   return (
     <div class="spot">
-      <Named name="Basket at" unit={quantity(basket.kind, units.value).unit}>
-        {(label) => (
-          <Box
-            label={label}
-            field={basket}
-            value={ground.basketM}
-            set={(v) => set(() => setGround({ basketM: Math.max(1, clampTo(basket, v)) }))}
-          />
-        )}
-      </Named>
+      {aimed && (
+        <Named name="Basket at" unit={quantity(basket.kind, units.value).unit}>
+          {(label) => (
+            <Box
+              label={label}
+              field={basket}
+              value={ground.basketM}
+              set={(v) => set(() => setGround({ basketM: Math.max(1, clampTo(basket, v)) }))}
+            />
+          )}
+        </Named>
+      )}
       <Named name="Wind" unit={quantity(wind.kind, units.value).unit}>
         {(label) => (
           <Box
@@ -171,7 +173,7 @@ function Named({
 }
 
 /** Whose arm these shots are for. Always there, because the whole list hangs on it. */
-function Whose() {
+export function Whose() {
   const all = player.value;
   const used = TYPES.filter((type) => all[type].used);
   const own = used.some((type) => numbers.value[type].own);
@@ -483,7 +485,10 @@ function Box({ label, field, value, digits = field.digits, set }: BoxProps) {
 export function LinedUp() {
   return (
     <div class="lined-up">
-      <p>These are shots for the basket. Your own throws are kept.</p>
+      <p>
+        {lineup.value?.from === "far" ? "These are your farthest lines." : "These are shots for the basket."}{" "}
+        Your own throws are kept.
+      </p>
       <button type="button" onClick={endLineup}>
         Back to my throws
       </button>

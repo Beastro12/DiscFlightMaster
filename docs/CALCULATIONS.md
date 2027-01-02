@@ -15,17 +15,19 @@ The rule for every number that affects a flight:
 | Equations of motion | Re-derived independently, agree to millimetres | Checked | Done |
 | Inertia | Wraith shape, computed from its 3D scan | Calculated for a Wraith | Recompute for Destroyer dimensions |
 | Lift, drag, pitch moment: shape of the curves | Published CFD or wind tunnel of each disc | Calculated or measured | Done |
-| **Lift, drag, moment: level** | Three numbers per disc | **Set on filmed flights of that disc**, each also predicted from the others, see [DISCS.md](DISCS.md) | More measured throws |
+| **Lift and drag: level** | Drivers ×1.12 and ×1.04, one rule for all. Slow discs as in the wind tunnel | **Set on six measured throws** of a Wraith and a Tern, each also predicted from the other five, see [DISCS.md](DISCS.md) | More measured throws, of other discs |
+| **Turn and fade: level** | One number per disc | Second-hand: where flat flights bend that The Disc Lab calculated from film, moved by what the six measured throws ask for | Measured throws of each disc |
 | Lift, drag, moment **with spin** | Assumed equal to no spin | **Unknown for a driver.** Only shown on Frisbees, see "A Frisbee is not a driver" | Own CFD failed its check. Needs a wind tunnel, a much larger calculation or measured throws |
 | **Rolling moment from spin** | 0 | **Unknown for a driver, large effect.** A Frisbee's value is known and does not fit driver throws, see "Roll from spin" | Measured throws, or a driver spinning in a wind tunnel |
 | **Side force from spin** | 0 | **Unknown, large effect** | Same |
 | Wobble damping | −0.21 | Calculated, solver checked, rhythm agrees with a filmed drive. **How fast it dies out was never measured on a golf disc**, see below | A film of the first second of flight |
-| Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Owner's experience (P) | Slider ends at 10°, up to 12° can be typed. What it costs: see "What a bad wobble costs" |
+| Wobble scale | Under 2° elite, 2-3° great, 3-5° good to decent, 5° bad, 10° really bad, more not seen | Opinion of a player (P). Used for words on the screen only, it sets no number | Slider ends at 10°, up to 12° can be typed. What it costs: see "What a bad wobble costs" |
 | Spin loss | −1.9e-5 s/rad | Calculated by hand, **checked on another golf driver**, see "Spin loss" | Done, small effect |
 | Wind with height | Standard profile over short grass | Calculated | Done |
-| Landing, skip, roll | Rigid-body collision | Calculated | Done |
-| Rolling on grass | 0.15 | **Stand-in**: from footballs, not from discs. Acts only after landing, see below | Filmed landings |
-| Bounce, friction, rolling for five kinds of ground | [PHYSICS.md](PHYSICS.md) | **Guess**, the drag of loose snow is calculated from its weight | Cannot be calculated: needs a drop test and a slide test, or filmed landings |
+| Landing, skip, roll | The ground as a soft layer | Calculated | Done |
+| Short and long grass: how soft, how it grips | See "The ground as a soft layer" | **Turf measured with golf balls, never with a disc** | Ten filmed landings |
+| Hard ground, snow, ice | Same | Snow calculated from its weight, the other two **estimated** | Filmed landings |
+| Leaves | 12 % of the speed per metre, 5 to 22 % possible | Calculated | A disc thrown through a crown, filmed |
 | Slopes and raised tees | Exact geometry | Calculated, **agrees with the rule of course designers**, see "Slopes" | Done |
 
 ## Own airflow calculation: failed its check
@@ -65,6 +67,8 @@ The runs were not fully settled: lift still moved by 0.002 to 0.003 in the last 
 
 Spin loss from the same runs: −1.5e-5 to −1.6e-5 s/rad at 26.9 m/s. The model uses −1.9e-5, estimated another way at 22 m/s. They agree within the stated range.
 
+The next numbers are from the old discs, before 2 Jan 2027.
+
 Flown in a copy of the engine, forecast written first: 3 to 7 m longer at 97 km/h. Result: **13 m longer**, 9 m of it from the roll. The forecast was too low.
 
 | Test, rule set before | Without | With | Speaks |
@@ -85,11 +89,11 @@ Where the model leaned on something else:
 
 | Place | Leaned on | Now |
 |---|---|---|
-| Lift, drag and moment do not change with spin | Giljarhus 2022 calculated its drivers without spin, because of tests and a calculation on Frisbee-like discs (VER, pages 1 and 3) | **Still in the model: nothing better exists.** Named in the data files and in the app. Lift ×1.13 comes from three thrown, spinning drivers, so it may hide part of the error (INF) |
+| Lift, drag and moment do not change with spin | Giljarhus 2022 calculated its drivers without spin, because of tests and a calculation on Frisbee-like discs (VER, pages 1 and 3) | **Still in the model: nothing better exists.** Named in the data files and in the app. Lift ×1.12 comes from six thrown, spinning drivers, so it may hide part of the error (INF) |
 | Wobble dies out within a second | A Frisbee with sensors | Damping is calculated, not taken from it. **Check withdrawn**: it flew a Frisbee's body with a driver's airflow, so it showed nothing about either |
 | "A real wobble does not last longer than in the model" | The same Frisbee | **Withdrawn, open again**, see "What a bad wobble costs" |
 | Default spin 1,100 rpm | A midrange (Koch 2024), called "advanced players" here | Now backed by measured golf disc backhands (Immonen 2016) and the owner's drives |
-| Rolling on grass | Footballs | Kept as a named stand-in: no golf disc data found, and it does not touch the flight |
+| Rolling on grass | Footballs | Gone since 2 Jan 2027: rolling is calculated now, see "The ground as a soft layer" |
 | Spin lost to wobble | The same Frisbee | Only used to estimate a size, then left out |
 | Roll from spin | A Frisbee in a wind tunnel | Tried, does not fit, not used |
 
@@ -123,7 +127,7 @@ A longer known answer: forehands with a Frisbee, thrown for distance, group aver
 
 The skilled group agrees well with the measured roll. The beginners do not fit any version. Their wobble was not recorded; that may be the reason, not checked. With the edge tilted the other way the skilled group gives 44.8, 45.3 and 40.7 m, so the match depends on that reading. **For a Frisbee the wind tunnel sign holds. For a driver it does not, as follows.**
 
-**3. The same table on a driver.** It does not carry over:
+**3. The same table on a driver** (old discs, before 2 Jan 2027, as are steps 4 and 5). It does not carry over:
 - Three measured Wraith throws, best lift and drag each time: chi² 10.1 without it, 16.1 with half of it, 25.9 with all of it. No stability shift from 0 to 0.032 rescues it.
 - Reality check: 9 to 10 mismatches instead of 5.
 
@@ -140,43 +144,43 @@ They lean to the sign of the clue, but only by about 1.5 sigma: three throws, on
 **Verdict: the value stays 0.** The clue failed two of its own tests. It mended the picture at high speed by making everything shorter. What would settle it: about ten throws of one driver with release values and landing point of the same throw.
 
 ## What each input does
-`node scripts/run.mjs scripts/sensitivity.ts`, all model results (INF). Carry and side of the landing, one input changed at a time. Carry of the standard throw: 80 km/h 79 m, 100 km/h 114 m, 115 km/h 157 m.
+`node scripts/run.mjs scripts/sensitivity.ts`, all model results (INF), run on 2 Jan 2027. Carry and side of the landing, one input changed at a time. The throw it starts from is flat, with no hyzer, and nose level. Carry of that throw: 80 km/h 85 m, 100 km/h 113 m, 115 km/h 91 m. At 115 km/h it is shorter than at 100, because the disc turns over.
 
 **What one experienced player's throws cover** (5 to 95 % of 129 backhand drives, P):
 
 | Change | 80 km/h | 100 km/h | 115 km/h |
 |---|---|---|---|
-| spin 1168 to 1360 rpm | +2 m, same line | +1 m, 1 m left | −2 m, 11 m left |
-| launch 2.4 to 9.2° | +7 m, 14 m left | −7 m, 22 m left | +57 m, 14 m right |
-| nose −3.5 to 3.1° | −11 m, 12 m left | −27 m, 34 m left | +25 m, 31 m left |
-| hyzer 3 to 13.5° | −8 m, 2 m left | −5 m, 13 m left | −16 m, 40 m left |
-| wobble 2.6 to 7.7° | −0 m, 1 m right | +1 m, 6 m right | −2 m, 10 m right |
+| spin 1168 to 1360 rpm | +1 m, 1 m left | +13 m, 1 m left | +9 m, 5 m right |
+| launch 2.4 to 9.2° | +17 m, 12 m left | +42 m, 32 m right | +27 m, 16 m right |
+| nose −3.5 to 3.1° | −15 m, 21 m left | +43 m, 5 m right | +31 m, 22 m right |
+| hyzer 3 to 13.5° | −6 m, 10 m left | −15 m, 55 m left | +22 m, 9 m right |
+| wobble 2.6 to 7.7° | −0 m, 1 m right | −8 m, 4 m left | −3 m, 1 m left |
 
 **What players throw at all:**
 
 | Change | 80 km/h | 100 km/h | 115 km/h |
 |---|---|---|---|
-| spin 750 to 1500 rpm | +8 m, 2 m left | +6 m, 8 m left | +37 m, 29 m left |
-| launch 0 to 15° | +28 m, 21 m left | +21 m, 26 m left | +64 m, 2 m left |
-| nose −5 to 5° | −14 m, 19 m left | −28 m, 49 m left | +28 m, 34 m left |
-| hyzer −10 to 25° | −33 m, 17 m left | −35 m, 62 m left | +27 m, 81 m left |
-| wobble 0 to 10° | −0 m, 2 m right | +3 m, 12 m right | −5 m, 19 m right |
-| height 0.8 to 1.6 m | +1 m, 1 m left | +1 m, 1 m left | +1 m, 1 m left |
-| headwind 0 to 5 m/s | −12 m, 4 m left | −3 m, 76 m right | −76 m, 8 m left |
-| tailwind 0 to 5 m/s | −8 m, 8 m right | −1 m, 1 m right | −9 m, 44 m left |
-| wind from the right 0 to 5 m/s | +12 m, 11 m left | +12 m, 13 m left | −37 m, 2 m left |
-| elevation 0 to 1600 m | +0 m, same line | +2 m, 6 m left | −8 m, 41 m left |
-| temperature 0 to 30 °C | +1 m, same line | +1 m, 6 m left | +1 m, 34 m left |
+| spin 750 to 1500 rpm | +4 m, 5 m left | +52 m, 13 m right | +39 m, 22 m right |
+| launch 0 to 15° | +33 m, 14 m left | +72 m, 24 m right | +53 m, 34 m right |
+| nose −5 to 5° | −9 m, 27 m left | +39 m, 8 m left | +45 m, 34 m right |
+| hyzer −10 to 25° | −25 m, 46 m left | +35 m, 62 m left | +83 m, 10 m left |
+| wobble 0 to 10° | −0 m, 3 m right | −18 m, 9 m left | −6 m, 2 m left |
+| height 0.8 to 1.6 m | +1 m, 1 m left | +4 m, 3 m right | +2 m, 1 m right |
+| headwind 0 to 5 m/s | −6 m, 49 m right | −46 m, 21 m left | −25 m, 11 m left |
+| tailwind 0 to 5 m/s | −10 m, 1 m left | +11 m, 43 m left | +72 m, 14 m right |
+| wind from the right 0 to 5 m/s | +6 m, 5 m left | −29 m, 23 m left | −13 m, 10 m left |
+| elevation 0 to 1600 m | −0 m, 4 m left | +21 m, 22 m left | +24 m, 12 m right |
+| temperature 0 to 30 °C | −0 m, 3 m left | +28 m, 8 m right | +12 m, 6 m right |
 
-- Nose, launch and hyzer decide the flight. **Spin and wobble move the curve, hardly the distance.**
-- The rows at 115 km/h jump because the disc turns over there. That is the known weak spot at high speed, not a finding.
+- At 80 km/h nose, launch and hyzer decide the flight, and spin and wobble hardly change the distance.
+- At 100 and 115 km/h a flat throw is close to turning over. There a change in any input, spin too, can move the landing by tens of metres. Nothing measured says how far a flat disc turns at those speeds.
 - Spin: wind tunnel tests on Frisbees found lift and drag independent of spin (Potts and Crowther, UNV, quoted by later papers). For a driver this is an assumption, not a finding. The missing side forces are a further unknown, up to about 20 m sideways.
 
 ## Spin loss: checked on a golf driver (31 Dec 2026)
 Lee 2018 put a 15 g sensor under a golf driver (Surf, 21.5 cm, 160 g) and threw it 70-80 m, nine times. Figure 11a, measured in pixels: 5,650-6,250 °/s at release, **2.77 % lost per second** (2.57-3.10) (VER). The model with that weight and width, all throws that fly as far and as long: **2.2 %** (1.7-2.4) (INF).
 
 - Right size, about a fifth low. The sensor under the disc brakes too, so a clean disc loses less than measured. How much less is not known.
-- Matching the measurement exactly needs −2.45e-5. That changes a 60 mph drive by 0.3 m and a 75 mph drive by 1.5 m, and none of the mismatches. **So the number stays.**
+- Matching the measurement exactly needs −2.45e-5. On the old discs (before 2 Jan 2027) that changed a 60 mph drive by 0.3 m and a 75 mph drive by 1.5 m, and none of the mismatches. **So the number stays.**
 
 ## Wobble against a filmed drive (31 Dec 2026)
 | Check | Measured | Model (INF) |
@@ -185,37 +189,74 @@ Lee 2018 put a 15 g sensor under a golf driver (Surf, 21.5 cm, 160 g) and threw 
 
 **How fast it settles: calculated, not measured on any golf disc.**
 
-**Spin lost to wobble: left out, not known for a golf disc.** Only a size estimate exists, from a Frisbee whose spin fell faster while it wobbled (Weizman 2020). Carried over to a driver with 10° wobble (INF): 7 rpm after one second, no change in distance. Worst case, all assumptions against us: 80 rpm, 0.8 m shorter, 3 m sideways.
+**Spin lost to wobble: left out, not known for a golf disc.** Only a size estimate exists, from a Frisbee whose spin fell faster while it wobbled (Weizman 2020). Carried over to a driver with 10° wobble (INF, old discs, before 2 Jan 2027): 7 rpm after one second, no change in distance. Worst case, all assumptions against us: 80 rpm, 0.8 m shorter, 3 m sideways.
 
 The film is too short (0.05 s) to measure the decay: anything from none to 12 per second fits, the model has about 4 per second.
 
-## Rolling on grass (31 Dec 2026)
-- **Problem:** after landing the disc crept on its edge at walking pace for about 2 s. Cause: rolling resistance 0.08 was a guess, and too low.
-- **Measured:** a football let off a ramp rolls 4 to 10 m on good natural grass, 3 to 15 m on poor pitches (FIFA natural pitch rating, VER). A football is about as wide as a disc.
-- **Calculated:** a hollow ball from a ramp of 0.9 to 1 m (height UNV) starts at about 3.3 m/s. Stopping after 10 m needs a resistance of 0.09-0.10, after 4 m 0.23-0.25. Used: 0.15.
-- A disc rolls on a thin rim that cuts into the grass, so its real value is more likely higher than lower.
-- **Effect:** over 60 mixed throws the time below 2 m/s falls from 1.9 to about 0.9 s (middle value). The distance on the ground changes by less than 1 m. Carry does not change.
-- **Still open:** steep hyzer landings skip up to 2 m high in the model. Bounce hardly changes that, more friction lowers it a little. Not checked against any film.
+## The ground as a soft layer (2 Jan 2027)
+**Why.** Until now the ground was a hard surface and a touch took no time. In one picture a disc lost 40 % of its spin and turned 13°. One in seven to one in five of the discs that came down at an angle jumped over 1 m. Flat landings slid 20 m. All five grounds were estimates.
 
-## What a bad wobble costs (31 Dec 2026)
-**The question.** By the owner's scale 10° is really bad, and it costs more than 25 m (P). In the model the wobble alone costs nothing: it dies out within a few tenths of a second, so its extra drag acts only briefly.
+**What is measured, VER, read at the source.** All of it with golf balls. It describes the turf and never sets a number of a disc.
+- Haake 1989, thesis at Aston: turf answers as a spring and a damper on the area that is pressed in. Per kilogram of ball: spring 1e9 and damper 2e6 on a firm green, half of both on a soft one. Times the 45.9 g of a ball that is 4.6e7 N/m³ and 9.2e4 Ns/m³. Only the upper 8 mm spring back.
+- The same thesis, four balls filmed while they hit: 7 to 12 mm deep, 6 to 9 thousandths of a second long, and the ground pulled back with 0.50 to 0.67 of what it pushed up. A sled on golf balls needed 0.45 to 0.93.
+- A test for the R&A: fairways are about as stiff as greens, and give back 0.7 to 3.1 of the 9 to 15 mm they were pressed in. So turf hardly springs back.
 
-**Not the damping.** Distance lost by 10° against 2.5° (INF): damping as calculated 0 m, a quarter of it 3 m, a tenth 6 m, none at all 8 m. Even a wobble that never settles does not explain 25 m.
+**How it works now** (`press` in `src/physics/ground.ts`). Eight places on the part of the rim that is in the ground are each pushed out by the spring and the damper and held back by friction. Blades and snow have to be pushed aside: half their density times the area in front times the speed squared. Steps of 0.0004 s; with 0.0001 s the metres change by less than 0.1 in the middle.
 
-**What comes with it does.** In 129 backhand drives of one experienced player, within a session, one degree more wobble goes with (INF):
+| | Spring, N/m³ | Damper, Ns/m³ | Friction | Rolling | Layer to push aside |
+|---|---|---|---|---|---|
+| Short grass | 3.4e7, between soft and firm green | 6.9e4 | 0.5 | 0.03, calculated | 4 cm, 12 kg/m³ |
+| Long grass | 2.3e7, soft green | 4.6e4 | 0.75 | 0.1, estimate | 15 cm, 15 kg/m³ |
+| Hard ground | 1.5e8, estimate | 1.5e5 | 0.4 | 0.1, estimate | none |
+| Loose snow | 2e6, estimate | 4e4 | 0.5 | 0.08, calculated | 10 cm, 150 kg/m³ |
+| Ice, trodden snow | 1.5e8, estimate | 1.5e5 | 0.08 | 0.01, estimate | none |
 
-| | Per degree of wobble | From 2.5 to 10° costs |
+**Checked on a known answer** (`scripts/turf.ts`, runs with every check). The same law with a golf ball of 19 m/s on a firm green: it leaves with 3.6 m/s, Haake measured at most about 3.5. 11 mm deep on a firm and 16 mm on a soft one, his films show 7 to 12. The touch lasts 2.4 to 4.5 thousandths of a second, about half of the 6 to 9 he filmed. So our discs probably let go of the ground a little too soon.
+
+**Written down before the run, and what came out.** 240 mixed throws of six discs on each ground. Metres from the first touch to rest, middle value:
+
+| Short grass, tilt at the landing | Before | Now | Highest hop now, middle and one in ten |
+|---|---|---|---|
+| Flat, 0 to 15° | 20 | 7.3 | 0.05 and 0.09 m |
+| 15 to 30° | 10.7 | 8.9 | 0.27 and 1.1 m |
+| 30 to 45° | 4.8 | 5.7 | 0.39 and 0.85 m |
+
+- A flat landing gets clearly shorter: yes. A steep one skips higher and shorter than a moderate one: yes, in the middle value. The highest single hops belong to the moderate ones.
+- Snow stops a disc at once: 1.0 m. Harder ground skips farther: 13.6 m against 7.1. Long grass 2.8, ice 31.
+- A touch never adds energy, on any ground, at 300 random landings (`tests/unit/behaviour.test.ts`).
+
+**How sure.** Nobody has measured a golf disc on any ground, so only the order of the five can be relied on. The ranges in the app now also fly with 0.7 to 1.4 times the friction, 0.6 to 1.6 times the firmness and 0.5 to 1.8 times the density of blades and leaves.
+
+## What a bad wobble costs (2 Jan 2027)
+**The question.** Players, the owner among them, tell that a 10° wobble is really bad and costs more than 25 m (opinion). It raises the question and sets no number. In the model the wobble alone costs about 1 m (`scripts/reality.ts`: 124 m at 2.5°, 123 m at 10°). It dies out within a few tenths of a second, so its extra drag acts only briefly.
+
+**The damping decides how much that could be.** Carry lost by 10° against 2.5°, Destroyer, the app's first throw (INF):
+
+| Damping | Lost |
+|---|---|
+| As calculated | 1 m |
+| A quarter of it | 7 m |
+| A tenth | 16 m |
+| None | 33 m |
+
+How fast a wobble dies out was never measured on a golf disc. So this row is open. The value stays the calculated one.
+
+**What comes with a wobble costs more.** In 129 backhand drives of one experienced player, measured with a sensor, within a session, one degree more wobble goes with (INF):
+
+| | Per degree of wobble | Alone, from 2.5 to 10°, costs |
 |---|---|---|
-| Speed | −0.36 km/h | 7 m |
-| Nose | +0.47° | 12 m |
-| Hyzer | +0.87° | 6 m |
-| Launch | −0.26° | gives 4 m back |
+| Speed | −0.36 km/h | 6 m |
+| Nose | +0.47° | 13 m |
+| Hyzer | +0.87° | 4 m |
+| Launch | −0.26° | 18 m |
 | Spin | none | 0 m |
-| **Together** | | **20 m, 14 to 26** (middle 80 % of 300 redraws of the throws) |
+| **All together, with the wobble itself** | | **18 m** |
+
+The single costs do not add up, because each changes how much the others matter. The check in `scripts/reality.ts` gives the same 18 m (128 to 110 m).
 
 - **Weak:** the links are loose (correlation 0.16 to 0.30), it is one player, and only 6 of the drives wobble more than 8°. 10° lies beyond the data.
-- **5 m short of what the owner sees.** A wobble that lasts longer than calculated could be the rest.
-- **What would prove it wrong:** drives with a big wobble that keep their speed and nose, and still land short.
+- An earlier range of 14 to 26 m from redrawing the throws belongs to the old discs and was not run again.
+- **What would prove it wrong:** measured drives with a big wobble that keep their speed and nose, and still land short.
 - **In the app** the wobble slider brings the rest of the release along. It can be switched off to see the wobble alone.
 
 ## Slopes (31 Dec 2026)
@@ -223,21 +264,17 @@ The film is too short (0.05 s) to measure the decay: anything from none to 12 pe
 
 **Expected before the run:** a factor of 2 to 4, more fade downhill. **Result** (INF, `scripts/terrain.ts`, launch and hyzer chosen anew for every slope, nothing was set on this):
 
-| | Metres lost per metre of climb, 5 to 20 % |
+| | Metres lost per metre of climb, 5 to 20 %, up and down |
 |---|---|
-| Destroyer, 97 km/h | 2.7 to 3.1 |
-| Destroyer, 80 km/h | 2.8 to 3.2 |
-| Teebird, 90 km/h | 2.4 to 2.6 |
-| Buzzz, 80 km/h | 2.9 to 3.0 |
+| Destroyer, 97 km/h | 2.9 to 3.1 |
+| Destroyer, 80 km/h | 3.0 to 3.1 |
+| Teebird, 90 km/h | 3.0 to 3.2 |
+| Buzzz, 80 km/h | 2.4 to 2.6 |
 
-The same throw without a new launch angle, Destroyer 97 km/h: level 122 m, 21 m left; 10 % down 134 m, 44 left; 10 % up 63 m, it flies into the slope; from a tee 25 m up 141 m, 63 left.
+The same throw without a new launch angle, Destroyer 97 km/h, carry and landing to the left: level 124 m, 5 left; 10 % down 137 m, 27 left; 10 % up 61 m, it flies into the slope; from a tee 25 m up 143 m, 45 left.
 
-## The five grounds (31 Dec 2026)
-The owner sees 5 to 10 m on short, dry grass after a full drive (P). The model: 9 m for that throw. Metres from the first touch to rest, middle of 45 mixed throws, many of them faster and flatter: loose snow 1.1, long grass 4.2, short grass 16.5, hard ground 19.5, ice 28 (INF from estimated numbers). Only the order is known: discs stay where they land in snow, and overstable drivers skip farthest on hard ground.
-
-Two faults found on the way. A disc that rolled to a stop exactly on its edge stood there for ever: now it topples. Loose snow without its own drag let a disc slide 9 m: now it has to push the snow aside.
-
-**Rollers (1 Jan 2027).** At the distance contest of the 2002 Pro Worlds 36 pros averaged 115 m, and 14 of them threw rollers, no shorter than the others (VER, see DATA_CATALOGUE). Our rollers went 250 m on hard ground. Resistance to rolling is now 0.2 on short grass and 0.15 on hard ground. The best roller then goes as far as the best throw through the air on grass, and about a quarter farther on hard ground. Still rough: one contest, and the owner does not throw rollers (P).
+## Rollers (2 Jan 2027)
+At the distance contest of the 2002 Pro Worlds 36 pros averaged 115 m, and 14 of them threw rollers, no shorter than the others (VER, see DATA_CATALOGUE). Nobody wrote down how hard that ground was. In the model the best roller at 60 mph goes 77 to 81 % of the best throw through the air on short grass and about 120 % on hard ground. So the contest lies between the two. The rolling drag of grass is calculated, not set on this: a disc on its edge stands 0.25 mm deep in the soil and always climbs out of its own dent.
 
 ## Every variable (1 Jan 2027)
 `node scripts/run.mjs scripts/variables.ts`. For each input: which way and about how much, written down before the run, with its source. It runs with every check.
@@ -248,10 +285,10 @@ Six of the first 24 expectations failed. One was a fault of the app: wear had th
 
 | What | How | Size |
 |---|---|---|
-| Wind between trees | Below 12 m a lane keeps 30 % of the open wind, plus 0.75 % per metre of gap. Full again at 24 m. From fire services' tables of wind under trees ([Andrews 2012](https://www.fs.usda.gov/rm/pubs/rmrs_gtr266.pdf)) | Destroyer into 6 m/s: 122 instead of 87 m |
-| Gusts | Around the average, one standard deviation is 17 % along the wind and 13 % across, over the time of a flight. From the roughness of short grass. Only in the range, never in the flight that is drawn | Destroyer in 6 m/s: range 27 m wide, 14 in calm air |
-| Weight | 120 to 200 g, light discs lose more speed and turn more | 150 instead of 175 g: 2 to 9 m further right at 60 mph |
-| Wear | One step moves turn and fade by 0.0015, roughly one point of turn: 24 discs, flat at 60 mph, 10 % of the distance per point | Middle 6 %, more for a disc that is close to turning over |
+| Wind between trees | Below 12 m a lane keeps 30 % of the open wind, plus 0.75 % per metre of gap. Full again at 24 m. From fire services' tables of wind under trees ([Andrews 2012](https://www.fs.usda.gov/rm/pubs/rmrs_gtr266.pdf)) | Destroyer into 6 m/s: 122 instead of 87 m (old discs, before 2 Jan 2027). Range of landing places in `scripts/variables.ts`: 27 m instead of 36 |
+| Gusts | Around the average, one standard deviation is 17 % along the wind and 13 % across, over the time of a flight. From the roughness of short grass. Only in the range, never in the flight that is drawn | Destroyer in 6 m/s: range 30 m wide, 18 in calm air |
+| Weight | 120 to 200 g, light discs lose more speed and turn more | 150 instead of 175 g: 2 to 9 m further right at 60 mph (old discs, before 2 Jan 2027) |
+| Wear | One step moves turn and fade by 0.0025, roughly one point of turn: 42 discs, flat at 50 mph, 9 % of the distance per point | Middle 8 %. How much a disc changes after how many rounds has not been measured |
 
 Not known: how many rounds make one step of wear, and the wind at chest height in a real lane.
 
@@ -262,13 +299,50 @@ It used to aim the landing at the basket, at full power. A Teebird for a basket 
 
 The spread is that of one experienced player (P): 2.3 km/h, 1.5° nose and launch, 3° hyzer, 37 rpm. For the direction nothing was found, it is taken equal to the launch.
 
+## My farthest line (2 Jan 2027)
+Code: `src/state/far.ts` (one disc), `src/state/farthest.ts` (the bag). Check: `scripts/farthest.ts`.
+
+**What it looks for.** For each disc of the bag, backhand and forehand: the launch, hyzer and aim that bring the disc to rest farthest from the tee, down the line. The line goes to the basket when there is one, otherwise straight ahead. It is full power. What counts is not one perfect throw. It is the middle one of many, thrown the way this player throws, with a disc that is not exactly known and a gust. A line that only works when everything is exact is nobody's farthest line. The app also shows where half of the throws end.
+
+**How it searches.**
+1. 45 pairs of launch and hyzer (5 and 9) are each aimed so that the throw as planned ends on the line.
+2. The farthest of each kind (hyzer, straight, turnover, flex) is a start, because the farthest on paper is often one that forgives nothing. From the best three starts it moves launch and hyzer in smaller and smaller steps.
+3. Each of those is thrown 40 times. A line that is far behind after 14 is dropped. Then lines a little lower or with a little more hyzer are tried around the best one.
+4. The one that wins is thrown 100 times with fresh luck. Those throws give the number on the screen, because the best of many is partly the luckiest one.
+5. In the bag the fast discs go first. A slower disc that cannot get into the list of five is dropped early.
+
+**What it leaves out.** A line that goes on along the ground for more than 30 % of the way: what slides or rolls that far is luck. Only when no line stays under that, as can happen on ice, are they all used. A throw that misses the mando counts as 0 m.
+
+**The check** (`node scripts/run.mjs scripts/farthest.ts`, a minute or two). Written down before the first run: the quick search is at most 2 m shorter in the middle than a slow one that tries every launch in steps of 2 and hyzer in steps of 5, over twelve discs, arms, winds and places. Also: more speed goes farther, uphill and head wind shorter, downhill farther, and a left-hander gets the mirror. `npm run model` runs all but the slow comparison.
+
+**Comparison with the slow search** (INF, run on 2 Jan 2027, Destroyer unless named). Middle of the same 40 throws, metres at rest down the line:
+
+| Place | Quick search | Slow search |
+|---|---|---|
+| Destroyer, calm | 117.6 | 117.4 |
+| Firebird, calm | 110.2 | 110.4 |
+| Roadrunner, calm | 112.7 | 112.7 |
+| Buzzz, calm | 94.3 | 95.1 |
+| Aviar, calm | 86.2 | 85.8 |
+| Head wind 6 m/s | 89.0 | 88.1 |
+| Teebird, tail wind 6 m/s | 130.3 | 128.5 |
+| Wind from the left 6 m/s | 124.5 | 121.6 |
+| Teebird, uphill 10 % | 91.7 | 91.7 |
+| Between trees 12 m apart | 110.7 | 106.7 |
+
+The quick search is nowhere more than 0.8 m shorter. The app shows a lower number in wind and trees, because it uses 100 other throws: 120 m for the Teebird in the tail wind, 111 m with wind from the left, 104 m between the trees.
+
+**How much luck is left.** Forty throws are few when the wind comes from the side. There the search takes a line that is 124 m with its own forty throws and 111 m with a hundred others. Among seven lines tried by hand the best of those hundred is 114 m. So the app calls everything under 3 m a tie.
+
+**One expectation was wrong.** I had written down that the throws of a player who varies half as much end closer together. On the same line they do. But the search gives this player another line, a turnover with more distance, 120 m against 118, and its throws spread as wide as before: who is steadier can take a bolder line. The check now asks for both things apart.
+
 ## Which shot should I throw (1 Jan 2027)
 Code: `src/state/shots.ts` (one disc), `src/state/options.ts` (the whole bag), `src/state/numbers.ts` (the player). Test: `scripts/shots.ts`.
 
 - **Question (P):** the same spot and wind, but another shot: a forehand, a hyzer, a turnover, another disc. Which one, and what if the wind turns?
 - **Search:** for each disc in the bag, backhand and forehand: 5 launch and 9 hyzer angles. Aim and power are set so that the disc comes to rest at the basket, at most with the full power of this player. Kept is the best of each kind: hyzer, straight, turnover, flex. The name comes from the path, not from the release.
 - **Chance:** 40 throws that vary as the player's do, with a disc that is not exactly known and a gust. Counted is who stops within 10 m, the putting circle. The shots that are shown are thrown another 100 times with fresh luck, because the best of many is partly the luckiest one.
-- **How good the search is:** the mando gave a fault away. With the post 96 of 100, without it 90, and a post cannot make a shot easier. Checked against 400 throws of every line in 140 cases: the quick search was 2.2 of 100 worse than the best line on average, and 22 at worst. Now every line that comes near is thrown eight times and the best two forty times: 0.7 on average, 11 at worst.
+- **How good the search is:** the mando gave a fault away. With the post 96 of 100, without it 90, and a post cannot make a shot easier. Checked against 400 throws of every line in 140 cases (old discs, before 2 Jan 2027): the quick search was 2.2 of 100 worse than the best line on average, and 22 at worst. Now every line that comes near is thrown eight times and the best two forty times: 0.7 on average, 11 at worst.
 - **How much throws vary:** 81 drives of one experienced player (P). For the direction no numbers were found. It is taken to vary as much as the launch (INF).
 - **A mando** is a post that the disc has to pass on one side, as on a real course. It does not change a flight. A planned line that goes past it on the wrong side is dropped, and a throw that misses it counts as missed, wherever it lies. So a line can be asked for: round a post on the left is a backhand turnover or a forehand hyzer.
 - **Forehand until the player enters their own:** 0.91 of the backhand speed, measured on 21 competitive players (Kallio and Merelä 2025), and 750 rpm of one experienced player (P).
@@ -282,19 +356,20 @@ Code: `src/state/shots.ts` (one disc), `src/state/options.ts` (the whole bag), `
 
 | Situation | Expected | Model |
 |---|---|---|
-| 40 and 60 m, calm | A slow disc is named first, with less than full power | Aviar, 69 and 88 % power |
-| 105 m, calm | A driver | Firebird and Destroyer about equal, 57 and 61 of 100. At 60 m nearly all |
-| 80 m, 6 m/s head wind | Harder, a more stable disc | 49 of 100 after 97 in calm air, Firebird |
-| 80 m, 6 m/s from the side | Harder, from both sides | 80 and 66 of 100 |
-| Lane of 10 m between trees | Harder, some hit a trunk | 56 of 100, straight shots with a putter in front, 17 hit a trunk |
+| 40 and 60 m, calm | A slow disc is named first, with less than full power | Aviar, 60 and 93 % power |
+| 105 m, calm | A driver | Teebird first, 50 of 100, Destroyer 59 and Firebird 46 "about equal" or less likely. At 60 m 96 to 100 |
+| 170 m | Nobody gets there, so no shot | No shot |
+| 80 m, 6 m/s head wind | Harder, a more stable disc | Firebird, 33 of 100 after 90 in calm air |
+| 80 m, 6 m/s from the side | Harder, from both sides | Firebird, 80 from one side and 60 from the other |
+| Lane between trees | Harder, some hit a trunk | Aviar straight, 33 of 100, 17 hit a trunk |
 | Basket 20 m to the left behind trees | Backhand hyzer or forehand turnover | Backhand hyzer |
 | Basket 20 m to the right behind trees | Forehand hyzer or backhand turnover | Forehand hyzer |
-| Left round a mando, 12 m aside | Forehand hyzer or backhand turnover, less often than without | Forehand hyzer, 81 of 100 after 97 |
-| Right round a mando, 12 m aside | Backhand hyzer or forehand turnover, not more often than without | Backhand hyzer, 96 of 100. The best line without the post goes round it by itself |
-| Uphill, downhill by 10 % | The same shot needs more, less power | Yes |
+| Left round a mando, 12 m aside | Forehand hyzer or backhand turnover, less often than without | Forehand hyzer, 79 of 100 after 90 |
+| Right round a mando, 12 m aside | Backhand hyzer or forehand turnover, not more often than without | Backhand hyzer, 87 of 100 after 90 |
+| Uphill, downhill by 10 % | The same shot needs more, less power | Yes, 9 % more uphill, 11 % less downhill |
 | Left-hander, mirrored wind | The same shots in the same words, left and right swapped | Yes, every line |
-| Half the variation | More often near the basket | Yes |
-| Wind turns from head to tail, same throw | Worse than a new choice | 36 of 100, the new choice 97 |
+| Half the variation | More often near the basket | Yes, 100 of 100 after 90 at 80 m |
+| Wind turns from head to tail, same throw | Worse than a new choice | 74 of 100, the new choice 96 |
 
 ## Hill, valley and trees (1 Jan 2027)
 `node scripts/run.mjs scripts/places.ts`, all INF, Destroyer, standard throw of 97 km/h unless another is named. The script ends with an error when an expectation does not hold.
@@ -302,21 +377,31 @@ Code: `src/state/shots.ts` (one disc), `src/state/options.ts` (the whole bag), `
 | Expected before the run | Result |
 |---|---|
 | A valley in front of a level landing changes the carry by under 2 m in calm air | 0 m, 10 and 15 m deep |
-| A hill higher than the path stops the disc | 3 m high at 60 m: flown over. 6 m: stops at 54 m. 10 m: at 42 m |
-| Hit in the middle of a trunk: comes back | Turned by 145°, from 24 to 10 m/s |
-| Grazed: turned by less than 30° | 11° on one side, 19° on the other. The spin makes the difference |
+| A hill higher than the path stops the disc | 3 m high at 60 m: flown over. 6 m: stops at 53 m. 10 m: at 42 m |
+| Hit in the middle of a trunk: comes back | Turned by 144°, from 24 to 10 m/s |
+| Grazed: turned by less than 30° | 12° on one side, 20° on the other. The spin makes the difference |
 | A hit never gives energy | Holds at every place of the trunk |
-| The narrower the gap, the more hits | Of 300 mixed throws a trunk stopped 123 at 4 m, 83 at 8, 38 at 15, 22 at 30 |
-| None through a trunk, none hangs | 0 of 1,200 |
+| The narrower the gap, the more hits | Of 300 mixed throws a trunk stopped 114 at 4 m, 76 at 8, 46 at 15, 20 at 30 |
+| None through a trunk, none hangs | Holds, the script reports nothing that was not expected |
 
-**Leaves.** A fir in the middle of the path takes a throw of 111 m down to 75, a broad tree to 56.
+**Leaves (2 Jan 2027).** They used to take 20 % of the speed per metre, set on what one player sees ("gets through, much shorter"). An opinion no longer sets a number, so this is calculated (INF):
+- About 120 g of leaves stand in a cubic metre of crown and have to be pushed aside. That takes 2 % of the speed per metre.
+- Thin twigs take more. A disc meets one about every 2 m and loses roughly a fifth of its speed to it.
+- Together 12 % per metre. Anything from 5 to 22 % is possible, and the ranges in the app fly with that.
 
-**Wind over a hill was the weak spot.** Left out or not, that was the question. In a headwind the faster air over the top moves the landing by up to tens of metres, because it makes the disc turn over more. In a tail wind it is 1 to 3 m, with wind along the hill nothing. The limit set before the run was 3 m, so the rule of the building code went in, with a note in the app.
+A fir in the middle of the path takes a throw of 112 m down to 87, a broad tree to 64.
 
-## Tail wind (31 Dec 2026)
-**Known.** With 4 to 5 m/s behind, an own full-power Destroyer goes farther and flies more stable (P). In a tail wind a disc flies as if thrown slower, and drops sooner ([Ultiworld](https://discgolf.ultiworld.com/2022/05/18/tuesday-tips-managing-wind-in-disc-golf/), UNV, read as a summary).
+**Wind over a hill was the weak spot.** Left out or not, that was the question. With a hill of 6 m, in a 6 m/s headwind the faster air over the top moves the landing by 10 m of carry and 17 m to the side. In a tail wind it is 1 m or less, with wind from the side 1 m. The limit set before the run was 3 m, so the rule of the building code went in, with a note in the app.
 
-**It depends on the height of the drive** (INF, Destroyer, 97 km/h, 4.5 m/s behind, hyzer chosen anew):
+## Tail wind (2 Jan 2027)
+**Known.** Players tell that with 4 to 5 m/s behind, a full-power Destroyer goes farther and flies more stable (opinion, the owner's too). In a tail wind a disc flies as if thrown slower, and drops sooner ([Ultiworld](https://discgolf.ultiworld.com/2022/05/18/tuesday-tips-managing-wind-in-disc-golf/), UNV, read as a summary).
+
+**Today's model** (`scripts/reality.ts`, INF, 4.5 m/s behind unless stated). These lines are opinions, so they are printed as "look" and decide nothing.
+- The app's first throw with hyzer chosen anew: 116 m calm with 4° hyzer, 121 m with wind and 2° anhyzer. Farther and more stable, as players tell.
+- Thrown high with the nose down: Destroyer 107 to 121 m, Firebird 102 to 112 m. The stable disc does not gain more, which differs from what players tell.
+- The longest throw there is, which stays low, with 4 m/s behind: 122 m against 125 m calm. It gains nothing.
+
+**It depends on the height of the drive** (old discs, before 2 Jan 2027; INF, Destroyer, 97 km/h, 4.5 m/s behind, hyzer chosen anew):
 
 | Drive | Calm | Tail wind | Hyzer |
 |---|---|---|---|
@@ -325,16 +410,16 @@ Code: `src/state/shots.ts` (one disc), `src/state/options.ts` (the whole bag), `
 | Launch 12°, nose 0°, 11 m high | 113 m | 123 m | 6° less |
 | Exactly the standard throw, nothing adjusted | 122 m | 105 m | the same |
 
-At launch 10° every version of the disc gains, 2 to 13 m. So the owner's "farther and more stable" is what the model does for a drive of normal height. My first check looked only at the longest throw, which stays low, and that one gains nothing. Hence the button "Throw it for this place".
+My first check looked only at the longest throw, which stays low, and that one gains nothing. Hence the button "Throw it for this place".
 
-**Three measured Wraith throws** (24 m/s, 4.8 m/s behind) still went 15 to 20 % farther than the model. One round was spent on them:
+**Three measured Wraith throws** (24 m/s, 4.8 m/s behind). What follows was true until 2 Jan 2027, since then see "Ten measured throws" in [DISCS.md](DISCS.md). They went 15 to 20 % farther than the model. One round was spent on them:
 - With the disc as set and the releases as published, a weaker wind is not enough: 2 m/s leaves −14, −14 and −9 %, 3 m/s −14, −16 and −12 %.
 - They fit with 1.5 to 3 m/s of wind **and** releases within about two standard errors of those published. With 4.8 m/s they do not.
 - Set on both sources at once (lift 1.29, drag 1.00, level 0.0174), they still ask for 2.6 m/s, and the plain comparison is −11, −15 and −9 %.
 - Kept out one at a time, that combined disc is closer on the three throws (−12, −16, −5 %) and worse on the calm flights (1.1, 1.6, 2.1 and 4.7 m instead of 0.3, 0.7, 0.9 and 1.7).
 - **Not adopted.** It is within the limits, but it would lift only the Wraith. No other disc has such throws, so the gap to the Destroyer would come from the source and not from the disc. The likeliest cause is a wind weaker than reported (INF). Settled only by new throws in a measured tail wind.
 
-**What is known at the far end.** The record of 2012 was 255 m with 6.5 m/s behind (UNV, [Simon Lizotte, Wikipedia](https://en.wikipedia.org/wiki/Simon_Lizotte)). The release was not published. For 40 m/s, about what the fastest arms reach, the best throw of the model carries about 246 m in that wind and 219 without. Nothing was set on it (INF).
+**What is known at the far end.** The record of 2012 was 255 m with 6.5 m/s behind (UNV, [Simon Lizotte, Wikipedia](https://en.wikipedia.org/wiki/Simon_Lizotte)). The release was not published. For 40 m/s, about what the fastest arms reach, the best throw of the model carries 241 m in that wind and 193 without. Nothing was set on it (INF).
 
 ## What to work on (1 Jan 2027)
 "I throw like this. Which one thing brings me the most?" `src/state/advice.ts` changes one value of the throw at a time, flies it with the ten versions of the disc that fit the same filmed flights, and compares.
@@ -347,18 +432,18 @@ At launch 10° every version of the disc gains, 2 to 13 m. So the owner's "farth
 
 **Speed to distance is open.** Players report 5.5 to 8 ft per mph (UNV, [radar event of 2000](https://bestdiscgolfdiscs.com/using-science-to-increase-your-drive-distance/), [old forum](https://www.pdga.com/files/discussion/archive/t-24370.html)). The model says 9 to 12 when launch and hyzer are best each time (INF). No measurement with golf discs was found. So speed is tried twice in the ranking, with 5.5 ft per mph and with the model, and its gain is always shown as that range.
 
-**Wobble is shown and not ranked:** the model shows less of it than players see.
+**Wobble is shown and not ranked:** players tell that it costs more than the model shows (opinion), and nothing measured settles it.
 
 Seven typical players, `node scripts/run.mjs scripts/advice.ts`. What was expected is written at the top of that file, and nothing missed it:
 
 | Player | Farther | Straighter | More even |
 |---|---|---|---|
-| Beginner, 40 mph, nose +4°, Teebird | Speed, 2 m. First better angles: 7 to 9 m | Nose lower or less hyzer, under 1 m | Speed |
-| Beginner, 45 mph, nose +3°, Destroyer | Speed, 2 to 3 m. First better angles: 12 to 16 m | Nose lower, 1 m | Speed |
-| Club player, 52 mph, Wraith | Speed, 2 to 3 m. First better angles: 13 to 16 m | Nose lower, 2 m | Speed or nose |
-| 60 mph, nose +0.5°, Destroyer (the app's first throw) | Speed, 2 to 3 m. First better angles: 3 to 8 m | Nose lower or less hyzer, up to 7 m | Nose, 2 to 3 m |
-| 60 mph, nose −2°, Destroyer | Speed, 2 to 4 m. First better angles: 7 to 12 m | Nose lower or less hyzer, 2 to 8 m | Nose, 2 to 3 m |
-| Forehand, 55 mph, Firebird | Speed, 2 m. First better angles: 13 to 19 m | Nose lower or a lower throw, 2 to 3 m | Launch or nose |
+| Beginner, 40 mph, nose +4°, Teebird | Speed, 2 to 3 m. First better angles: 7 to 11 m | Less hyzer, about 1 m | Speed, 1 m |
+| Beginner, 45 mph, nose +3°, Destroyer | Speed, 2 to 3 m. First better angles: 8 to 13 m | Nose lower or less hyzer, about 1 m | Speed, 1 m |
+| Club player, 52 mph, Wraith | Speed, 2 to 3 m. First better angles: 4 to 12 m | Less hyzer or nose lower, 2 to 4 m | Nose, 1 to 2 m |
+| 60 mph, nose +0.5°, Destroyer (the app's first throw) | Speed, 2 to 3 m. Other angles are not sure to help | Nothing is sure | Nose, 2 to 3 m |
+| 60 mph, nose −2°, Destroyer | Speed, 2 to 3 m. Other angles are not sure to help | Nothing is sure | Nose, 2 to 3 m |
+| Forehand, 55 mph, Firebird | Speed, 2 to 3 m. First better angles: 6 to 9 m | Nose lower, 2 to 4 m | Nose or launch, 1 to 2 m |
 | 70 mph, nose −2°, Destroyer | Speed, 2 to 3 m. Other angles are not sure to help | Nothing is sure: a small change decides if it turns over | Nose, 3 to 4 m |
 
 What it leaves out: hill, trees and basket, pain and technique, and that a player who throws faster may also wobble more.
@@ -372,10 +457,10 @@ What it leaves out: hill, trees and basket, pain and technique, and that a playe
 | Spin | With a midrange: novices about 750 rpm, advanced about 1,100 rpm (Koch 2024, news summary). An old forum figure of 2,300 rpm is a calculation, not a measurement. Experienced player: about 1,300 rpm backhand is very good, 1,400 a stretch goal, forehand 730-790 rpm | UNV, P |
 | Nose | Slightly down for distance; nose up stalls and fades early. A coach calls +1° to −6° a solid range; consistency matters more than extreme nose-down | UNV, P |
 | Launch, hyzer | No measured range found | Gap |
-| Wobble | Under 3° great, 5° bad, 10° really bad | P, agrees with a forum post |
+| Wobble | Under 3° great, 5° bad, 10° really bad | Opinion (P), agrees with a forum post. Words on the screen and the slider range only |
 
 ## Reality check
-`node scripts/run.mjs scripts/reality.ts` compares the model with known disc behaviour: the owner's own throws, filmed flights, the slope rule of course designers, a distance record, and what every player agrees on. No mismatch on 31 Dec 2026. Close to the limit: a bad wobble costs 20 m where the owner sees more than 25. Not in the check, because the cause is not known: the three measured throws in a tail wind.
+`node scripts/run.mjs scripts/reality.ts` compares the model with measured throws and with what players tell. Since 2 Jan 2027 it has two kinds of lines. Measured or calculated from the laws of motion: can fail. Opinion, the owner's included: printed as "look", can neither fail nor pass. No mismatch, and five of fifteen opinions differ: a flat Destroyer at full power ends 29 m right where a player says near the line, The Disc Lab's flat flights bend less, a low fast drive goes 84 m and not 105, a Teebird goes 121 m and not 110, and a stable disc thrown high in a tail wind gains no more than a less stable one, against what a player tells.
 
 ## First measured distances (P, corrected 31 Dec 2026)
 An earlier version of this section used 125-130 m as range-finder data. That was wrong: those figures were eyeballed or best throws. The measured data is:
@@ -400,14 +485,14 @@ Tested so far (INF):
 
 The independent review added a second clue: on the Wraith throws the model lands 1.1-1.2 s too early. **Lift ×1.1 to ×1.2 improves distance, flight time and landing point together** (INF), and moves the hyzer throws to 114-119 m. Less drag alone leaves the time wrong. So missing lift is now the main suspect.
 
-**Outcome:** the Destroyer has its own numbers from filmed flights now, see [DISCS.md](DISCS.md). The four throws were kept out of that tuning, so they are a test. With the same releases as above, distance to rest (INF, 108 throws, now in `scripts/reality.ts`):
+**Outcome:** the drivers are set on six other measured throws now, see [DISCS.md](DISCS.md). The four throws were kept out of that tuning, so they are a test. With the same releases as above, distance to rest (INF, 108 throws, now in `scripts/reality.ts`):
 
 | Headwind | Median | 10 to 90 % |
 |---|---|---|
-| 0 m/s | 117 m | 108-129 m |
-| 2 m/s | 113 m | 101-131 m |
-| 4 m/s | 115 m | 92-129 m |
+| 0 m/s | 121 m | 108-136 m |
+| 2 m/s | 118 m | 103-131 m |
+| 4 m/s | 99 m | 90-114 m |
 
-The measured 122 to 125 m lie at the upper end, where the best quarter of the model's throws starts. That fits four picked throws. It is still a hint that the model may be a few metres short.
+The measured 122 to 125 m lie inside the range of such throws in no wind or a light one, and outside it at 4 m/s.
 
-Direction checks that hold: +1.9 m per km/h near 90 km/h, longer with nose down than nose level, shorter with nose up and wobble.
+Direction checks that hold today: with its best angles a Destroyer carries 88, 110, 132 and 152 m at 80, 90, 100 and 110 km/h, about 2 m more per km/h. With the other inputs of the app's first throw, nose 3° down carries 96 m against 125 m level, because the disc turns over. Nose 6° up carries 100 m.
