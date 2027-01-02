@@ -157,7 +157,7 @@ describe("Side, Above and Fit show every throw", () => {
 });
 
 describe("trees in front are left out, as in a drawing that is cut open", () => {
-  const spots = fairwaySpots(false);
+  const spots = fairwaySpots();
   const eye = new Vector3(60, -90, 12);
   const ground = PLACES.find((p) => p.name === "Open field, calm")!.ground;
   const flight = simulate(

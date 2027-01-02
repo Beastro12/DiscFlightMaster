@@ -38,6 +38,7 @@ import { layout, phone } from "../ui/layout";
 import type { Covered } from "./CameraRig";
 import { FieldScene } from "./FieldScene";
 import { listen } from "./gestures";
+import { Pace } from "./pace";
 import "./field3d.css";
 
 type Status = "ok" | "none" | "lost";
@@ -82,21 +83,16 @@ export function Field3D() {
 
 /** Connects a scene to the store and the page. Returns the clean-up. */
 function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => void {
-  const small = matchMedia("(max-width: 1000px)").matches;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
   let last = 0;
   let lost = false;
 
-  // When the device cannot keep up, draw fewer pixels: smooth motion matters more than a sharp still.
-  // A phone has three pixels per point. Two and a half look the same and cost a third less.
-  const full = Math.min(devicePixelRatio, small ? 2.5 : 2);
-  let ratio = full;
-  let slow = 0;
-  let plain = false;
-  /** pictures and milliseconds since the last step down, and the pace before it */
-  let since = { pictures: 0, ms: 0, before: 0 };
-  let paced = false;
+  // Every pixel of the screen, moving or not. A good phone has three to a point. Only a computer without a graphics chip
+  // gets less, and only while something moves.
+  const full = Math.min(devicePixelRatio, 3);
+  const pace = new Pace();
+  const ratio = () => (pace.poor ? Math.min(full, 0.5) : full);
   /**
    * What lies over the picture: the settings at the right, or on a phone held upright below, and there a strip of numbers
    * at the lower edge. In a wide window the numbers stand under the picture.
@@ -145,10 +141,6 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     drawnAt = to;
     scene.resize(canvas.clientWidth, canvas.clientHeight, to, covered());
   };
-  const sharpness = (to: number) => {
-    ratio = to;
-    setPixels(to);
-  };
   // a still picture has all the time it needs, so it is always drawn sharp
   let sharpen = 0;
   const sharpenSoon = () => {
@@ -158,52 +150,32 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
       paint(0);
     }, 300);
   };
-  const watchSpeed = (gap: number) => {
-    if (paced && gap < 60) return;
-    since.pictures++;
-    since.ms += gap;
-    if (since.before && since.pictures === 20) {
-      // A phone that saves battery draws 30 pictures a second whatever they cost. Then less sharpness helps nothing.
-      if (since.before < 60 && since.ms / 20 > 0.85 * since.before) {
-        paced = true;
-        sharpness(full);
-        return;
-      }
-      since.before = 0;
-    }
-    // slower pictures weigh more, but a single hiccup, or coming back to the page, changes nothing
-    slow = gap > 24 ? slow + Math.min(4, gap / 33) : Math.max(0, slow - 0.5);
-    if (slow < 12) return;
-    slow = 0;
-    if (!since.before) since = { pictures: 0, ms: 0, before: gap };
-    // under ten pictures a second there is no time to go step by step
-    const crawling = gap > 100;
-    if (ratio > 0.8) {
-      sharpness(crawling ? 0.8 : Math.max(0.8, ratio * 0.75));
-      if (!crawling) return;
-    }
-    if (!plain) {
-      plain = true;
-      scene.simplify();
-      slowDevice.value = true;
-      if (!crawling) return;
-    }
-    if (crawling && ratio > 0.5) sharpness(0.5);
+  const watchSpeed = (ms: number) => {
+    if (!pace.took(ms)) return;
+    scene.simplify(pace.poor);
+    slowDevice.value = pace.poor;
   };
+  /** when the last picture was drawn, and when that was done */
   let drawn = 0;
+  let done = 0;
+  /** when the next picture was wanted, and whether that was right after the last one */
+  let wanted = 0;
+  let chained = false;
 
   const next = () => {
     resting = 0;
+    if (!chained) wanted = performance.now();
     if (!frame && !lost) frame = requestAnimationFrame(draw);
   };
   // Where one picture takes longer than a tenth of a second, drawing one after the other leaves no time for taps and
   // for everything else the page does. Then it rests in between.
   const request = () => {
     if (frame || resting || lost) return;
+    chained = performance.now() - done < 10;
     if (rest) resting = window.setTimeout(next, rest);
     else next();
   };
-  const scene = new FieldScene(canvas, { small, onChange: request });
+  const scene = new FieldScene(canvas, { onChange: request });
 
   scene.whenReady(() => {
     fieldReady.value = true;
@@ -223,7 +195,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
 
   function draw(now: number): void {
     frame = 0;
-    const took = now - drawn - rest;
+    // While nothing moves no picture is wanted. That time belongs to nobody: a finger may rest on the glass.
+    const took = chained ? now - drawn - rest : now - wanted;
     // the first picture after a pause says nothing about how long pictures take
     const busy = playing.peek() || now - handled < 300;
     rest = busy && wasBusy && took > 100 ? Math.min(200, took / 2) : 0;
@@ -231,12 +204,13 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
     wasBusy = busy;
     drawn = now;
     clearTimeout(sharpen);
-    setPixels(ratio);
+    setPixels(ratio());
     // after a pause the first step must not jump, so a missing timestamp counts as one normal frame
     const moving = paint(last ? Math.min(0.25, (now - last) / 1000) : 1 / 60);
     last = moving ? now : 0;
+    done = performance.now();
     if (moving) request();
-    else if (ratio < full && !playing.peek()) sharpenSoon();
+    else if (ratio() < full && !playing.peek()) sharpenSoon();
   }
 
   const waits = () => !playing.peek() && time.peek() === 0 && runUp.peek() === 0;
@@ -276,8 +250,8 @@ function run(canvas: HTMLCanvasElement, setStatus: (s: Status) => void): () => v
   const size = new ResizeObserver(() => {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    drawnAt = ratio;
-    scene.resize(clientWidth, clientHeight, ratio, covered());
+    drawnAt = ratio();
+    scene.resize(clientWidth, clientHeight, drawnAt, covered());
     // resizing clears the canvas, so draw in the same frame to avoid a flash
     cancelAnimationFrame(frame);
     clearTimeout(resting);

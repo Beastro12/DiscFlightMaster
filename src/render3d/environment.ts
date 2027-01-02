@@ -81,7 +81,6 @@ export function skyTexture(pictures: Pictures, arrived: (image: HTMLImageElement
 /** Returns the sky dome. It has to be moved with the camera. */
 export function addEnvironment(
   root: Group,
-  small: boolean,
   pictures: Pictures,
   sky: Texture,
   shade: Texture,
@@ -108,7 +107,7 @@ export function addEnvironment(
   };
   addGround(root, field, paint);
   addTeePad(root, field);
-  addTufts(root, small, field);
+  addTufts(root, field);
   return addSky(root, sky);
 }
 
@@ -569,7 +568,7 @@ void main() {
 }`;
 
 /** Standing grass near the camera: blades that rush by when the camera is low. Short on the fairway, long in the rough. */
-function addTufts(root: Group, small: boolean, field: Field): void {
+function addTufts(root: Group, field: Field): void {
   const [canvas, ctx] = makeCanvas(128, 128);
   const rnd = random(17);
   ctx.fillStyle = "#fff";
@@ -582,8 +581,8 @@ function addTufts(root: Group, small: boolean, field: Field): void {
     ctx.quadraticCurveTo(x + w * 0.8, 72, x + w, 128);
     ctx.fill();
   }
-  const count = small ? 6000 : 16000;
-  const tile = small ? 26 : 38;
+  const count = 16000;
+  const tile = 38;
   const g = new InstancedBufferGeometry();
   const [w, h] = [1, 1];
   g.setAttribute(

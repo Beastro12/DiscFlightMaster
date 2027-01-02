@@ -184,7 +184,7 @@ npm run dev
 |---|---|
 | The Destroyer is an estimate | Labelled in the app; your field data replaces it |
 | Near 70 mph and flat, the disc turns over suddenly (426 ft at 65, 372 at 70) (INF) | Real discs do this too, but our speed may be off. Shown on the validation page |
-| Slow phones | Lower detail setting; measured on a throttled profile |
+| Slow phones | Not supported (P): the field is made for a good phone, with every pixel of its screen |
 | Preview page may block saved throws (UNV) | Test in M1. Otherwise check M4 on Pages |
 
 ## Sources
@@ -294,6 +294,6 @@ Asked for by the owner (P):
 - **Steady ground:** measured on 249 pictures of a flight against the place the ground should have. It jumped by 14 pixels (median) while it was one big rectangle, now by 0.08 (VER). `tests/unit/ground.test.ts` guards the cause.
 - **Sky** is a photo. Its sun, the light, the shadows and the haze all agree.
 - **Size:** 2.4 MB of pictures. The first throw waits for them, at most 4 s.
-- **Speed:** without a graphics card one desktop picture takes about 0.28 s, against 0.17 s before (VER here). On a real graphics chip it is not measured (UNV). The app lowers sharpness by itself when pictures come too slowly, and draws a still picture sharp again.
+- **Speed:** without a graphics card one desktop picture takes about 0.28 s, against 0.17 s before (VER here). On a real graphics chip it is not measured (UNV). Every device gets the full field at up to three pixels a point, moving or not. Only under ten pictures a second, as on a computer without a graphics chip, the app draws less until that is over.
 - **Hill:** one hill or valley can lie across the whole field.
 - **Not in it:** round mounds, single branches, moving leaves, a person who throws (asked for by the owner, gets its own plan), and a basket that catches the disc.

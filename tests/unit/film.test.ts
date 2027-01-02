@@ -208,7 +208,7 @@ describe("the flight looks as fast as it is", () => {
   // fewest at the very end, where the disc is slow and close to the trees on one side only
   it("passes 8 trees a second on average, and never under 4", () => {
     const counts: number[] = [];
-    const trees = outOfTheWay([...fairwaySpots(false), ...woodSpots(false)], [standard], sightsOf(standard));
+    const trees = outOfTheWay([...fairwaySpots(), ...woodSpots()], [standard], sightsOf(standard));
     const land = standard.samples[standard.landIndex]!.t;
     for (let t = 0; t + 1 < land; t += 0.25) {
       const [a, b] = [sampleAt(standard, t), sampleAt(standard, t + 1)];
@@ -232,7 +232,7 @@ describe("the flight looks as fast as it is", () => {
 
   it("no disc flies through a tree", () => {
     const flights = [...Object.values(ordinary), ...Object.values(odd)];
-    const trees = outOfTheWay([...fairwaySpots(false), ...woodSpots(false)], flights, []);
+    const trees = outOfTheWay([...fairwaySpots(), ...woodSpots()], flights, []);
     expect(trees.length).toBeGreaterThan(40);
     let closest = 99;
     for (const { samples } of flights)
@@ -243,7 +243,7 @@ describe("the flight looks as fast as it is", () => {
 
   it("the flight camera flies through no tree and always sees the disc", () => {
     for (const flight of Object.values(ordinary)) {
-      const trees = outOfTheWay(fairwaySpots(false), [flight], sightsOf(flight));
+      const trees = outOfTheWay(fairwaySpots(), [flight], sightsOf(flight));
       expect(trees.length).toBeGreaterThan(60);
       const film = flightFilm(flight, 1.7);
       for (let t = 0; t < flight.samples[flight.samples.length - 1]!.t; t += 0.1) {
