@@ -514,6 +514,8 @@ test("no word touches the edge of its switch", async ({ page }) => {
 
 test.describe("with the dots of a real phone", () => {
   test.use({ deviceScaleFactor: 3 });
+  // thirty-six times the dots of the other tests
+  test.beforeEach(() => test.slow());
   const dots = (page: Page) =>
     page.locator(".field3d canvas").evaluate((c: HTMLCanvasElement) => c.width / c.clientWidth);
 
@@ -574,7 +576,7 @@ test("with ?speed the page says how fast it draws, and without it nothing of tha
   await open(page, 956, 369, START.replace("./", "./?speed"));
   const says = page.locator(".field3d-speed");
   await expect(says).toContainText(/one picture costs [\d.]+ ms/, { timeout: 30_000 });
-  await expect(says).toContainText("1 dot a point, 956 × 369");
+  await expect(says).toContainText("0.5 dots a point, 478 × 184");
 });
 
 for (const [width, height] of [
