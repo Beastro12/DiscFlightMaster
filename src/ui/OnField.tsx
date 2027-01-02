@@ -19,6 +19,8 @@ export function OnFieldChoice() {
         <button
           key={way}
           type="button"
+          // the list of discs has a button called All as well
+          aria-label={way === "one" ? "One throw" : `${name} throws`}
           title={says}
           aria-pressed={way === now()}
           onClick={() => setOnField(way)}
