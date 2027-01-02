@@ -32,3 +32,19 @@
   padding: 20px;
   text-align: center;
 }
+/* for who opens the page with ?speed */
+.field3d-speed {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: calc(12px + env(safe-area-inset-left));
+  display: grid;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgb(13 49 41 / 0.82);
+  color: #fff;
+  font: 600 14px / 1.45 var(--body);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
