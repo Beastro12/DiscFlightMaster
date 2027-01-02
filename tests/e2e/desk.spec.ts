@@ -1,5 +1,6 @@
 import { inflateSync } from "node:zlib";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./test";
 
 // The layout of a wide window: the field is the window, one bar under it, and everything else one click away.
 
@@ -317,7 +318,7 @@ const isRed = (r: number, g: number, b: number) => r > 150 && g < 105 && b < 95;
 
 // These two count coloured dots, in 20 to 30 pictures that take the processor up to a second each.
 test.describe("with every dot", () => {
-  test.use({ deviceScaleFactor: 1 });
+  test.use({ deviceScaleFactor: 1, drawn: true });
   test.slow();
   /** The count when the camera has come to rest. On its way it gives other numbers. */
   const atRest = async (count: () => Promise<number>, atLeast: number) => {

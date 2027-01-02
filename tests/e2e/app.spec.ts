@@ -1,5 +1,6 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { holdTime, pass, passUntil } from "./clock";
+import { test } from "./test";
 
 const COACH = ["Which shot", "Work on", "Reach a spot", "My numbers"] as const;
 type Part = "Throw" | "Disc" | "Place" | "Result" | "More" | (typeof COACH)[number];

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./test";
 
 // The numbers in the bar: rest on one and the field shows what it does, drag it to change it, click it for the settings.
 

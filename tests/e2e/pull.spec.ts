@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./test";
 
 // The landing marker: click it, pull it to another spot, and the app finds the throw that lands there.
 
@@ -208,6 +209,13 @@ test("moving a landing teaches the graphics chip nothing new at every step", asy
   };
   await right(/^1\sm further right: launch/);
   await right(/^2\sm further right: launch/);
+  // the thrower comes a moment after the field, and has to be translated once as well
+  const grown = async () => {
+    const was = await links();
+    await page.waitForTimeout(700);
+    return (await links()) - was;
+  };
+  await expect.poll(grown).toBe(0);
   const before = await links();
   expect(before).toBeGreaterThan(5);
   for (const m of [3, 4, 5]) await right(new RegExp(`^${m}\\sm further right: launch`));

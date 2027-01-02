@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { holdTime, passUntil } from "./clock";
+import { noDrawing, test } from "./test";
 
 const START = "./#v=1&u=m&f=Reference~destroyer~BR~26.8224~1100~9~0~0~0~1~0~0~0~15";
 const clock = (page: Page) => page.getByRole("slider", { name: "Time in the flight" });
@@ -513,7 +514,7 @@ test("no word touches the edge of its switch", async ({ page }) => {
 });
 
 test.describe("with the dots of a real phone", () => {
-  test.use({ deviceScaleFactor: 3 });
+  test.use({ deviceScaleFactor: 3, drawn: true });
   // thirty-six times the dots of the other tests
   test.beforeEach(() => test.slow());
   const dots = (page: Page) =>
@@ -525,10 +526,7 @@ test.describe("with the dots of a real phone", () => {
   });
 
   test("the large pictures come by themselves where a graphics chip draws", async ({ page }) => {
-    await page.addInitScript(() => {
-      const chip = WebGL2RenderingContext.prototype;
-      chip.drawElements = chip.drawArrays = chip.drawElementsInstanced = chip.drawArraysInstanced = () => {};
-    });
+    await page.addInitScript(noDrawing);
     const came: string[] = [];
     page.on("response", (r) => {
       const name = /field\/([\w-]+)\.ktx2$/.exec(r.url())?.[1];
@@ -546,10 +544,7 @@ test.describe("with the dots of a real phone", () => {
   // The judge of speed once took a resting finger for a slow phone, and the picture stayed blurry from then on.
   test("the picture stays sharp while a finger moves it, rests and moves on", async ({ page }) => {
     // a graphics chip that needs no time: what is left is how the app judges it
-    await page.addInitScript(() => {
-      const chip = WebGL2RenderingContext.prototype;
-      chip.drawElements = chip.drawArrays = chip.drawElementsInstanced = chip.drawArraysInstanced = () => {};
-    });
+    await page.addInitScript(noDrawing);
     await open(page, 956, 369);
     await expect.poll(() => dots(page)).toBe(3);
     const cdp = await page.context().newCDPSession(page);

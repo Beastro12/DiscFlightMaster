@@ -26,9 +26,8 @@ export default defineConfig({
     timeout: 60_000,
   },
   projects: [
-    // A quarter dot per point: the field fills the window, and a processor that draws it alone needs over a second for a
-    // picture with all of them. What is on the screen stays the same, and these tests do not look at the picture. With
-    // half a dot the finer field took 20 s for one run-up, here. With a quarter it takes 10, as the field before it did.
+    // Few dots per point: what is on the screen stays the same, and most tests do not look at the picture. Most do not
+    // even draw the field, see tests/e2e/test.ts. Those that look at it ask for every dot.
     {
       name: "desktop",
       testMatch: "app.spec.ts",
