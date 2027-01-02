@@ -60,7 +60,8 @@ const free = (page: Page) =>
 for (const [width, height, least] of [
   [956, 369, 69],
   [956, 300, 60],
-  [956, 440, 74],
+  // 74 until the button for the throws on the field came: it covers 1 %
+  [956, 440, 73],
   [667, 375, 66],
   [440, 740, 65],
   [440, 640, 60],

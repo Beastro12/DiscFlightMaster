@@ -373,7 +373,7 @@ test.describe("with every dot", () => {
     await expect(eye).toHaveAttribute("aria-pressed", "false");
     await page.mouse.move(700, 400);
     await expect.poll(red).toBeLessThan(behind * 0.5);
-    await button(page, "All").click();
+    await button(page, "All throws").click();
     await expect(eye).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -420,8 +420,8 @@ test("throws: one click chooses, the eye hides, a double click leaves only this 
   await chip(2).dblclick();
   await expect(hidden).toHaveCount(4);
   await expect(chip(2)).toHaveAttribute("aria-pressed", "true");
-  await expect(button(page, "One")).toHaveAttribute("aria-pressed", "true");
-  await button(page, "All").click();
+  await expect(button(page, "One throw")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "All throws").click();
   await expect(hidden).toHaveCount(0);
   // hiding one throw moves nothing in the row: what is under the pointer stays there
   const places = () =>
@@ -435,7 +435,7 @@ test("throws: one click chooses, the eye hides, a double click leaves only this 
   await page.locator(".chips .eye").nth(2).click();
   await expect(hidden).toHaveCount(1);
   expect(await places()).toEqual(before);
-  await button(page, "One").click();
+  await button(page, "One throw").click();
   await expect(hidden).toHaveCount(4);
   // another one takes its place
   await chip(5).click();
@@ -532,12 +532,12 @@ test("one disc, the last five or all: one click, and it is still so after a relo
   const says = page.locator("canvas");
   const way = (name: string) => page.locator(".chips .on-field").getByRole("button", { name, exact: true });
   const chips = page.locator(".throw-chip");
-  await way("One").click();
+  await way("One throw").click();
   await expect(chips).toHaveCount(5);
   await expect(page.locator(".chips .eye")).toHaveCount(0);
   await expect(says).not.toHaveAttribute("aria-label", /throws/);
   // one after the other: the throw in hand, and nothing else until something was thrown
-  await way("Last 5").click();
+  await way("Last 5 throws").click();
   await expect(chips).toHaveCount(1);
   const nose = page.getByRole("textbox", { name: "Nose", exact: true });
   await word(page, "Throw settings").click();
@@ -556,11 +556,11 @@ test("one disc, the last five or all: one click, and it is still so after a relo
   await page.getByRole("button", { name: /^Take throw 3 in hand/ }).click();
   await expect(page.locator(".strip .badge")).toHaveText("3");
   await page.reload();
-  await expect(way("Last 5")).toHaveAttribute("aria-pressed", "true");
+  await expect(way("Last 5 throws")).toHaveAttribute("aria-pressed", "true");
   await expect(chips).toHaveCount(5);
   await button(page, "Clear the throws before this one").click();
   await expect(chips).toHaveCount(1);
   // the five throws of the start are still there
-  await way("All").click();
+  await way("All throws").click();
   await expect(chips).toHaveCount(5);
 });
