@@ -91,6 +91,13 @@ body:has(.sim.full) {
 .phone.sideways.open .picks + .chip span {
   display: none;
 }
+/* beside open settings only the camera is at the right, their own button is gone */
+.phone.sideways.open .bar {
+  max-width: calc(100% - var(--l) - var(--r) - 96px);
+}
+.phone .bar .on-field {
+  flex: none;
+}
 .phone .glass {
   min-height: 40px;
 }
@@ -382,6 +389,19 @@ body:has(.sim.full) {
 }
 .upright .bar {
   flex-wrap: wrap;
+}
+/* With more than one throw the choice has the first row for itself, and the throws and the disc share the second. Not
+   while the three buttons of the own camera stand there */
+.upright:not(:has(.cameras > .segmented)) .bar:has(.picks) {
+  max-width: calc(100% - var(--l) - var(--r));
+}
+.upright:not(:has(.cameras > .segmented)) .bar:has(.picks) > .on-field {
+  display: flex;
+  flex-basis: 100%;
+  pointer-events: none;
+}
+.upright .bar .on-field > * {
+  pointer-events: auto;
 }
 .upright .numbers {
   grid-template-columns: minmax(0, 1fr);
@@ -773,4 +793,18 @@ body:has(.sim.full) {
 }
 .phone .pull-row button {
   min-height: 40px;
+}
+
+/* a small phone beside its open settings */
+@media (max-width: 800px) {
+  /* five throws and the choice do not both fit there. It is back when the settings close */
+  .sideways.open .bar:has(.picks) > .on-field {
+    display: none;
+  }
+  .sideways .drawer .segmented button {
+    padding: 0 6px;
+  }
+  .sideways .coach > .segmented button {
+    flex-basis: 40%;
+  }
 }

@@ -597,8 +597,31 @@ for (const [width, height] of [
     await page.locator(".menu .way", { hasText: "Last 5" }).click();
     await expect(page.locator(".picks button")).toHaveCount(0);
     await expect(button(page, "Clear the throws before this one")).toBeInViewport({ ratio: 1 });
+    // five throws: nothing at the upper edge lies on anything else, also beside the open settings
+    await choice.click();
+    await page.locator(".menu .way", { hasText: "All" }).click();
+    for (let i = 0; i < 3; i++) await button(page, "New throw").click();
+    await expect(page.locator(".picks button")).toHaveCount(5);
+    const overlaps = () =>
+      page.locator(".bar button:visible, .cameras button:visible, .gear:visible").evaluateAll((all) => {
+        const boxes = all.map((e) => ({ name: e.textContent, r: e.getBoundingClientRect() }));
+        return boxes.flatMap((a, i) =>
+          boxes
+            .slice(i + 1)
+            .filter(
+              (b) =>
+                a.r.left < b.r.right - 1 &&
+                b.r.left < a.r.right - 1 &&
+                a.r.top < b.r.bottom - 1 &&
+                b.r.top < a.r.bottom - 1,
+            )
+            .map((b) => `${a.name} on ${b.name}`),
+        );
+      });
+    expect(await overlaps()).toEqual([]);
     // Coach holds its four parts without pushing sideways
     await button(page, "Settings").click();
+    expect(await overlaps()).toEqual([]);
     await page.locator(".drawer nav button", { hasText: "Coach" }).click();
     for (const part of ["Work on", "Reach a spot", "My numbers", "Which shot"]) {
       await button(page, part).click();
