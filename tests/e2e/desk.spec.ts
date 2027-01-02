@@ -311,9 +311,26 @@ function readPng(png: Buffer) {
 }
 const isRed = (r: number, g: number, b: number) => r > 150 && g < 105 && b < 95;
 
-// these two count coloured dots
+// These two count coloured dots, in 20 to 30 pictures that take the processor up to a second each.
 test.describe("with every dot", () => {
   test.use({ deviceScaleFactor: 1 });
+  test.slow();
+  /** The count when the camera has come to rest. On its way it gives other numbers. */
+  const atRest = async (count: () => Promise<number>, atLeast: number) => {
+    let last = -1;
+    await expect
+      .poll(
+        async () => {
+          const now = await count();
+          const still = now === last && now > atLeast;
+          last = now;
+          return still;
+        },
+        { timeout: 30_000, intervals: [1000] },
+      )
+      .toBe(true);
+    return last;
+  };
 
   test("lines: off, behind the disc or whole, also during the flight, and the eye hides one", async ({
     page,
@@ -324,8 +341,7 @@ test.describe("with every dot", () => {
     await clock(page).fill("3");
     await page.mouse.move(700, 400);
     const red = () => coloured(page, isRed);
-    await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(300);
-    const behind = await red();
+    const behind = await atRest(red, 200);
     const lines = async (name: string) => {
       await button(page, "Lines").click();
       await page.locator(".menu").getByRole("button", { name, exact: true }).click();
@@ -364,14 +380,13 @@ test.describe("with every dot", () => {
     await button(page, "Side").click();
     await page.mouse.move(700, 300);
     const red = () => coloured(page, isRed);
-    await expect.poll(red, { timeout: 15_000 }).toBeGreaterThan(300);
+    const without = await atRest(red, 200);
     const frozen = async () => {
       await button(page, "Lines").click();
       await page.getByRole("switch", { name: /^Frozen discs/ }).click();
       await button(page, "Lines").click();
       await page.mouse.move(700, 300);
     };
-    const without = await red();
     await frozen();
     // from the side you see their dark undersides, where the line was
     await expect.poll(red, { timeout: 15_000 }).toBeLessThan(without * 0.9);
@@ -383,8 +398,7 @@ test.describe("with every dot", () => {
     await button(page, "Close").click();
     await clock(page).fill("2");
     await page.mouse.move(700, 300);
-    await page.waitForTimeout(3000);
-    const behind = await red();
+    const behind = await atRest(red, 200);
     await frozen();
     await page.waitForTimeout(2000);
     expect(Math.abs((await red()) - behind)).toBeLessThan(0.02 * behind + 20);
