@@ -40,7 +40,7 @@ import broad from "./assets/broad.webp";
 import firA from "./assets/fir-a.webp";
 import firB from "./assets/fir-b.webp";
 import small from "./assets/small.webp";
-import type { Land } from "./environment";
+import type { Land, Large } from "./environment";
 import { HAZE_GLSL, type Pictures, SUN } from "./light";
 
 /**
@@ -52,26 +52,30 @@ import { HAZE_GLSL, type Pictures, SUN } from "./light";
 const KINDS = [
   {
     url: firA,
+    large: "fir-a-2.ktx2",
     cols: 8,
-    gain: 1.35,
+    gain: 1.85,
     outline: [0.11, 0.141, 0.414, 0.445, 0.458, 0.476, 0.476, 0.418, 0.32],
   },
   {
     url: firB,
+    large: "fir-b-2.ktx2",
     cols: 8,
-    gain: 1.35,
+    gain: 1.85,
     outline: [0.128, 0.159, 0.311, 0.445, 0.5, 0.5, 0.5, 0.441, 0.329],
   },
   {
     url: broad,
+    large: "broad-2.ktx2",
     cols: 4,
-    gain: 2.3,
+    gain: 2.9,
     outline: [0.264, 0.323, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.303],
   },
   {
     url: small,
+    large: "small-2.ktx2",
     cols: 4,
-    gain: 1.3,
+    gain: 1.45,
     outline: [0.036, 0.053, 0.209, 0.327, 0.466, 0.5, 0.5, 0.486, 0.435],
   },
 ] as const;
@@ -213,6 +217,8 @@ const VERTEX = /* glsl */ `
 attribute vec4 tree;
 attribute vec2 look;
 uniform float wide;
+/** over the field, m/s, and the time in the flight */
+uniform vec3 wind;
 ${HEIGHT_GLSL}
 varying vec2 at;
 varying vec3 toTree;
@@ -229,6 +235,9 @@ void main() {
   high = tree.z;
   // the card turns with the camera but always stands upright
   vec3 p = vec3(tree.xy + vec2(-sin(a), cos(a)) * (uv.x - 0.5) * wide * tree.z, landAt(tree.xy) + (uv.y - 0.012) * tree.z);
+  // the crown leans with the wind and swings once in three to five seconds, as tall firs do. The force grows with the square
+  float swing = sin(wind.z * 28.0 / (6.0 + tree.z) + tree.x * 0.13 + tree.y * 0.21);
+  p.xy += wind.xy * length(wind.xy) * (0.003 + 0.002 * swing) * uv.y * uv.y * min(1.5, tree.z / 15.0);
   toTree = p - cameraPosition;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -237,6 +246,9 @@ const FRAGMENT = /* glsl */ `
 uniform sampler2D map;
 uniform vec4 cover;
 uniform float gain;
+/** how much finer this picture is than the small one */
+uniform float fine;
+uniform vec3 wind;
 /** the disc that is watched, and how near a tree may come to the camera before it gives way: from and to, metres */
 uniform vec3 disc;
 uniform vec2 near;
@@ -252,6 +264,10 @@ void main() {
   // one picture most of the way, and a short blend to the next
   float f = smoothstep(0.32, 0.68, view - first);
   vec2 inside = clamp(at, 0.004, 0.996);
+  // twigs tremble, a few centimetres at most
+  float stir = min(1.0, 0.1 * length(wind.xy)) * smoothstep(0.1, 0.4, at.y);
+  vec2 leaf = at * vec2(23.0, 31.0) + high;
+  inside += stir * 0.0011 * sin(wind.z * vec2(7.0, 9.0) + leaf.yx + 2.0 * sin(leaf));
   // the cell jumps from view to view, the size of a pixel does not
   vec2 dx = dFdx(at) / cells;
   vec2 dy = dFdy(at) / cells;
@@ -263,7 +279,7 @@ void main() {
   vec3 c = (a.rgb * a.a * (1.0 - f) + b.rgb * b.a * f) / max(alpha, 0.001);
   // small pictures of leaves average to a half clear veil, so they are made denser with distance
   vec2 size = vec2(textureSize(map, 0));
-  float lod = max(0.0, 0.5 * log2(max(dot(dx * size, dx * size), dot(dy * size, dy * size))));
+  float lod = max(0.0, 0.5 * log2(max(dot(dx * size, dx * size), dot(dy * size, dy * size))) - log2(fine));
   alpha *= 1.0 + 0.28 * lod;
   alpha = (alpha - 0.45) / max(fwidth(alpha), 0.0001) + 0.5;
   // the foot fades into the grass it stands in
@@ -324,21 +340,27 @@ void main() {
 const UNDER_VERTEX = /* glsl */ `
 attribute vec4 tree;
 varying vec2 at;
+varying float crown;
 void main() {
+  crown = tree.w;
   at = vec2(sign(uv.x - 0.5), uv.y * 2.0 - 1.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(tree.xy + at * tree.w * 1.7, 0.0, 1.0);
 }`;
 const UNDER_FRAGMENT = /* glsl */ `
 varying vec2 at;
+varying float crown;
 void main() {
   float r = length(at);
-  gl_FragColor = vec4(0.0, 0.7 * (1.0 - smoothstep(0.1, 1.0, r)), 0.0, 1.0);
+  // where the trunk meets the ground it is darkest
+  float trunk = 0.92 * (1.0 - smoothstep(0.1, 0.9, r * crown * 1.7));
+  gl_FragColor = vec4(0.0, max(trunk, 0.7 * (1.0 - smoothstep(0.1, 1.0, r))), 0.0, 1.0);
 }`;
 
 /** What the picture of a tree depends on besides the tree. */
 interface View {
   disc: { value: Vector3 };
   near: { value: Vector2 };
+  wind: { value: Vector3 };
 }
 /** Scenery gives way early. Trees that count stay in sight: in a tunnel they pass a few metres from the camera. */
 const NEAR = { scenery: [1.5, 5], real: [0.5, 1.6] } as const;
@@ -354,7 +376,7 @@ class Kind {
     kind: (typeof KINDS)[number],
     wide: number,
     map: Texture,
-    sky: Texture,
+    sky: { value: Texture },
     room: number,
     land: Land,
     view: View,
@@ -372,7 +394,7 @@ class Kind {
     g.setAttribute("look", this.look);
     const uniforms = {
       map: { value: map },
-      sky: { value: sky },
+      sky,
       land: land.land,
       hill: land.hill,
       cover: land.cover,
@@ -380,6 +402,8 @@ class Kind {
       gain: { value: kind.gain },
       disc: view.disc,
       near: view.near,
+      wind: view.wind,
+      fine: { value: 1 },
       cells: { value: [kind.cols, VIEWS / kind.cols] },
     };
     this.mesh = new Mesh(
@@ -394,6 +418,16 @@ class Kind {
     );
     this.shade = new Mesh(g, shadeMaterial(SHADE_VERTEX, SHADE_FRAGMENT, uniforms));
     this.mesh.frustumCulled = this.shade.frustumCulled = false;
+  }
+
+  /** Puts the large photograph in the place of the small one. */
+  sharpen(map: Texture): void {
+    const { uniforms } = this.mesh.material; // the shade has the same
+    const small = uniforms.map!.value as Texture;
+    const [to, from] = [map, small].map((t) => (t.image as { width: number }).width) as [number, number];
+    uniforms.fine!.value = to / from;
+    uniforms.map!.value = map;
+    small.dispose();
   }
 
   fill(spots: readonly Tree[]): void {
@@ -447,13 +481,14 @@ export class Trees {
   private readonly view: View = {
     disc: { value: new Vector3() },
     near: { value: new Vector2(...NEAR.scenery) },
+    wind: { value: new Vector3() },
   };
   private stale = true;
 
   constructor(
     root: Group,
     pictures: Pictures,
-    sky: Texture,
+    sky: { value: Texture },
     private readonly land: Land,
   ) {
     this.spots = fairwaySpots();
@@ -500,6 +535,21 @@ export class Trees {
   /** The disc that has to stay in sight. */
   watch(disc: Vector3): void {
     this.view.disc.value.copy(disc);
+  }
+
+  /** The wind over the field, m/s, where it blows to, at this moment of the flight. */
+  blow(x: number, y: number, time: number): void {
+    this.view.wind.value.set(x, y, time);
+  }
+
+  /** The wind as the shaders want it: for everything else that moves with it. */
+  get wind(): { value: Vector3 } {
+    return this.view.wind;
+  }
+
+  /** The large photographs, for when the field stands. */
+  get large(): Large[] {
+    return this.kinds.map((k, i) => ({ name: KINDS[i]!.large, set: (t) => k.sharpen(t) }));
   }
 
   /** Fewer trees in the wood. The ones along the fairway stay: they show the speed, and real ones can be hit. */

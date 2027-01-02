@@ -520,6 +520,25 @@ test.describe("with the dots of a real phone", () => {
     await expect.poll(() => dots(page)).toBe(3);
   });
 
+  test("the large pictures come by themselves where a graphics chip draws", async ({ page }) => {
+    await page.addInitScript(() => {
+      const chip = WebGL2RenderingContext.prototype;
+      chip.drawElements = chip.drawArrays = chip.drawElementsInstanced = chip.drawArraysInstanced = () => {};
+    });
+    const came: string[] = [];
+    page.on("response", (r) => {
+      const name = /field\/([\w-]+)\.ktx2$/.exec(r.url())?.[1];
+      if (name && r.ok()) came.push(name);
+    });
+    const unread: string[] = [];
+    page.on("console", (m) => {
+      if (m.text().includes("could not be read")) unread.push(m.text());
+    });
+    await open(page, 956, 369);
+    await expect.poll(() => came.length, { timeout: 90_000 }).toBe(9);
+    expect(unread).toEqual([]);
+  });
+
   // The judge of speed once took a resting finger for a slow phone, and the picture stayed blurry from then on.
   test("the picture stays sharp while a finger moves it, rests and moves on", async ({ page }) => {
     // a graphics chip that needs no time: what is left is how the app judges it

@@ -19,6 +19,8 @@ import {
 import { type Cover, type GroundInput, type Terrain, terrain } from "../physics";
 import { HEIGHT_GLSL, hillLong, LEVEL } from "../physics/terrain";
 import fairwayUrl from "./assets/fairway.webp";
+import floorUrl from "./assets/floor.webp";
+import plantsUrl from "./assets/plants.webp";
 import roughUrl from "./assets/rough.webp";
 import { HAZE_GLSL, makeCanvas, type Pictures, random, SKY_LIGHT, SKY_URL, SUN, SUN_LIGHT } from "./light";
 
@@ -29,7 +31,9 @@ export const HAZE = "#b6c1c9";
 export const ORDER = {
   sky: -30,
   ground: -20,
-  tufts: -15,
+  plants: -19,
+  /** the hills once more, when the plants have left no depth */
+  hills: -15,
   marks: -10,
   groundShadow: -5,
   labels: 0,
@@ -71,6 +75,8 @@ interface Field {
   patches: { value: Texture };
   lawn: { value: Texture };
   rough: { value: Texture };
+  /** what lies under trees: moss, twigs and old leaves */
+  litter: { value: Texture };
 }
 
 /** Loads the photo of the sky. `arrived` gets the picture for the reflections. */
@@ -78,16 +84,23 @@ export function skyTexture(pictures: Pictures, arrived: (image: HTMLImageElement
   return pictures.load(SKY_URL, "#9fb4c8", (t) => (t.colorSpace = SRGBColorSpace), arrived);
 }
 
-/** Returns the sky dome. It has to be moved with the camera. */
+/** A large picture that comes later, and where it goes. */
+export interface Large {
+  name: string;
+  set: (t: Texture) => void;
+}
+
+/** Returns the sky dome, which has to be moved with the camera, and the large pictures of the ground. */
 export function addEnvironment(
   root: Group,
   pictures: Pictures,
-  sky: Texture,
+  sky: { value: Texture },
   shade: Texture,
   area: Vector4,
   paint: Vector4,
   land: Land,
-): Mesh {
+  wind: { value: Vector3 },
+): { sky: Mesh; large: Large[] } {
   const photo = (url: string, plain: string) =>
     pictures.load(url, plain, (t) => {
       t.colorSpace = SRGBColorSpace;
@@ -98,17 +111,35 @@ export function addEnvironment(
     hill: land.hill,
     lane: land.lane,
     cover: land.cover,
-    sky: { value: sky },
+    sky,
     shade: { value: shade },
     area: { value: area },
     patches: { value: patchTexture() },
     lawn: { value: photo(fairwayUrl, "rgb(115 149 51)") },
     rough: { value: photo(roughUrl, "rgb(133 149 71)") },
+    litter: { value: photo(floorUrl, "rgb(120 122 88)") },
   };
+  const plants = { value: pictures.load(plantsUrl, "rgb(0 0 0 / 0)", (t) => (t.colorSpace = NoColorSpace)) };
   addGround(root, field, paint);
   addTeePad(root, field);
-  addTufts(root, field);
-  return addSky(root, sky);
+  addPlants(root, field, plants, wind, paint);
+  const swap = (to: { value: Texture }) => (t: Texture) => {
+    t.wrapS = to.value.wrapS;
+    t.wrapT = to.value.wrapT;
+    t.anisotropy = to.value.anisotropy;
+    to.value.dispose();
+    to.value = t;
+  };
+  return {
+    sky: addSky(root, sky),
+    large: [
+      { name: "fairway-2.ktx2", set: swap(field.lawn) },
+      { name: "rough-2.ktx2", set: swap(field.rough) },
+      { name: "floor-2.ktx2", set: swap(field.litter) },
+      { name: "plants-2.ktx2", set: swap(plants) },
+      { name: "sky-2.ktx2", set: swap(sky) },
+    ],
+  };
 }
 
 const SKY_VERTEX = /* glsl */ `
@@ -132,7 +163,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-function addSky(root: Group, sky: Texture): Mesh {
+function addSky(root: Group, sky: { value: Texture }): Mesh {
   const [around, up] = [64, 20];
   const position: number[] = [];
   const uv: number[] = [];
@@ -161,7 +192,7 @@ function addSky(root: Group, sky: Texture): Mesh {
     new ShaderMaterial({
       vertexShader: SKY_VERTEX,
       fragmentShader: SKY_FRAGMENT,
-      uniforms: { sky: { value: sky } },
+      uniforms: { sky },
       side: DoubleSide,
       depthWrite: false,
     }),
@@ -296,11 +327,17 @@ vec3 covered(vec3 c, vec2 p, vec3 far, vec3 near, float rough) {
   c = mix(c, mix(vec3(0.56, 0.6, 0.66), vec3(0.4, 0.5, 0.58), icy) * (0.86 + 0.16 * near.r + 0.08 * grain), cover.w);
   return c;
 }
+/** 1 on the floor of the wood, where crowns shut out the sky and grass gives up */
+float woodAt(vec2 p, vec3 near, float rough) {
+  float shut = texture2D(shade, (p - area.xy) / area.zw).g;
+  return rough * (1.0 - cover.x) * smoothstep(0.2, 0.5, shut + 0.3 * (near.r - 0.5));
+}
 /** colour differences from hand size to room size. They are what the eye uses to see speed. */
 vec3 variety(vec3 c, vec2 p, vec3 far, vec3 near, float rough) {
   float dry = smoothstep(0.42, 0.95, far.b * 0.55 + near.r * 0.5);
-  c = mix(c, vec3(0.3, 0.255, 0.105) * (0.6 + 1.3 * c.g), dry * mix(0.42, 0.75, rough));
-  c *= 0.54 + 0.42 * far.g + 0.58 * near.g;
+  c = mix(c, vec3(0.3, 0.255, 0.105) * (0.6 + 1.3 * c.g), dry * mix(0.2, 0.5, rough));
+  c *= 0.77 + 0.2 * far.g + 0.34 * near.g;
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))), 0.12);
   // the mower went up and down the fairway, 2.4 m wide
   float lane = sin(p.y * 2.618 + sin(p.x * 0.02) * 0.8);
   c *= 1.0 + 0.05 * smoothstep(-0.25, 0.25, lane) * (1.0 - rough) - 0.025;
@@ -317,14 +354,9 @@ void main() {
   off = vec3(position.xy, high - cameraPosition.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(at, high - sink, 1.0);
 }`;
-const GROUND_FRAGMENT = /* glsl */ `
-/** from the point below the camera, in metres */
-varying vec3 off;
-uniform sampler2D lawn;
-uniform sampler2D rough;
+/** The lines sprayed on the field, for everything that grows there as well. */
+const PAINT_GLSL = /* glsl */ `
 uniform vec4 paint;
-${HAZE_GLSL}
-${FIELD_GLSL}
 /** how much of this pixel lies on a line of 5 cm, never thinner on screen than it can be seen */
 float line(float off, float pixel) {
   float half_ = max(0.025, 0.75 * pixel);
@@ -341,7 +373,16 @@ float painted(vec2 p) {
   a *= 1.0 - smoothstep(0.12, 0.5, pixel / paint.x);
   float middle = line(p.y, fwidth(p.y)) * step(0.4, p.x) * step(p.x, paint.y);
   return max(a, middle);
-}
+}`;
+const GROUND_FRAGMENT = /* glsl */ `
+/** from the point below the camera, in metres */
+varying vec3 off;
+uniform sampler2D lawn;
+uniform sampler2D rough;
+uniform sampler2D litter;
+${HAZE_GLSL}
+${FIELD_GLSL}
+${PAINT_GLSL}
 void main() {
   vec2 at = cameraPosition.xy + off.xy;
   vec3 to = off;
@@ -354,6 +395,10 @@ void main() {
   vec3 a = texture2D(lawn, at / 2.6).rgb * 0.62 + texture2D(lawn, turned).rgb * 0.38;
   vec3 b = texture2D(rough, at / 2.6).rgb * 0.55 + texture2D(rough, turned).rgb * 0.45;
   vec3 c = variety(mix(a * vec3(1.06, 0.87, 1.5), b * vec3(0.84, 0.8, 0.84), r), at, far, near, r) * 0.62;
+  vec3 under = texture2D(litter, turned * 1.9).rgb;
+  c = mix(c, under * vec3(0.56, 0.6, 0.5) * (0.75 + 0.4 * near.g), woodAt(at, near, r));
+  // towards the sun the light comes through the blades
+  c *= 1.0 + 0.3 * pow(max(0.0, dot(to / d, ${vec3({ r: SUN.x, g: SUN.y, b: SUN.z })})), 3.0) * (1.0 - cover.z - cover.w);
   c = covered(c, at, far, near, r);
   // white on grass and earth, blue on snow
   vec3 spray = mix(vec3(0.66, 0.68, 0.62) * (0.8 + 0.6 * a.g), vec3(0.05, 0.2, 0.5), cover.z + cover.w);
@@ -419,7 +464,9 @@ function addGround(root: Group, field: Field, paint: Vector4): void {
   hill.visible = false;
   hill.renderOrder = ORDER.ground - 1;
   hill.frustumCulled = false;
-  root.add(hill, ground);
+  const again = hill.clone();
+  again.renderOrder = ORDER.hills;
+  root.add(hill, again, ground);
 }
 
 /** Concrete, 3.6 by 1.7 m, its front edge just ahead of the release point. */
@@ -516,105 +563,180 @@ function addTeePad(root: Group, field: Field): void {
   );
 }
 
-const TUFT_VERTEX = /* glsl */ `
+const PLANT_VERTEX = /* glsl */ `
+/** place in the patch, a number by chance, and the way it faces */
 attribute vec4 spot;
 uniform float tile;
+/** rows in the picture: where one begins and ends, and its size in metres */
+uniform vec4 row;
+uniform vec4 other;
+/** over the field, m/s, and the time in the flight */
+uniform vec3 wind;
 uniform sampler2D lawn;
 uniform sampler2D rough;
 varying vec2 vUv;
-varying vec3 low;
-varying vec3 high;
+varying vec3 tint;
+varying vec3 own;
 varying vec3 to;
+varying float root;
 ${FIELD_GLSL}
 void main() {
-  // one patch of grass that moves along with the camera and wraps round, so few tufts cover the whole field
-  vec2 at = spot.xy + tile * floor((cameraPosition.xy - spot.xy) / tile + 0.5);
-  float off = length(at - cameraPosition.xy) / (tile * 0.5);
+  // one patch that stands ahead of the camera and wraps round, so few plants cover the whole field
+  vec2 ahead = -vec2(viewMatrix[0][2], viewMatrix[1][2]);
+  vec2 middle = cameraPosition.xy + ahead * tile * 0.42;
+  vec2 at = spot.xy + tile * floor((middle - spot.xy) / tile + 0.5);
+  vec2 rim = abs(at - middle) / (tile * 0.5);
+  // most spots have nothing to show: no need to work out what grows there, nor its light
+  vec4 seen = projectionMatrix * viewMatrix * vec4(at, landAt(at), 1.0);
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (max(rim.x, rim.y) > 1.0 || abs(seen.x) > seen.w + 1.5 || abs(seen.y) > seen.w + 1.5) return;
   vec3 far = textureLod(patches, at / 97.0, 0.0).rgb;
   vec3 near = textureLod(patches, at.yx / 17.3 + 0.37, 0.0).rgb;
   float r = roughAt(at, far);
-  float size = spot.z * mix(0.42, 2.0 + 1.6 * far.b, r) * (1.0 - smoothstep(0.55, 0.98, off));
-  // taller where it is never cut, little on dry earth, only the tips of the rough above snow
-  size *= 1.0 + 0.5 * cover.x;
-  size *= 1.0 - cover.y * mix(0.6, 1.0, step(0.3, spot.w));
-  size *= 1.0 - cover.z * mix(1.0, step(0.12, spot.w), r) - cover.w;
+  float wood = woodAt(at, near, r);
+  float chance = fract(spot.z * 7.31);
+  vec4 mine = row;
+  #if KIND == 0
+    float size = (0.8 + 0.4 * chance) * (1.0 - smoothstep(0.15, 0.6, r));
+    size *= 1.0 - cover.y * mix(0.5, 1.0, step(0.35, chance));
+    size *= 1.0 - cover.z;
+  #elif KIND == 1
+    float size = (0.6 + 0.4 * chance + 0.4 * far.b) * smoothstep(0.25, 1.0, r) * (1.0 - 0.75 * wood);
+    // taller where it is never cut, little on dry earth, under the snow in winter
+    size *= 1.0 + 0.35 * cover.x;
+    size *= 1.0 - cover.y * mix(0.35, 1.0, step(0.4, chance));
+    size *= 1.0 - cover.z;
+  #else
+    if (spot.z > 0.55) mine = other;
+    float size = (0.7 + 0.7 * chance) * smoothstep(0.3, 0.7, wood) * step(0.42, near.g + 0.2 * chance);
+    size *= 1.0 - 0.45 * cover.y - cover.z;
+  #endif
+  size *= 1.0 - cover.w;
+  size *= (1.0 - smoothstep(0.75, 1.0, max(rim.x, rim.y))) * (1.0 - smoothstep(14.0, 28.0, cameraPosition.z - landAt(at)));
   // the tee pad is bare
-  if (at.x > -3.4 && at.x < 0.4 && abs(at.y) < 0.95) size = 0.0;
-  vec3 p = vec3(at, landAt(at)) + position * vec3(min(size, 0.14 + 0.35 * size), min(size, 0.14 + 0.35 * size), size);
-  // the same grass as below it, so that a tuft grows out of the photo
+  if (at.x > -3.5 && at.x < 0.5 && abs(at.y) < 1.0) size = 0.0;
+  if (size < 0.02) return;
+  // leaning a little, so that there is something to see from above as well
+  float lean = (chance - 0.5) * 0.9;
+  vec2 along = vec2(cos(spot.w), sin(spot.w));
+  vec3 up = vec3(vec2(-along.y, along.x) * sin(lean), cos(lean));
+  vec3 p = vec3(at, landAt(at) - 0.004) + (vec3(along, 0.0) * position.x * mine.z + up * position.y * mine.w) * size;
+  // blades bend with the wind, and a gust runs over the field
+  float force = min(1.0, length(wind.xy) * 0.08);
+  float gust = 0.55 + 0.45 * sin(wind.z * 3.1 - dot(at, wind.xy + 0.001) / (length(wind.xy) + 0.01) * 0.9 + 3.0 * near.r);
+  p.xy += wind.xy / (length(wind.xy) + 0.01) * force * gust * position.y * position.y * mine.w * size * 0.55;
+  vec3 light = lightAt(at);
+  // the same colour as the ground below, so that it grows out of the photo
   vec3 c = mix(textureLod(lawn, at / 2.6, 6.0).rgb * vec3(1.06, 0.87, 1.5), textureLod(rough, at / 2.6, 6.0).rgb * vec3(0.84, 0.8, 0.84), r);
   c = variety(c, at, far, near, r) * 0.62;
-  c = mix(c, vec3(0.3, 0.24, 0.13), 0.7 * (cover.y + cover.z)) * lightAt(at);
-  low = c * mix(0.9, 0.5, r);
-  high = c * mix(vec3(1.15, 1.13, 1.05), vec3(1.9, 1.7, 1.35), spot.w);
-  vUv = uv;
+  c = mix(c, vec3(0.3, 0.24, 0.13), 0.7 * cover.y);
+  c *= 1.0 + 0.3 * pow(max(0.0, dot(normalize(p - cameraPosition), ${vec3({ r: SUN.x, g: SUN.y, b: SUN.z })})), 3.0);
+  tint = c * light;
+  own = light;
+  // metres above the ground
+  root = position.y * mine.w * size;
+  float column = floor(spot.z * 3.999);
+  vUv = vec2((column + 0.004 + 0.992 * (position.x + 0.5)) / 4.0, mix(mine.x, mine.y, 0.004 + 0.992 * position.y));
   to = p - cameraPosition;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
-const TUFT_FRAGMENT = /* glsl */ `
+const PLANT_FRAGMENT = /* glsl */ `
 uniform sampler2D map;
+/** the average of the grass in the picture */
+uniform vec3 mean;
 varying vec2 vUv;
-varying vec3 low;
-varying vec3 high;
+varying vec3 tint;
+varying vec3 own;
 varying vec3 to;
+varying float root;
 ${HAZE_GLSL}
+${PAINT_GLSL}
 void main() {
-  float a = texture2D(map, vUv).a;
-  a = clamp((a - 0.4) / max(fwidth(a), 0.001) + 0.5, 0.0, 1.0) * smoothstep(0.0, 0.3, vUv.y);
+  vec4 c = texture2D(map, vUv);
+  float a = clamp((c.a - 0.35) / max(fwidth(c.a), 0.001) + 0.5, 0.0, 1.0);
   if (a < 0.1) discard;
+  c.rgb *= c.rgb;
+  #if KIND == 2
+    c.rgb *= own * vec3(1.0, 0.92, 1.0) * 2.0;
+  #else
+    c.rgb = tint * mix(c.rgb / mean, vec3(dot(c.rgb, vec3(0.3, 0.6, 0.1)) / dot(mean, vec3(0.3, 0.6, 0.1))), 0.35);
+    // at the root it is the ground itself
+    c.rgb = mix(tint * 0.92, c.rgb * (KIND == 0 ? 0.98 : 1.1), smoothstep(0.0, KIND == 0 ? 0.03 : 0.16, root));
+    // the spray is on the blades too
+    c.rgb = mix(c.rgb, vec3(0.66, 0.68, 0.62) * own, 0.62 * painted(cameraPosition.xy + to.xy));
+  #endif
   float d = length(to);
-  gl_FragColor = vec4(develop(mix(low, high, vUv.y), to / d, d), a);
+  gl_FragColor = vec4(develop(c.rgb, to / d, d), a);
   #include <colorspace_fragment>
 }`;
 
-/** Standing grass near the camera: blades that rush by when the camera is low. Short on the fairway, long in the rough. */
-function addTufts(root: Group, field: Field): void {
-  const [canvas, ctx] = makeCanvas(128, 128);
+/** The rows of `plants.webp`, from `scripts/pictures/plants.mjs`: pixels from the top, metres wide and high. */
+const ROWS = {
+  mown: [0, 128, 0.3, 0.075],
+  long: [128, 512, 0.5, 0.5],
+  fern: [640, 256, 1, 0.5],
+  low: [896, 256, 0.5, 0.25],
+} as const;
+const PICTURE_HIGH = 1152;
+const rowOf = ([top, high, wide, tall]: readonly [number, number, number, number]) =>
+  new Vector4(1 - (top + high) / PICTURE_HIGH, 1 - top / PICTURE_HIGH, wide, tall);
+/** the average light of the two rows of grass, printed by `prepare.py` */
+const MEAN = { mown: new Vector3(0.062, 0.069, 0.015), long: new Vector3(0.061, 0.07, 0.019) };
+
+/**
+ * Photographed plants near the camera: short grass on the fairway, long grass in the rough, ferns and low leaves where
+ * crowns shut out the sky. Each stands on a card. They hide each other, and nothing else: a disc, a line and a foot stay
+ * in front of them.
+ */
+function addPlants(
+  root: Group,
+  field: Field,
+  map: { value: Texture },
+  wind: { value: Vector3 },
+  paint: Vector4,
+): void {
+  const sets = [
+    { row: ROWS.mown, other: ROWS.mown, mean: MEAN.mown, count: 26000, tile: 24 },
+    { row: ROWS.long, other: ROWS.long, mean: MEAN.long, count: 44000, tile: 56 },
+    { row: ROWS.fern, other: ROWS.low, mean: MEAN.long, count: 6000, tile: 80 },
+  ];
   const rnd = random(17);
-  ctx.fillStyle = "#fff";
-  for (let i = 0; i < 26; i++) {
-    const x = 14 + rnd() * 100;
-    const [lean, top, w] = [(rnd() - 0.5) * 62, 6 + rnd() * 74, 2 + rnd() * 2.4];
-    ctx.beginPath();
-    ctx.moveTo(x - w, 128);
-    ctx.quadraticCurveTo(x - w * 0.6, 70, x + lean, top);
-    ctx.quadraticCurveTo(x + w * 0.8, 72, x + w, 128);
-    ctx.fill();
-  }
-  const count = 16000;
-  const tile = 38;
-  const g = new InstancedBufferGeometry();
-  const [w, h] = [1, 1];
-  g.setAttribute(
-    "position",
-    new BufferAttribute(
-      new Float32Array([-w, 0, 0, w, 0, 0, w, 0, h, -w, 0, h, 0, -w, 0, 0, w, 0, 0, w, h, 0, -w, h]),
-      3,
-    ),
-  );
-  g.setAttribute(
-    "uv",
-    new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]), 2),
-  );
-  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  const spots = new Float32Array(count * 4);
-  for (let i = 0; i < count; i++)
-    spots.set([rnd() * tile, rnd() * tile, 0.08 + rnd() * 0.07, rnd() ** 2], i * 4);
-  g.setAttribute("spot", new InstancedBufferAttribute(spots, 4));
-  const tufts = new Mesh(
-    g,
-    new ShaderMaterial({
-      vertexShader: TUFT_VERTEX,
-      fragmentShader: TUFT_FRAGMENT,
-      uniforms: { ...field, map: { value: new CanvasTexture(canvas) }, tile: { value: tile } },
-      side: DoubleSide,
-      alphaToCoverage: true,
-      // like the ground: never in front of a line, a disc or a foot
-      depthWrite: false,
-    }),
-  );
-  tufts.renderOrder = ORDER.tufts;
-  tufts.name = "tufts";
-  tufts.frustumCulled = false;
-  root.add(tufts);
+  sets.forEach(({ row, other, mean, count, tile }, kind) => {
+    const g = new InstancedBufferGeometry();
+    g.setAttribute(
+      "position",
+      new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3),
+    );
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const spots = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++)
+      spots.set([rnd() * tile, rnd() * tile, rnd(), rnd() * 2 * Math.PI], i * 4);
+    g.setAttribute("spot", new InstancedBufferAttribute(spots, 4));
+    const plants = new Mesh(
+      g,
+      new ShaderMaterial({
+        defines: { KIND: kind },
+        vertexShader: PLANT_VERTEX,
+        fragmentShader: PLANT_FRAGMENT,
+        uniforms: {
+          ...field,
+          map,
+          wind,
+          paint: { value: paint },
+          mean: { value: mean },
+          row: { value: rowOf(row) },
+          other: { value: rowOf(other) },
+          tile: { value: tile },
+        },
+        side: DoubleSide,
+        alphaToCoverage: true,
+      }),
+    );
+    plants.renderOrder = ORDER.plants + kind;
+    plants.name = "plants";
+    plants.frustumCulled = false;
+    root.add(plants);
+    // like the ground: never in front of a line, a disc or a foot
+    if (kind === sets.length - 1) plants.onAfterRender = (renderer) => renderer.clearDepth();
+  });
 }

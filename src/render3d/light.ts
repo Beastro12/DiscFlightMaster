@@ -1,4 +1,13 @@
-import { CanvasTexture, Color, RepeatWrapping, type Texture, Vector3 } from "three";
+import {
+  CanvasTexture,
+  Color,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
+  type Texture,
+  Vector3,
+  type WebGLRenderer,
+} from "three";
 import skyUrl from "./assets/sky.webp";
 
 /** Towards the sun: 45 degrees up, from the right and a little behind the thrower. The tree pictures have it baked in. */
@@ -54,6 +63,37 @@ export class Pictures {
     return t;
   }
 
+  /**
+   * The large pictures, in a form that the graphics chip reads as it is. They come after the field stands, one after the
+   * other, and take the place of the small ones. Without them (no network, the page as one file) the small ones stay.
+   */
+  async sharpen(
+    renderer: WebGLRenderer,
+    wanted: readonly { name: string; set: (t: Texture) => void }[],
+    arrived: () => void,
+  ): Promise<void> {
+    const { KTX2Loader } = await import("three/examples/jsm/loaders/KTX2Loader.js");
+    const loader = new KTX2Loader().setPath("field/").setWorkerLimit(1).detectSupport(renderer);
+    try {
+      for (const { name, set } of wanted) {
+        if (this.closed) break;
+        const t = await loader
+          .loadAsync(name)
+          .catch(() => console.warn(`The large picture ${name} could not be read`));
+        if (!t) continue;
+        t.minFilter = LinearMipmapLinearFilter;
+        t.magFilter = LinearFilter;
+        if (this.closed) t.dispose();
+        else {
+          set(t);
+          arrived();
+        }
+      }
+    } finally {
+      loader.dispose();
+    }
+  }
+
   /** Calls back once when every picture has arrived, or could not be had. */
   whenDone(call: () => void): void {
     this.calls.push(call);
@@ -88,5 +128,5 @@ vec3 develop(vec3 light, vec3 d, float far) {
   vec3 haze = textureLod(sky, vec2(skyAt(d).x, 0.035), 5.0).rgb;
   // haze lies near the ground: who looks down through it from high up sees more than who looks along it
   far *= 1.0 - 0.6 * smoothstep(0.5, 0.95, -d.z);
-  return mix(haze, light, exp(-far * 0.0009 - far * far * 0.0000022));
+  return mix(haze, light, exp(-far * 0.0005 - far * far * 0.0000016));
 }`;

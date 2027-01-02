@@ -1,15 +1,18 @@
 import {
+  type BufferGeometry,
   CylinderGeometry,
   Group,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  Quaternion,
   Shape,
   ShapeGeometry,
   TorusGeometry,
   Vector3,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Terrain } from "../physics";
 import { ORDER } from "./environment";
 import { SUN } from "./light";
@@ -34,50 +37,80 @@ export function shadowMatrix(
   );
 }
 
+const round = (r: number, z: number, wire: number, around = 48) =>
+  new TorusGeometry(r, wire, 8, around).translate(0, 0, z);
+const UP = new Vector3(0, 1, 0);
+/** a straight wire from one place to another */
+function wire(from: Vector3, to: Vector3, r: number): BufferGeometry {
+  const way = to.clone().sub(from);
+  const turn = new Quaternion().setFromUnitVectors(UP, way.clone().normalize());
+  const middle = from.clone().add(to).multiplyScalar(0.5);
+  return new CylinderGeometry(r, r, way.length(), 6)
+    .applyQuaternion(turn)
+    .translate(middle.x, middle.y, middle.z);
+}
+const at = (a: number, r: number, z: number) => new Vector3(r * Math.cos(a), r * Math.sin(a), z);
+
+/** One chain hanging between two places, link by link: every other link stands across. */
+function chain(from: Vector3, to: Vector3, sag: number, links: number): BufferGeometry[] {
+  const place = (t: number) =>
+    from
+      .clone()
+      .lerp(to, t)
+      .add(new Vector3(0, 0, -4 * sag * t * (1 - t)));
+  return Array.from({ length: links }, (_, i) => {
+    const [a, b] = [place(i / links), place((i + 1) / links)];
+    const way = b.clone().sub(a);
+    const long = way.length();
+    // the wire of a link is 4 mm thick, and its ends reach through the next ones
+    const link = new TorusGeometry(0.0085, 0.0021, 4, 8).scale(1, (long * 0.5 + 0.005) / 0.0106, 1);
+    link.rotateY((i % 2) * (Math.PI / 2) + 0.4);
+    const turn = new Quaternion().setFromUnitVectors(UP, way.normalize());
+    return link.applyQuaternion(turn).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  });
+}
+
 /**
  * A target of real size, so distances and speeds can be judged. Rim 82 cm above the ground, chains hung about 52 cm
- * higher (PDGA approvals, second-hand).
+ * higher (PDGA approvals, second-hand). Two rings of chains run down to the post, as on the baskets of tournaments.
  */
 export function basket(): Group {
   const g = new Group();
-  const steel = new MeshStandardMaterial({ color: "#9aa0a0", metalness: 0.85, roughness: 0.42 });
-  const band = new MeshStandardMaterial({ color: "#e0b22c", roughness: 0.5, side: 2 });
-  const chain = new MeshStandardMaterial({ color: "#c4c9c8", metalness: 0.9, roughness: 0.35 });
-  const upright = (
-    geometry: CylinderGeometry,
-    material: MeshStandardMaterial,
-    x: number,
-    y: number,
-    z: number,
-  ) => {
-    const m = new Mesh(geometry.rotateX(Math.PI / 2), material);
-    m.position.set(x, y, z);
-    g.add(m);
-    return m;
-  };
-  upright(new CylinderGeometry(0.03, 0.03, 1.45, 10), steel, 0, 0, 0.725);
-  upright(new CylinderGeometry(0.29, 0.29, 0.09, 24, 1, true), band, 0, 0, 1.38);
-  for (const [r, z] of [
-    [0.33, 0.82],
-    [0.33, 0.73],
-    [0.33, 0.62],
-    [0.18, 0.62],
-  ] as const) {
-    const ring = new Mesh(new TorusGeometry(r, 0.008, 6, 28), steel);
-    ring.position.z = z;
-    g.add(ring);
-  }
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * 2 * Math.PI;
-    upright(new CylinderGeometry(0.005, 0.005, 0.2, 4), steel, 0.33 * Math.cos(a), 0.33 * Math.sin(a), 0.72);
-    const link = new Mesh(new CylinderGeometry(0.007, 0.007, 0.56, 4), chain);
-    link.position.set(0.17 * Math.cos(a), 0.17 * Math.sin(a), 1.08);
-    link.quaternion.setFromUnitVectors(
-      new Vector3(0, 1, 0),
-      new Vector3(Math.cos(a) * 0.4, Math.sin(a) * 0.4, 1).normalize(),
-    );
-    g.add(link);
-  }
+  const steel = new MeshStandardMaterial({ color: "#b4b9b8", metalness: 0.7, roughness: 0.4 });
+  const band = new MeshStandardMaterial({ color: "#e0b22c", roughness: 0.38, side: 2 });
+  const bright = new MeshStandardMaterial({ color: "#d3d7d6", metalness: 1, roughness: 0.24 });
+  const turns = (n: number, off = 0) => Array.from({ length: n }, (_, i) => ((i + off) / n) * 2 * Math.PI);
+  const tube = (r: number, from: number, to: number, open = false) =>
+    new CylinderGeometry(r, r, to - from, 32, 1, open).rotateX(Math.PI / 2).translate(0, 0, (from + to) / 2);
+
+  const [rim, floor] = [0.82, 0.62];
+  const frame = [
+    tube(0.024, 0, 1.46),
+    tube(0.055, 0.6, 0.64),
+    round(0.33, rim, 0.0075),
+    round(0.33, rim - 0.065, 0.003),
+    round(0.33, rim - 0.13, 0.003),
+    round(0.325, floor, 0.005),
+    round(0.22, floor, 0.003),
+    round(0.12, floor, 0.003),
+    // what the chains hang from, and the ring that holds them at the post
+    round(0.265, 1.345, 0.004),
+    round(0.15, 1.345, 0.004),
+    round(0.05, 0.9, 0.004, 24),
+    ...turns(32).map((a) => wire(at(a, 0.33, rim), at(a, 0.325, floor), 0.0024)),
+    ...turns(16).map((a) => wire(at(a, 0.05, floor), at(a, 0.325, floor), 0.0028)),
+    ...turns(8).map((a) => wire(at(a, 0.02, 1.42), at(a, 0.285, 1.42), 0.004)),
+  ];
+  const chains = [
+    ...turns(14).flatMap((a) => chain(at(a, 0.265, 1.345), at(a, 0.05, 0.9), 0.035, 26)),
+    ...turns(10, 0.5).flatMap((a) => chain(at(a, 0.15, 1.345), at(a, 0.045, 0.9), 0.02, 24)),
+  ];
+  g.add(
+    new Mesh(mergeGeometries(frame)!, steel),
+    new Mesh(mergeGeometries(chains)!, bright),
+    new Mesh(tube(0.29, 1.335, 1.425, true), band),
+  );
+  for (const part of [...frame, ...chains]) part.dispose();
   return withShadow(g);
 }
 
